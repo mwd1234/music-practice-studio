@@ -71,3 +71,53 @@ export async function launch(options) {
     },
   };
 }
+
+/** Install a synthetic guitar microphone before navigation. Use the capture
+ * context's clock for sample-accurate string spacing. Bridging two clocks
+ * with MediaStreamDestination can insert/drop frames under CPU load, changing
+ * an 18 ms sweep into a block chord. Keep the real stream track, analyser,
+ * browser scheduling, permission handling and release checks.
+ * @param {import('playwright-core').Page} page */
+export function installGuitarMic(page, deny = false) {
+  return page.addInitScript(deny => {
+    const device = new AudioContext();
+    const sink = device.createMediaStreamDestination();
+    let requests = 0, capture, gain;
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => {
+      requests++;
+      if (deny) throw new DOMException('Declined', 'NotAllowedError');
+      await device.resume();
+      return sink.stream;
+    } });
+    const createSource = AudioContext.prototype.createMediaStreamSource;
+    AudioContext.prototype.createMediaStreamSource = function (stream) {
+      const source = createSource.call(this, stream);
+      if (stream !== sink.stream) return source;
+      capture = this;
+      gain = capture.createGain();
+      gain.gain.value = 0.25;
+      source.connect(gain);
+      return gain;
+    };
+    Object.assign(window, { testMic: {
+      requests: () => requests,
+      ended: () => sink.stream.getTracks().every(track => track.readyState === 'ended'),
+      async play(pitches, gap = 0.018) {
+        if (!capture || !sink.stream.active) throw new Error('The test microphone is disconnected.');
+        const sources = await Promise.all(pitches.map(async midi => {
+          const recording = await fetch('/sound/guitar/' + midi + '.mp3');
+          const source = capture.createBufferSource();
+          source.buffer = await capture.decodeAudioData(await recording.arrayBuffer());
+          source.connect(gain);
+          return source;
+        }));
+        const end = new Promise(resolve => { sources.at(-1).onended = resolve; });
+        const start = capture.currentTime + 0.03;
+        sources.forEach((source, i) => source.start(start + i * gap, 0, 0.46));
+        await end;
+        // Leave silence so the analyser releases the previous attack.
+        await new Promise(resolve => setTimeout(resolve, 200));
+      },
+    } });
+  }, deny);
+}

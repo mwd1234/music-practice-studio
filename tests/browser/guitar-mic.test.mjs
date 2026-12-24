@@ -1,6 +1,6 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { launch, outputMeter } from './open.mjs';
+import { installGuitarMic, launch, outputMeter } from './open.mjs';
 import { guitarPitch, lessons } from '../../app/js/music/guitar.js';
 
 /** @type {Awaited<ReturnType<typeof launch>>} */
@@ -16,41 +16,7 @@ async function guitar(t, { size = 'phone', deny = false } = {}) {
   const { page, context, errors } = await app.open(size);
   t.after(() => context.close());
   page.setDefaultTimeout(5000);
-  await page.addInitScript(deny => {
-    const input = new AudioContext();
-    const sink = input.createMediaStreamDestination();
-    const gain = input.createGain();
-    gain.gain.value = 0.25;
-    gain.connect(sink);
-    let requests = 0;
-    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => {
-      requests++;
-      if (deny) throw new DOMException('Declined', 'NotAllowedError');
-      await input.resume();
-      return sink.stream;
-    } });
-    Object.assign(window, { testMic: {
-      requests: () => requests,
-      ended: () => sink.stream.getTracks().every(track => track.readyState === 'ended'),
-      async play(...pitches) {
-        // Decode before scheduling so network timing cannot change the sweep.
-        const sources = await Promise.all(pitches.map(async midi => {
-          const recording = await fetch('/sound/guitar/' + midi + '.mp3');
-          const source = input.createBufferSource();
-          source.buffer = await input.decodeAudioData(await recording.arrayBuffer());
-          source.connect(gain);
-          return source;
-        }));
-        const end = new Promise(resolve => { sources.at(-1).onended = resolve; });
-        const start = input.currentTime + 0.03;
-        sources.forEach((source, i) => source.start(start + i * 0.018, 0, 0.46));
-        await end;
-        // Leave enough silence for the analyser to release the previous
-        // attack, especially when re-plucking E2 after closing the tuner.
-        await new Promise(resolve => setTimeout(resolve, 200));
-      },
-    } });
-  }, deny);
+  await installGuitarMic(page, deny);
   await page.goto(new URL('/guitar/', page.url()).href);
   await page.waitForSelector('#practice[data-index="0"]');
   const mic = await page.evaluateHandle(() => /** @type {any} */ (window).testMic);
@@ -67,18 +33,18 @@ test('tuning checks low E without grading it, then the mic follows E2 and A2 unt
   await page.waitForSelector('#tuning[open]');
   await Promise.all([
     page.waitForSelector('#tuningStatus:text("In tune")'),
-    mic.evaluate(m => m.play(40)),
+    mic.evaluate(m => m.play([40])),
   ]);
   assert.equal(await page.getAttribute('#practice', 'data-index'), '0');
   await page.keyboard.press('Escape');
   await page.waitForSelector('#tuning', { state: 'hidden' });
   await Promise.all([
-    mic.evaluate(m => m.play(40)),
+    mic.evaluate(m => m.play([40])),
     page.waitForSelector('#practice[data-index="1"]').then(async () => {
       assert.equal(await output.evaluate(playing => playing()), false, 'mic input stays off the speakers');
     }),
   ]);
-  await mic.evaluate(m => m.play(45));
+  await mic.evaluate(m => m.play([45]));
   await page.waitForSelector('#practice[data-index="2"]');
   assert.equal(await mic.evaluate(m => m.requests()), 1);
   await page.evaluate(() => {
@@ -105,11 +71,11 @@ test('lead guitar checks recorded pitches, leaving the physical technique to the
   await page.waitForSelector('#leadKey');
   await page.tap('#mic');
   await page.waitForSelector('#feedback:text("pitch only")');
-  await mic.evaluate(m => m.play(57));
+  await mic.evaluate(m => m.play([57]));
   assert.equal(await page.textContent('#target'), 'Slide up to B');
-  await mic.evaluate(m => m.play(58));
+  await mic.evaluate(m => m.play([58]));
   assert.equal(await page.getAttribute('#practice', 'data-index'), '1', 'passing fret');
-  await mic.evaluate(m => m.play(59));
+  await mic.evaluate(m => m.play([59]));
   assert.equal(await page.textContent('#target'), 'Pick B');
   assert.equal(await page.textContent('#streak b'), '2 streak');
   await page.tap('#mic');
@@ -129,16 +95,16 @@ test('a strum checks the whole shape, ignores the reference and can switch back 
   // Simulate hearing the same chord through the room during the demo.
   await page.click('#hear');
   await page.waitForSelector('#micStatus:text("paused")');
-  await mic.evaluate((m, pitches) => m.play(...pitches), em);
+  await mic.evaluate((m, pitches) => m.play(pitches), em);
   await page.waitForSelector('#micStatus:text("Listening")', { timeout: 8000 });
   assert.equal(await page.isVisible('#result'), false);
   assert.equal(await page.getAttribute('#practice', 'data-index'), '0');
 
-  await mic.evaluate((m, pitches) => m.play(...pitches), am);
+  await mic.evaluate((m, pitches) => m.play(pitches), am);
   await page.waitForSelector('#feedback:text("Am")');
   assert.equal(await page.getAttribute('#practice', 'data-index'), '0');
   assert.equal(await page.isVisible('#result'), false);
-  await mic.evaluate((m, pitches) => m.play(...pitches), em);
+  await mic.evaluate((m, pitches) => m.play(pitches), em);
   await page.waitForSelector('#result[open]');
   assert.match(await page.textContent('#stats'), /Heard Em after 2 tries/);
   assert.equal(await page.textContent('#compactTotal'), '1/' + lessons.length);
@@ -146,7 +112,7 @@ test('a strum checks the whole shape, ignores the reference and can switch back 
   await page.click('#pickMode');
   await page.waitForSelector('#pickMode[aria-pressed="true"]');
   assert.equal(await page.getAttribute('#strumMode', 'aria-pressed'), 'false');
-  await mic.evaluate(m => m.play(40));
+  await mic.evaluate(m => m.play([40]));
   await page.waitForSelector('#practice[data-index="1"]');
   assert.equal(await mic.evaluate(m => m.requests()), 1, 'changing modes reuses the microphone');
   await page.reload();
@@ -181,7 +147,7 @@ test('the mic checks the new chord on a switch and reports changes separately fr
     return state;
   });
   const seek = seconds => clock.evaluate((c, offset) => { c.now = c.entry + offset; }, seconds);
-  const play = chord => mic.evaluate((m, pitches) => m.play(...pitches),
+  const play = chord => mic.evaluate((m, pitches) => m.play(pitches),
     lessons.find(l => l.chord === chord).steps.map(s => guitarPitch(s.string, s.fret)));
   await page.click('#startChanges');
   await page.waitForSelector('#changeCue:text("Count in")');

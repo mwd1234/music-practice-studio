@@ -1,6 +1,6 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { launch, SIZES } from './open.mjs';
+import { installGuitarMic, launch, SIZES } from './open.mjs';
 import { guitarPitch, lessons } from '../../app/js/music/guitar.js';
 
 /** @type {Awaited<ReturnType<typeof launch>>} */
@@ -144,38 +144,7 @@ const chordNotes = chord => lessons.find(l => l.chord === chord).steps.map(s => 
  * in real time, and recordings never connect to the speaker destination.
  * @param {import('playwright-core').Page} page */
 async function selectMic(page, deny = false) {
-  await page.addInitScript(deny => {
-    const input = new AudioContext();
-    const sink = input.createMediaStreamDestination();
-    const gain = input.createGain();
-    gain.gain.value = 0.25;
-    gain.connect(sink);
-    let requests = 0;
-    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => {
-      requests++;
-      if (deny) throw new DOMException('Declined', 'NotAllowedError');
-      await input.resume();
-      return sink.stream;
-    } });
-    Object.assign(window, { testMic: {
-      requests: () => requests,
-      ended: () => sink.stream.getTracks().every(track => track.readyState === 'ended'),
-      async play(pitches, gap = 0.018) {
-        const sources = await Promise.all(pitches.map(async midi => {
-          const recording = await fetch('/sound/guitar/' + midi + '.mp3');
-          const source = input.createBufferSource();
-          source.buffer = await input.decodeAudioData(await recording.arrayBuffer());
-          source.connect(gain);
-          return source;
-        }));
-        const end = new Promise(resolve => { sources.at(-1).onended = resolve; });
-        const start = input.currentTime + 0.03;
-        sources.forEach((source, i) => source.start(start + i * gap, 0, 0.46));
-        await end;
-        await new Promise(resolve => setTimeout(resolve, 200));
-      },
-    } });
-  }, deny);
+  await installGuitarMic(page, deny);
   await page.goto(new URL('/guitar/strum/', page.url()).href);
   await page.selectOption('#mode', 'mic');
   const mic = await page.evaluateHandle(() => /** @type {any} */ (window).testMic);
