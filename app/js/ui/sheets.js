@@ -1,5 +1,6 @@
 // One library entry holds the original page(s) and, once approved, a playable
 // draft. Merely opening a page never submits it for recognition or saves it.
+import { macBeta } from '../studio-mode.js';
 import { $ } from './dom.js';
 import { createSheetView, identifySheet } from './sheet-view.js';
 import { createScoreReview } from './score-review.js';
@@ -16,7 +17,7 @@ async function recognize(file, type, signal) {
   const status = await fetch('/api/scan', { signal, redirect: 'error' });
   if (!status.ok || !status.headers.get('content-type')?.includes('json')) throw new Error(offline);
   if (!(await status.json()).available) {
-    throw new Error('Open the Studio folder and double-click Set Up Scanner.command on Mac or Set Up Scanner.cmd on Windows. Then retry. From source, run npm run setup:scanner.');
+    throw new Error('Choose Set up scanner in the Studio window and retry. For the ZIP download, open Set Up Scanner in the extracted folder. From source, run npm run setup:scanner.');
   }
   const result = await fetch('/api/scan', { method: 'POST', signal, redirect: 'error',
     headers: { 'Content-Type': type }, body: file });
@@ -106,7 +107,7 @@ export function createSheets({ audio, prepare, muted, unmute, saved, practice })
   function blocked() {
     review.stop();
     read(false);
-    $('sheetSoundError').textContent = 'Sound is paused by your browser. Tap Play piece to try again.';
+    $('sheetSoundError').textContent = macBeta ? 'Tap Play piece to restart sound.' : 'Sound is paused by your browser. Tap Play piece to try again.';
     $('sheetSoundError').hidden = false;
   }
 
@@ -128,14 +129,16 @@ export function createSheets({ audio, prepare, muted, unmute, saved, practice })
     showActions();
     view.busy(!!pending || saving);
     $('sheetReview').hidden = !playable || !!pending;
-    $('scanOptions').hidden = playable || !!pending;
+    $('scanOptions').hidden = macBeta || playable || !!pending;
+    $('attachOptions').hidden = !macBeta || playable || !!pending;
     $('scanProgress').hidden = !pending;
     $('pairScore').hidden = !!pending;
-    $('rescan').hidden = !playable || !!pending;
+    $('rescan').hidden = macBeta || !playable || !!pending;
+    if (macBeta) $('pairScore').className = playable ? 'textButton' : 'primary';
     // Keep the page choice beside the action it affects.
     if (playable) $('sheetReview').after($('singlePage'));
     else $('scanOptions').before($('singlePage'));
-    $('singlePage').hidden = !source || source.pages <= 1 || !!pending;
+    $('singlePage').hidden = macBeta || !source || source.pages <= 1 || !!pending;
     $('rotateSheet').disabled = !!pending;
     $('sheetDetails').parentElement.classList.toggle('reviewing', playable && !pending);
     $('reviewPlay').hidden = !playable || !!pending;
@@ -146,7 +149,9 @@ export function createSheets({ audio, prepare, muted, unmute, saved, practice })
     $('saveSheet').className = playable ? 'primary' : 'secondary';
     $('saveSheet').textContent = playable ? (muted() ? 'Save & open player' : 'Save & play') : 'Save for reading only';
     const location = library.shared() ? 'Shared across browsers on this computer.' : 'Saved only in this browser.';
-    $('sheetPrivacy').textContent = playable ? location : 'Pages only, without playback. You can scan later.';
+    $('sheetPrivacy').textContent = macBeta
+      ? (playable ? 'The original and notes stay together in the Mac beta library.' : 'You can attach notes later in Pieces.')
+      : playable ? location : 'Pages only, without playback. You can scan later.';
     $('reviewTitle').textContent = source?.scanPage ? `Notes from page ${source.scanPage}` : 'Check the notes';
     const help = source?.check ? [] : ['Choose a bar, then select a note to change its pitch.'];
     $('scanWarnings').textContent = [...help, ...(source?.warnings ?? [])].join(' ');
@@ -180,7 +185,7 @@ export function createSheets({ audio, prepare, muted, unmute, saved, practice })
   }
 
   async function draft(attached = null, listen = false) {
-    if (!source || pending || saving) return;
+    if (!source || pending || saving || (macBeta && !attached)) return;
     error();
     stop();
     // Unlock audio in the button gesture. Recognition can take several minutes.
@@ -225,14 +230,16 @@ export function createSheets({ audio, prepare, muted, unmute, saved, practice })
       $('sheetReview').parentElement.scrollTop = 0;
       if (listenAfterScan && !document.hidden && !muted()) review.play();
     } catch (e) {
-      if (!controller.signal.aborted) error(e instanceof TypeError ? 'Could not reach the local scanner. Check the server and try again.' : e instanceof Error ? e.message : 'The score could not be read.');
+      if (!controller.signal.aborted) error(!attached && e instanceof TypeError ? 'Could not reach the local scanner. Check the server and try again.' : e instanceof Error ? e.message : 'The score could not be read.');
     } finally {
       if (pending === controller) { pending = null; options(); }
     }
   }
 
-  $('scanNotes').onclick = () => draft(null, true);
-  $('rescan').onclick = () => draft();
+  if (!macBeta) {
+    $('scanNotes').onclick = () => draft(null, true);
+    $('rescan').onclick = () => draft();
+  }
   $('stopScan').onclick = cancel;
   $('pairScore').onclick = () => $('scoreFile').click();
   $('scoreFile').onchange = () => {
@@ -269,7 +276,7 @@ export function createSheets({ audio, prepare, muted, unmute, saved, practice })
       else await saved(item, music, editedBar);
     } catch (e) {
       read(false);
-      error(e instanceof Error ? e.message : 'This browser could not save the sheet. Try enabling site storage.');
+      error(e instanceof Error ? e.message : macBeta ? 'Studio could not save this sheet.' : 'This browser could not save the sheet. Try enabling site storage.');
     } finally {
       saving = false;
       options();

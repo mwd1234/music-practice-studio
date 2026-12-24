@@ -1,5 +1,6 @@
 // Per-player cache. Keep a just-finished round available while the library
 // commits it, even if the player closes the result or switches pieces.
+import { macBeta, savedHere } from './studio-mode.js';
 import * as library from './library.js';
 import { withAttempt } from './history.js';
 
@@ -20,9 +21,9 @@ export function createPracticeLog() {
   function location(id) {
     const store = log(id);
     if (temporary(id)) return 'This session only';
-    if (store.failed.length) return 'Some rounds could only be kept in this tab.';
-    if (store.unavailable) return 'History unavailable. Showing rounds already in this tab.';
-    return library.shared() ? 'Shared on this computer' : 'This browser';
+    if (store.failed.length) return macBeta ? 'Some rounds will only last for this session.' : 'Some rounds could only be kept in this tab.';
+    if (store.unavailable) return macBeta ? 'History unavailable. Showing this session’s rounds.' : 'History unavailable. Showing rounds already in this tab.';
+    return library.shared() ? savedHere : macBeta ? 'This session' : 'This browser';
   }
 
   async function refresh(id) {

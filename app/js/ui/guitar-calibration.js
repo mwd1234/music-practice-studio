@@ -1,3 +1,4 @@
+import { macBeta } from '../studio-mode.js';
 import { getGuitar, setGuitar } from '../guitar-store.js';
 import { $, html } from './dom.js';
 import { icon } from './guitar-board.js';
@@ -79,7 +80,7 @@ export function calibrationDialog({ mic, prepare, shape, failures }) {
       setGuitar(key, profile);
       feedback.textContent = 'Calibrated. Free play and Strum Run will use your stroke speed and tone to help with close calls.';
     } catch {
-      feedback.textContent = 'Calibrated for this page. Your browser blocked saving, so reloading will clear this calibration.';
+      feedback.textContent = macBeta ? 'Calibration could only be saved for this session.' : 'Calibrated for this page. Your browser blocked saving, so reloading will clear this calibration.';
     }
     showProfile();
     progress(steps.length);
@@ -152,7 +153,7 @@ export function calibrationDialog({ mic, prepare, shape, failures }) {
       setGuitar(key, null);
       feedback.textContent = 'Calibration cleared. Both modes will use the standard settings.';
     } catch {
-      feedback.textContent = 'Calibration off for this page. Browser storage is unavailable.';
+      feedback.textContent = macBeta ? 'Calibration off for this session. Storage is unavailable.' : 'Calibration off for this page. Browser storage is unavailable.';
     }
   };
   dialog.onclose = () => { if (session) release(); };

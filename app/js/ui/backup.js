@@ -1,3 +1,4 @@
+import { macBeta } from '../studio-mode.js';
 import { $, html, svg } from './dom.js';
 
 const endpoint = '/api/library/backup';
@@ -13,7 +14,7 @@ async function request(headers, body = undefined) {
   } catch { throw new Error('Couldn’t reach the local library. Check that Studio is running.'); }
   if (!response.ok) {
     const message = await response.json().catch(() => null);
-    throw new Error(message?.error || 'Couldn’t access the library. Open Studio with the local launcher.');
+    throw new Error(message?.error || (macBeta ? 'Couldn’t access this library. Reopen Studio and try again.' : 'Couldn’t access the library. Open Studio with the local launcher.'));
   }
   return response;
 }
@@ -21,7 +22,7 @@ async function request(headers, body = undefined) {
 async function download(previous) {
   const response = await request(previous ? { 'X-Studio-Backup': 'previous' } : {});
   const filename = response.headers.get('Content-Disposition')?.match(/filename="([^"]+\.mpsbackup)"/)?.[1];
-  if (!filename) throw new Error('Open Studio with the local launcher to download a backup.');
+  if (!filename) throw new Error(macBeta ? 'Couldn’t prepare your backup. Reopen Studio and try again.' : 'Open Studio with the local launcher to download a backup.');
   const href = URL.createObjectURL(await response.blob());
   const link = html('a', { href, download: filename });
   document.body.append(link);
@@ -87,7 +88,8 @@ export function createBackup() {
     content.replaceChildren(
       html('p', {}, 'Take your saved pieces, folders, finger choices, practice history and calibration to another Mac or PC. Guitar and theory progress travel with you.'),
       actions(save, choose), file,
-      html('p', { className: 'backupNote' }, 'Keep your .mpsbackup file private. It includes original uploads and is unencrypted. Browser-only settings stay here.'),
+      html('p', { className: 'backupNote' }, 'Keep your .mpsbackup file private. It includes original uploads and is unencrypted. ' +
+        (macBeta ? 'Display and sound preferences stay in this app.' : 'Browser-only settings stay here.')),
       previous);
   }
 
@@ -108,13 +110,15 @@ export function createBackup() {
     content.classList.add('backupReview');
     status.textContent = '';
     content.replaceChildren(comparison(preview),
-      html('p', {}, 'Close other Studio tabs first. Restoring replaces this computer’s shared library. Studio saves a local recovery copy before replacing any data.'),
+      html('p', {}, macBeta
+        ? 'Restoring replaces the Mac beta library. Studio saves a local recovery copy before replacing any data.'
+        : 'Close other Studio tabs first. Restoring replaces this computer’s shared library. Studio saves a local recovery copy before replacing any data.'),
       actions(cancel, replace));
     replace.onclick = () => run('Restoring your library…', async () => {
       const result = await readBackup(selected, preview.token);
       home();
       if (result.recovery) previous.hidden = false;
-      status.textContent = 'Library restored. Reopen your practice tabs to see the changes.' +
+      status.textContent = (macBeta ? 'Mac beta library restored.' : 'Library restored. Reopen your practice tabs to see the changes.') +
         (result.recovery ? ' Your previous library is saved in the Studio data folder.' : '');
     });
     dialog.scrollTop = 0;
@@ -127,7 +131,7 @@ export function createBackup() {
         if (data.recovery) previous.hidden = false;
       }).catch(() => {});
     } else {
-      content.replaceChildren(html('p', {}, 'This page saves practice in this browser only. Open Music Practice Studio with the local launcher to back up or restore its shared library.'));
+      content.replaceChildren(html('p', {}, macBeta ? 'Reopen Studio to try connecting to the Mac beta library.' : 'This page saves practice in this browser only. Open Music Practice Studio with the local launcher to back up or restore its shared library.'));
     }
     dialog.showModal();
   };

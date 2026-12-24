@@ -1,3 +1,4 @@
+import { macBeta, macMicPermission, macMicUnavailable } from '../studio-mode.js';
 import { $, html, reducedMotion } from './dom.js';
 import { diagram } from './guitar-changes.js';
 import { icon } from './guitar-board.js';
@@ -7,8 +8,8 @@ import { correctionEditor } from './guitar-corrections.js';
 
 const motion = direction => direction === 'down' ? 'Down' : direction === 'up' ? 'Up' : 'Unclear';
 const errors = {
-  denied: 'Mic access blocked. Allow microphone access in your browser, then try again.',
-  unsupported: 'Mic unavailable. Open the app on localhost or HTTPS in a browser with mic support.',
+  denied: macBeta ? macMicPermission : 'Mic access blocked. Allow microphone access in your browser, then try again.',
+  unsupported: macBeta ? macMicUnavailable : 'Mic unavailable. Open the app on localhost or HTTPS in a browser with mic support.',
   error: 'The mic disconnected. Check your input and start listening again.',
 };
 
@@ -115,7 +116,7 @@ export function freePlay({ mic, shapes, getProfile }) {
     button.replaceChildren(icon(live || pending ? 'stop' : 'mic'),
       live ? 'Stop listening' : pending ? 'Cancel' : 'Start listening');
     $('freeStatus').textContent = errors[value] || (live ? 'Strum a chord and let it ring briefly.'
-      : pending ? 'Allow microphone access in your browser.' : 'Your audio stays on this device.');
+      : pending ? (macBeta ? 'Allow microphone access when your Mac asks.' : 'Allow microphone access in your browser.') : 'Your audio stays on this device.');
   }
 
   function stop() {

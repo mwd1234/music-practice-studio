@@ -50,6 +50,10 @@ With [Node.js](https://nodejs.org/) 24 installed, run `npm run launch` in this f
 
 For development, install Chrome, run `npm ci` and then `npm run check`. Run `npm run test:scanner` with Audiveris installed. To package a committed checkout use `python3 scripts/pack.py all` with Python 3.10+, Git and curl. The script verifies the official runtime checksums and writes ZIPs to `releases/`. The CI workflow builds and runs each target’s launchers in smoke mode on its native OS.
 
+## Desktop versions
+
+The Mac TestFlight beta runs piano and guitar in its own window. Windows Setup adds a Start menu app. These are in development. The table above lists currently available downloads. See [desktop setup, migration and verification](native/README.md) for beta details and build instructions.
+
 ## Credits
 
 - The grand piano uses edited [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) recordings by Alexander Holm under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The classical guitar uses [FreePats](https://github.com/freepats/spanish-classical-guitar) recordings by Roberto under CC0. See [sample sources, modifications and credits](app/sound/CREDITS.txt).

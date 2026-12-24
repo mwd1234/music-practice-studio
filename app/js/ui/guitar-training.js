@@ -1,3 +1,4 @@
+import { macBeta } from '../studio-mode.js';
 import { $, html } from './dom.js';
 import { historyData, recordRun, saveHistory, today } from '../guitar-history.js';
 import {
@@ -18,7 +19,7 @@ export function assignment(params) {
     const saved = saveHistory(data);
     return { ...plan.tasks[index], index, day: plan.day, kind: 'daily', loops: 1, mic: false,
       title: 'Daily ' + (index + 1) + '/5 · ' + plan.tasks[index].title,
-      cue: saved ? 'Two minutes. Finish the run to check off this block.' : 'Two minutes. Browser storage is unavailable.' };
+      cue: saved ? 'Two minutes. Finish the run to check off this block.' : macBeta ? 'Two minutes. Storage is unavailable.' : 'Two minutes. Browser storage is unavailable.' };
   }
   const index = challenges.findIndex(c => c.id === params.get('challenge'));
   if (index >= 0 && unlocked(data.stars, index)) {
@@ -96,6 +97,6 @@ export function summarizeRun(task, result, plan, mode, bpm, pattern) {
   }
   if (!saved) {
     action.hidden = true;
-    message.replaceChildren(html('b', {}, 'Progress could not be saved in this browser.'));
+    message.replaceChildren(html('b', {}, macBeta ? 'Studio could not save this progress.' : 'Progress could not be saved in this browser.'));
   }
 }

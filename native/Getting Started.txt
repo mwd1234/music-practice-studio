@@ -1,0 +1,16 @@
+MUSIC PRACTICE STUDIO
+
+Open Music Practice Studio in Start. Leave the small Studio window open
+while you practice. Choose Open Studio if you close the browser tab.
+Choose Quit Studio when you are finished.
+
+Piano   Try First Steps, or open Pieces to add your music.
+Guitar  Tune your instrument and start Guitar 101.
+Mic     Allow access when you want feedback. Headphones help.
+
+Use Set up scanner in Studio to install optional recognition for printed
+sheet music. This step needs an internet connection.
+
+Use Backup & restore on the home screen before moving to a new computer.
+Backups contain private sheet music and progress. Keep the files safe.
+Uninstalling Studio leaves your library on this computer.

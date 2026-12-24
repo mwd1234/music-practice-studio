@@ -1,3 +1,4 @@
+import { macBeta, macMicPermission, macMicUnavailable } from '../studio-mode.js';
 import { $ } from './dom.js';
 import { createMicrophone } from '../input/microphone.js';
 import { pitchLabel, spellMidi } from '../music/pitch.js';
@@ -27,11 +28,11 @@ export function createListening({ midi, strike, release, key, interrupted, targe
     toggle.querySelector('span').textContent = connected ? 'Stop mic' : waiting ? 'Cancel mic' : 'Use mic';
     $('micStatus').textContent = {
       off: 'Tap the on-screen keys or connect your piano. Mic audio stays on this device and isn’t saved.',
-      connecting: 'Allow microphone access in your browser to test a note or chord.',
+      connecting: macBeta ? 'Allow microphone access when your Mac asks.' : 'Allow microphone access in your browser to test a note or chord.',
       connected: 'Try a note or chord. Use headphones for the click. Audio stays on this device and isn’t saved.',
-      denied: 'Mic access blocked. Allow the microphone for this site in your browser settings, then try again.',
-      unsupported: 'Microphone unavailable. Try localhost or HTTPS, or use the on-screen keys.',
-      error: 'No mic signal. Check your input device and browser permissions, then try again.',
+      denied: macBeta ? macMicPermission : 'Mic access blocked. Allow the microphone for this site in your browser settings, then try again.',
+      unsupported: macBeta ? macMicUnavailable : 'Microphone unavailable. Try localhost or HTTPS, or use the on-screen keys.',
+      error: macBeta ? macMicUnavailable : 'No mic signal. Check your input device and browser permissions, then try again.',
     }[status];
     const lost = wasOn && !connected && (status !== 'off' || document.hidden);
     live.hidden = !(connected || waiting || lost);

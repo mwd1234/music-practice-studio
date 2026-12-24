@@ -1,3 +1,11 @@
+import { macBeta } from '../studio-mode.js';
+
+// These are text-only labels in the bundled pages. Apply them before the
+// instrument controllers create their dynamic labels and event handlers.
+if (macBeta) {
+  for (const node of document.querySelectorAll('[data-mac-beta]')) node.textContent = node.getAttribute('data-mac-beta');
+}
+
 /** @param {string} id @returns {any} */
 export function $(id) {
   const element = document.getElementById(id);

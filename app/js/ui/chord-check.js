@@ -1,3 +1,4 @@
+import { macBeta, macMicPermission, macMicUnavailable } from '../studio-mode.js';
 import { $, html } from './dom.js';
 import { chordPrompt, checkStrike } from '../engine/chord-check.js';
 import { neighbor } from '../music/fifths.js';
@@ -79,8 +80,8 @@ export function createChordCheck({ mic, hear, piano }) {
     const [title, text] = {
       off: ['Ready at your piano?', 'Choose Use mic. Play all three keys together in the octave shown, without pedal.'],
       connecting: ['Waiting for permission', 'Allow microphone access to check this chord.'],
-      denied: ['Microphone access blocked', 'Allow the mic for this site in your browser settings, then try again.'],
-      unsupported: ['Microphone unavailable', 'Open the app on localhost or HTTPS in a browser with mic access.'],
+      denied: ['Microphone access blocked', macBeta ? macMicPermission : 'Allow the mic for this site in your browser settings, then try again.'],
+      unsupported: ['Microphone unavailable', macBeta ? macMicUnavailable : 'Open the app on localhost or HTTPS in a browser with mic access.'],
       error: ['Mic disconnected', 'Check your input device and try Use mic again.'],
       preview: ['Listen first', 'The mic will listen again when the example fades.'],
     }[status];

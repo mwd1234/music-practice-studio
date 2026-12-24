@@ -1,5 +1,6 @@
 // Self-paced practice and one-pass demonstrations. The player's transport stays
 // paused at its original position, with its loop, speed and hand settings intact.
+import { macBeta } from '../studio-mode.js';
 import { $, html } from './dom.js';
 import { createCoach } from './coach.js';
 import { createTransition } from './transition.js';
@@ -363,7 +364,7 @@ export function createLearning({ player, prepare, tempo, unmute, update, preview
     const where = journal.location(id);
     const notice = $('historyNotice');
     notice.hidden = !journal.limited(id);
-    notice.textContent = id.startsWith('session:') ? 'Practice for this unsaved piece stays in this tab.' : where;
+    notice.textContent = id.startsWith('session:') ? (macBeta ? 'Practice for this unsaved piece lasts for this session.' : 'Practice for this unsaved piece stays in this tab.') : where;
   }
 
   function setup(event) {

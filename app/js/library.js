@@ -1,5 +1,6 @@
 // The local server can share saved pieces between browsers on this computer.
 // Static copies keep using IndexedDB. Temporary pieces never enter either library.
+import { macBeta } from './studio-mode.js';
 import { changeFolders, readFolders, starterFolders } from './folders.js';
 import { readAttempt, readHistory, withAttempt } from './history.js';
 import { changeFinger, readChoices } from './engine/fingering.js';
@@ -15,14 +16,14 @@ export const newId = () => `local:${crypto.getRandomValues(new Uint32Array(4)).j
 /** @returns {Promise<IDBDatabase>} */
 function openLibrary() {
   return new Promise((resolve, reject) => {
-    const unavailable = new Error('This browser can’t open your saved pieces. Check that site storage is allowed.');
+    const unavailable = new Error(macBeta ? 'Studio can’t open saved pieces. Reopen the app and try again.' : 'This browser can’t open your saved pieces. Check that site storage is allowed.');
     let request;
     try { request = indexedDB.open('piano-practice-library', 2); }
     catch { reject(unavailable); return; }
     let blocked = false;
     request.onblocked = () => {
       blocked = true;
-      reject(new Error('Close other Piano Practice tabs and try again.'));
+      reject(new Error(macBeta ? 'Reopen Studio and try again.' : 'Close other Piano Practice tabs and try again.'));
     };
     request.onerror = () => reject(unavailable);
     request.onupgradeneeded = event => {
@@ -56,8 +57,8 @@ async function run(stores, mode, action) {
   try {
     return await new Promise((resolve, reject) => {
       const tx = db.transaction(stores, mode);
-      tx.onerror = event => reject(/** @type {IDBRequest} */ (event.target).error ?? new Error('This browser could not store the piece.'));
-      tx.onabort = () => reject(tx.error ?? new Error('The browser stopped the library operation. Try again.'));
+      tx.onerror = event => reject(/** @type {IDBRequest} */ (event.target).error ?? new Error(macBeta ? 'Studio could not save this piece.' : 'This browser could not store the piece.'));
+      tx.onabort = () => reject(tx.error ?? new Error(macBeta ? 'Studio could not finish the operation. Try again.' : 'The browser stopped the library operation. Try again.'));
       try {
         const request = action(tx);
         tx.oncomplete = () => resolve(request.result);
@@ -67,7 +68,7 @@ async function run(stores, mode, action) {
       }
     });
   } catch (error) {
-    if (error instanceof Error && error.name === 'QuotaExceededError') throw new Error('There isn’t enough browser storage to save this piece.');
+    if (error instanceof Error && error.name === 'QuotaExceededError') throw new Error(macBeta ? 'There isn’t enough storage for this piece.' : 'There isn’t enough browser storage to save this piece.');
     throw error;
   } finally {
     db.close();
@@ -128,7 +129,7 @@ async function request(method, id, body) {
   try {
     response = await fetch(endpoint + path, { ...options, mode: 'same-origin', redirect: 'error', cache: 'no-store' });
   } catch {
-    throw new Error('Could not reach the shared music library. Check that the local server is running and try again.');
+    throw new Error(macBeta ? 'Could not reach the Mac beta library. Reopen Studio and try again.' : 'Could not reach the shared music library. Check that the local server is running and try again.');
   }
   const data = await response.json().catch(() => null);
   if (!response.ok) {
@@ -175,7 +176,7 @@ async function send(entry, file, music, update = false) {
 async function catalogue() {
   const data = await request('GET');
   if (!Array.isArray(data.entries) || !Array.isArray(data.removed)) {
-    throw new Error('The shared music library could not be read. Check the local server and try again.');
+    throw new Error(macBeta ? 'Could not read the Mac beta library. Reopen Studio and try again.' : 'The shared music library could not be read. Check the local server and try again.');
   }
   return data;
 }
@@ -201,7 +202,7 @@ async function listEntries() {
   let previous;
   try { previous = await browserList(); }
   catch {
-    migrationWarning = new Error('Shared pieces are available, but this browser could not check its older saved pieces.');
+    migrationWarning = new Error(macBeta ? 'Studio could not check for older copies of your pieces.' : 'Shared pieces are available, but this browser could not check its older saved pieces.');
     return server.entries;
   }
   const known = new Set([...server.entries.map(e => e.id), ...server.removed]);
@@ -219,7 +220,7 @@ async function listEntries() {
         continue;
       }
       const reason = error instanceof Error ? error.message : 'Try again later.';
-      migrationWarning ??= new Error(`Could not share “${entry.title}”. Its browser copy was left in place. ${reason}`);
+      migrationWarning ??= new Error(macBeta ? `Could not import “${entry.title}”. The original is unchanged. ${reason}` : `Could not share “${entry.title}”. Its browser copy was left in place. ${reason}`);
     }
   }
   return refresh ? (await catalogue()).entries : server.entries;
@@ -416,6 +417,6 @@ export async function remove(id) {
   // A tombstone on the server protects other browsers' old backups, even
   // when this browser blocks access to IndexedDB during an explicit removal.
   await removal.catch(() => {
-    migrationWarning = new Error('The shared piece was removed. This browser could not clear an older local copy.');
+    migrationWarning = new Error(macBeta ? 'Removed from the Mac beta library. An older copy could not be cleared.' : 'The shared piece was removed. This browser could not clear an older local copy.');
   });
 }

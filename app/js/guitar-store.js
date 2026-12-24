@@ -1,5 +1,6 @@
 // Shared by Guitar 101, the hub and Strum Run. Static installations retain
 // their original browser keys. Never scan or send unrelated browser values.
+import { macBeta } from './studio-mode.js';
 import { sharedGuitar } from './library.js';
 import { mergeGuitar, readGuitar, scoreKey } from './guitar-progress.js';
 
@@ -73,14 +74,16 @@ async function sync() {
       } catch {
         inFlight = {};
         pending = mergeGuitar(update, pending);
-        status(cache() ? 'Sharing unavailable. Saved in this browser. Reopen Guitar to retry.'
+        const retry = macBeta ? 'Library unavailable. Reopen Guitar to retry saving progress.'
+          : 'Sharing unavailable. Saved in this browser. Reopen Guitar to retry.';
+        status(cache() ? retry
           : 'Saving unavailable. Changes last until you leave this page.');
         return;
       }
       inFlight = {};
       cache();
     } while (Object.keys(pending).length);
-    status('Progress is shared across browsers on this computer.');
+    status(macBeta ? 'Progress is saved in the Mac beta library.' : 'Progress is shared across browsers on this computer.');
   } finally { sending = false; }
 }
 
@@ -105,7 +108,7 @@ if (sharedGuitar) {
 } else {
   try {
     localStorage.getItem(keys.course);
-    status('Progress is saved in this browser.');
+    status(macBeta ? 'Progress is saved in this app.' : 'Progress is saved in this browser.');
   } catch { status('Saving unavailable. Changes last until you leave this page.'); }
 }
 

@@ -1,0 +1,44 @@
+name: Studio
+options:
+  deploymentTarget:
+    macOS: '13.5'
+targets:
+  Studio:
+    type: application
+    platform: macOS
+    sources:
+      - main.swift
+      - path: node
+        type: file
+        attributes: [CodeSignOnCopy]
+        buildPhase:
+          copyFiles:
+            destination: executables
+      - PrivacyInfo.xcprivacy
+      - Studio.icns
+      - path: Studio
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - sdk: WebKit.framework
+      - sdk: AVFoundation.framework
+    settings:
+      base:
+        PRODUCT_NAME: Music Practice Studio
+        PRODUCT_BUNDLE_IDENTIFIER: com.mwd1234.MusicPracticeStudio
+        EXECUTABLE_NAME: Studio
+        INFOPLIST_FILE: Info.plist
+        CODE_SIGN_ENTITLEMENTS: App.entitlements
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+        SWIFT_VERSION: '5.0'
+        ONLY_ACTIVE_ARCH: NO
+schemes:
+  Studio:
+    build:
+      targets:
+        Studio: all
+    archive:
+      config: Release

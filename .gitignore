@@ -17,3 +17,17 @@ releases/
 runtime/
 *.mpsbackup
 *.piece
+# Local signing identities and notarization credentials
+*.p12
+*.pfx
+*.p8
+*.key
+*.cer
+*.pem
+*.mobileprovision
+*.provisionprofile
+*.keychain-db
+*.pkg
+*.dmg
+*.exe
+*.app/

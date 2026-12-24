@@ -1,3 +1,4 @@
+import { macBeta, macMicPermission, macMicUnavailable } from './studio-mode.js';
 import { getGuitar, setGuitar } from './guitar-store.js';
 import { $, html } from './ui/dom.js';
 import { icon } from './ui/guitar-board.js';
@@ -38,8 +39,8 @@ const hints = {
   follow: 'Play your guitar with the clicks and arrows. No mic or score.',
 };
 const failures = {
-  denied: 'Mic access blocked. Allow it in your browser or choose Follow along.',
-  unsupported: 'Mic unavailable. Use localhost or HTTPS, or choose Follow along.',
+  denied: macBeta ? macMicPermission : 'Mic access blocked. Allow it in your browser or choose Follow along.',
+  unsupported: macBeta ? macMicUnavailable : 'Mic unavailable. Use localhost or HTTPS, or choose Follow along.',
   error: 'The microphone stopped. Reconnect it or choose Follow along.',
 };
 

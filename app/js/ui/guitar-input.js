@@ -1,3 +1,4 @@
+import { macBeta, macMicPermission, macMicUnavailable } from '../studio-mode.js';
 import { $, html, clamp } from './dom.js';
 import { createStrumRecognizer } from '../input/guitar-chords.js';
 import { createMicrophone } from '../input/microphone.js';
@@ -6,10 +7,10 @@ import { tuningOffset } from '../engine/guitar.js';
 import { pitchName } from './guitar-board.js';
 
 const errors = {
-  denied: 'Mic access blocked. Allow it in your browser settings, or tap the fretboard.',
-  unsupported: 'Mic unavailable. Use localhost or HTTPS, or tap the fretboard.',
+  denied: macBeta ? macMicPermission : 'Mic access blocked. Allow it in your browser settings, or tap the fretboard.',
+  unsupported: macBeta ? macMicUnavailable : 'Mic unavailable. Use localhost or HTTPS, or tap the fretboard.',
   error: 'No microphone signal. Check your input device or tap the fretboard.',
-  connecting: 'Allow mic access in your browser. Audio stays on this device.',
+  connecting: macBeta ? 'Allow microphone access when your Mac asks. Audio stays on this device.' : 'Allow mic access in your browser. Audio stays on this device.',
 };
 
 // Refresh the visual meter at 20 Hz, independently of how often the

@@ -42,3 +42,42 @@ jobs:
           retention-days: 7
           compression-level: 0
           if-no-files-found: error
+
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2025, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check Mac toolchain
+        if: runner.os == 'macOS'
+        run: |
+          if ! command -v xcodegen; then brew install xcodegen; fi
+          xcodegen --version
+          xcodebuild -version
+      - name: Check Windows toolchain
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path -LiteralPath $iscc)) { choco install innosetup --yes --no-progress }
+          if (!(Test-Path -LiteralPath $iscc)) { throw 'Inno Setup 6 is required.' }
+          Get-ChildItem native/windows/*.ps1 | ForEach-Object {
+            $null = [scriptblock]::Create((Get-Content $_ -Raw))
+          }
+      - name: Build native test package
+        run: python native/build.py test
+      - name: Test setup, reopen, repair and uninstall
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./native/windows/test.ps1 -Installer ./releases/Music-Practice-Studio-Windows-x64-Setup-TEST.exe
+      # Test builds deliberately stay on this disposable runner. No signing
+      # assets or distribution permissions are available to pull requests.

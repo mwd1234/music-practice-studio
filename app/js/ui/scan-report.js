@@ -1,4 +1,5 @@
 // Keep the comparison made at import time available while a player edits.
+import { macBeta } from '../studio-mode.js';
 import { $, html } from './dom.js';
 
 /** @typedef {import('../music/check-print.js').PrintCheck} PrintCheck */
@@ -86,7 +87,7 @@ export function createScanReport({ jump, revert }) {
       html('div', { className }, html('b', {}, label), ' · ', text));
     if (!flags.length && method === 'none') add('Review', 'Could not match this bar to the original.', 'scanFlag');
     for (const text of flags) add('Review', text, 'scanFlag');
-    if (restored) add('Restored', 'Using the original scan.', 'scanFix');
+    if (restored) add('Restored', macBeta ? 'Using the original notes.' : 'Using the original scan.', 'scanFix');
     else for (const text of fixes) add('Fixed', text, 'scanFix');
     restore.hidden = !original || !fixes.length || restored;
   }

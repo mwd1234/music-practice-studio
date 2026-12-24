@@ -1,5 +1,6 @@
 // The active profile and an unsaved take are separate so a cancelled setup
 // (including a hidden tab or disconnected device) can't overwrite a good one.
+import { macBeta } from '../studio-mode.js';
 import { $, html } from './dom.js';
 import { calibrationKeys } from '../input/profile.js';
 import { createCalibrationStore } from '../input/calibration-store.js';
@@ -65,8 +66,12 @@ export function createCalibrationDialog(mic) {
   const store = createCalibrationStore(sharedCalibration);
   let saved = store.current, draft = null, busy = false;
   if (store.shared) {
-    $('calibrationPrivacy').textContent = 'Your local library shares these measurements across browsers on this computer. Mic audio stays in this browser and isn’t saved.';
-    $('forgetDescription').textContent = 'Remove this calibration and return to standard recognition in all browsers using this local library?';
+    $('calibrationPrivacy').textContent = macBeta
+      ? 'The Mac beta saves only calibration measurements on this Mac. Microphone audio stays on this device and isn’t saved.'
+      : 'Your local library shares these measurements across browsers on this computer. Mic audio stays in this browser and isn’t saved.';
+    $('forgetDescription').textContent = macBeta
+      ? 'Remove this calibration from the Mac beta and return to standard recognition?'
+      : 'Remove this calibration and return to standard recognition in all browsers using this local library?';
   }
 
   function apply() {
@@ -108,7 +113,7 @@ export function createCalibrationDialog(mic) {
     try {
       const result = await store.save(value);
       if (result === 'changed') {
-        message = 'The calibration changed in another browser.';
+        message = macBeta ? 'The saved calibration changed.' : 'The calibration changed in another browser.';
         if (dialog.open && draft) {
           $('calibrationError').textContent = message + ' Save again to replace it with these measurements.';
           $('calibrationError').hidden = false;
@@ -116,12 +121,12 @@ export function createCalibrationDialog(mic) {
         }
         message += ' The latest settings are now loaded.';
       } else if (result === 'temporary') {
-        message = 'Browser storage unavailable. This change lasts until you reload.';
+        message = macBeta ? 'Storage unavailable. This change lasts only for this session.' : 'Browser storage unavailable. This change lasts until you reload.';
       }
       if (dialog.open) dialog.close();
       apply();
     } catch {
-      message = 'Couldn’t save to the shared library. Check the local server and try again.';
+      message = macBeta ? 'Couldn’t save calibration. Reopen Studio and try again.' : 'Couldn’t save to the shared library. Check the local server and try again.';
       if (dialog.open) {
         $('calibrationError').textContent = message;
         $('calibrationError').hidden = false;

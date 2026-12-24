@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { copyFile, lstat, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -75,4 +75,85 @@ test('optional scanner uses the pinned installer for the host and honors custom 
     assert.match(digest, /^[a-f0-9]{64}$/);
   }
   assert.throws(() => scannerRelease('linux', 'x64'), /AUDIVERIS_PATH/);
+});
+
+test('desktop launch, reopen, Quit and an unexpected window exit own only their server', async t => {
+  const home = await scratch(t);
+  async function start(port = '0') {
+    const child = spawn(process.execPath, ['scripts/launch.mjs', '--no-browser'], {
+      cwd: new URL('../', import.meta.url), timeout: 15000, killSignal: 'SIGKILL',
+      env: { ...process.env, PORT: port, STUDIO_SMOKE: '0', STUDIO_DESKTOP: '1', HOME: home, LOCALAPPDATA: home },
+    });
+    let output = '';
+    const finished = new Promise((resolve, reject) => {
+      child.once('error', reject);
+      child.once('close', code => resolve(code));
+    });
+    const ready = new Promise((resolve, reject) => {
+      child.stdout.on('data', data => {
+        output += data;
+        const match = output.match(/ready at http:\/\/localhost:(\d+)\/studio\//);
+        if (match) resolve(match[1]);
+      });
+      child.stderr.on('data', data => { output += data; });
+      finished.then(() => reject(new Error(output)), reject);
+    });
+    t.after(async () => {
+      if (!child.stdin.destroyed) child.stdin.end();
+      await finished;
+    });
+    const selected = await ready;
+    assert.doesNotMatch(output, /Ctrl\+C/);
+    return { child, finished, port: selected, output };
+  }
+
+  for (const quit of [true, false]) {
+    const { port, child, finished } = await start();
+    const url = 'http://127.0.0.1:' + port + '/studio/';
+    if (quit) {
+      const other = await start(port);
+      assert.match(other.output, /Studio is already running/);
+      assert.equal(await other.finished, 0);
+    }
+    const response = await fetch(url, { headers: { connection: 'close' } });
+    assert.ok(response.ok);
+    assert.match(await response.text(), /name="piano-library" content="local"/);
+    if (quit) child.stdin.write('quit\r\n');
+    else child.stdin.end();
+    assert.equal(await finished, 0);
+    await assert.rejects(fetch(url));
+  }
+});
+
+test('Mac beta serves a private practice window without JIT or scanner access', async t => {
+  const container = await scratch(t);
+  const child = spawn(process.execPath, ['--jitless', 'scripts/launch.mjs', '--no-browser'], {
+    cwd: new URL('../', import.meta.url), timeout: 15000, killSignal: 'SIGKILL',
+    env: { ...process.env, STUDIO_DESKTOP: '1', STUDIO_BETA: '1', STUDIO_CONTAINER: container, PORT: '0' },
+  });
+  const finished = new Promise((resolve, reject) => {
+    child.once('error', reject);
+    child.once('close', code => resolve(code));
+  });
+  try {
+    let output = '';
+    for await (const chunk of child.stdout) {
+      output += chunk;
+      if (output.includes('/studio/')) break;
+    }
+    const port = output.match(/ready at http:\/\/localhost:(\d+)\/studio\//)?.[1];
+    assert.ok(port, output);
+    const base = 'http://127.0.0.1:' + port;
+    for (const path of ['/studio/', '/index.html', '/guitar/']) {
+      const html = await (await fetch(base + path)).text();
+      assert.match(html, /name="studio-beta" content="mac"/);
+    }
+    const library = await fetch(base + '/api/library', { headers: { 'X-Piano-Library': '1' } });
+    assert.deepEqual(await library.json(), { entries: [], removed: [] });
+    assert.ok((await lstat(join(container, 'Library'))).isDirectory());
+    assert.equal((await fetch(base + '/api/scan')).status, 404);
+  } finally {
+    child.stdin.end();
+    assert.equal(await finished, 0);
+  }
 });

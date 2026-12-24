@@ -1,5 +1,6 @@
 // Wires the parts together. Playback and lessons share a score and an audio clock.
 
+import { macBeta } from './studio-mode.js';
 import { $, html, svg, clamp } from './ui/dom.js';
 import { compileSong, stepAt, measureAt } from './music/song.js';
 import { pitchLabel, pitchWords, spellMidi } from './music/pitch.js';
@@ -582,6 +583,11 @@ $('restartSound').onclick = async () => {
   audioResult('Checking middle C…');
   const signal = await piano.checkOutput();
   if (signal === null || !$('tempoDialog').open) return;
+  if (macBeta) {
+    audioResult(signal ? 'Middle C played. Still silent? Check the output in System Settings → Sound.'
+      : 'No piano signal detected. Try Restart audio again or reopen Studio.');
+    return;
+  }
   audioResult(signal ? 'Middle C reached the browser. Still silent? Check the tab’s speaker icon and your sound output.'
     : 'No piano signal detected. Try Restart audio again or reload this tab.');
 };
@@ -730,7 +736,9 @@ async function practicePieces() {
 
 /** @param {typeof catalogue[number]} entry */
 function confirmRemoval(entry) {
-  $('removeDetails').textContent = library.shared()
+  $('removeDetails').textContent = macBeta
+    ? `Remove “${entry.title}” and its practice history from the Mac beta library? Your original file will stay on your Mac.`
+    : library.shared()
     ? `Remove “${entry.title}” and its practice history for every browser on this computer? Your original file will stay on your device.`
     : `Remove “${entry.title}” and its practice settings from this browser? Your original file will stay on your device.`;
   $('remove').onclick = async () => {
@@ -830,7 +838,7 @@ async function viewSheet(source, bar) {
 function listSongs() {
   $('songs').replaceChildren(...folders.filter(catalogue).map(entry => {
     const reference = entry.sheet && !entry.playable;
-    const detail = entry.sheet ? [entry.sheet === 'pdf' ? 'PDF' : 'Photo', reference ? 'Scan to play' : 'Playable']
+    const detail = entry.sheet ? [entry.sheet === 'pdf' ? 'PDF' : 'Photo', reference ? (macBeta ? 'Reading only' : 'Scan to play') : 'Playable']
       : [entry.composer, entry.subtitle, entry.filename || (!entry.file ? 'This session' : '')];
     const button = html('button', {
       className: `song${entry.id === score?.song.id ? ' chosen' : ''}`,
@@ -876,8 +884,10 @@ async function refreshLibrary() {
     await folders.refresh();
   } catch (error) { storageError = error; }
   if (library.shared()) {
-    $('saveLocation').textContent = 'Save files to this computer’s library';
-    $('libraryLocation').textContent = 'Saved pieces are shared across browsers on this computer. Practice settings stay in this browser. Keep your originals.';
+    $('saveLocation').textContent = macBeta ? 'Save files to the Mac beta library' : 'Save files to this computer’s library';
+    $('libraryLocation').textContent = macBeta
+      ? 'The Mac beta keeps its own library. Use Backup & restore in Studio to move your music and practice history. Keep your originals.'
+      : 'Saved pieces are shared across browsers on this computer. Practice settings stay in this browser. Keep your originals.';
   }
 }
 

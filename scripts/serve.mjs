@@ -3,10 +3,11 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createScanner } from './scan.mjs';
 import { createLibrary } from './library.mjs';
 import { defaultPort, libraryPath } from './launcher-paths.mjs';
 
+// The sandboxed Mac app deliberately ships without the external scanner.
+const createScanner = process.env.STUDIO_BETA === '1' ? null : (await import('./scan.mjs')).createScanner;
 const root = fileURLToPath(new URL('../app', import.meta.url));
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -14,28 +15,32 @@ const TYPES = {
   '.mp3': 'audio/mpeg', '.txt': 'text/plain; charset=utf-8', '.wasm': 'application/wasm',
 };
 
-/** @param {Parameters<typeof createScanner>[0] & {libraryDir?: string}} [options] */
+/** @param {Parameters<typeof createScanner>[0] & {libraryDir?: string, beta?: boolean}} [options] */
 export function createApp(options = {}) {
-  const scan = createScanner(options);
+  const scan = options.beta || !createScanner ? null : createScanner(options);
   const library = options.libraryDir && createLibrary(options.libraryDir);
   return createServer(async (request, response) => {
-    if (request.url === '/api/scan') return scan(request, response);
+    if (request.url === '/api/scan') {
+      if (!scan) return response.writeHead(404).end();
+      return scan(request, response);
+    }
     if (library && /^\/api\/library(?:[/?]|$)/.test(request.url)) return library(request, response);
-    return serveFile(request, response, !!library);
+    return serveFile(request, response, !!library, !!options.beta);
   });
 }
 
 /** @param {import('node:http').IncomingMessage} request @param {import('node:http').ServerResponse} response
- * @param {boolean} shared */
-async function serveFile(request, response, shared) {
+ * @param {boolean} shared @param {boolean} beta */
+async function serveFile(request, response, shared, beta) {
   try {
     const { pathname } = new URL(request.url ?? '/', 'http://localhost');
     const page = pathname === '/' ? '/studio/' : pathname;
     const file = normalize(join(root, decodeURIComponent(page.endsWith('/') ? `${page}index.html` : page)));
     if (!file.startsWith(root + sep)) throw new Error('outside the app');
     const bytes = await readFile(file);
+    const mode = beta ? '\n  <meta name="studio-beta" content="mac">' : '';
     const body = shared && extname(file) === '.html'
-      ? bytes.toString().replace('<head>', '<head>\n  <meta name="piano-library" content="local">') : bytes;
+      ? bytes.toString().replace('<head>', '<head>\n  <meta name="piano-library" content="local">' + mode) : bytes;
     response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' }).end(body);
   } catch {
     response.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');

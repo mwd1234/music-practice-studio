@@ -87,7 +87,7 @@
 .sheetPlayback button { flex: 1; padding-inline: 8px; }
 #reviewPlay[aria-pressed=true] { color: #1b479a; background: #dce9ff; }
 #scanProgress progress { width: 100%; height: 9px; margin-top: 15px; accent-color: var(--blue); }
-#scanOptions, #scanProgress { margin: auto 0 0; }
+#scanOptions, #attachOptions, #scanProgress { margin: auto 0 0; }
 .textButton { color: #194da9; min-height: 42px; font-size: .88rem; }
 .moreScores { display: flex; gap: 6px; justify-content: space-around; margin-bottom: auto; }
 #singlePage { margin: 0; font-size: .86rem; }
@@ -174,8 +174,8 @@
 
 @media (max-width: 720px) and (orientation: portrait), (max-height: 530px) {
   #sheetDetails { margin-bottom: 8px; }
-  #scanOptions h3 { display: none; }
-  #scanOptions p { margin: 0 0 8px; }
+  #scanOptions h3, #attachOptions h3 { display: none; }
+  #scanOptions p, #attachOptions p { margin: 0 0 8px; }
   .sheetOptions { padding-block: 10px; }
   .sheetOptions .sheetActions, #sheetReview:not([hidden]) ~ .sheetActions {
     position: sticky; bottom: -10px; z-index: 1; background: #fff; padding: 6px 0;
@@ -201,7 +201,7 @@
 @media (max-height: 530px) and (orientation: landscape) {
   #sheetDetails label { display: none; }
   #sheetName { margin-top: 0; height: 36px; }
-  #scanOptions p { font-size: .78rem; line-height: 1.25; }
+  #scanOptions p, #attachOptions p { font-size: .78rem; line-height: 1.25; }
   #sheetReview h3 { display: none; }
   #sheetReview p { margin-bottom: 2px; font-size: .78rem; }
   #sheetDetails { margin-bottom: 5px; }

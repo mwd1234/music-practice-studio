@@ -1,3 +1,4 @@
+import { macBeta, savedHere } from '../studio-mode.js';
 import { $, html, svg } from './dom.js';
 import { circle, keyDetails, neighbor, quizQuestions, quizTopics, respell, signatureName, slot, triadInPiece, voicing } from '../music/fifths.js';
 import { isBlackKey, midiOf } from '../music/pitch.js';
@@ -338,8 +339,8 @@ function studyRecord(refresh) {
     } catch { /* Ignore a damaged or unavailable copy. */ }
     try {
       localStorage.setItem(key, JSON.stringify(progress));
-      return 'Saved in this browser';
-    } catch { return 'This tab only'; }
+      return macBeta ? 'Saved in this app' : 'Saved in this browser';
+    } catch { return macBeta ? 'This session only' : 'This tab only'; }
   }
 
   // Never block a lesson on the server. Save locally before sending every
@@ -356,7 +357,7 @@ function studyRecord(refresh) {
       const saved = await sharedFifths(earned ? progress : undefined);
       Object.assign(progress, mergeFifths(progress, saved));
       cache();
-      if (request === latest) location.textContent = 'Shared on this computer';
+      if (request === latest) location.textContent = savedHere;
       refresh();
     } catch {
       if (request === latest) location.textContent = fallback;
