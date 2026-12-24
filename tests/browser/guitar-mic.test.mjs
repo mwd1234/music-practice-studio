@@ -172,3 +172,29 @@ test('the mic checks the new chord on a switch and reports changes separately fr
   assert.equal(await page.isVisible('#changeResult'), false);
   assert.deepEqual(errors, []);
 });
+
+test('a delayed mic poll does not re-pick a ringing string, but the next pluck counts', async t => {
+  const { page, context } = await app.open();
+  t.after(() => context.close());
+  const trials = await page.evaluate(async () => {
+    const { createRecognizer } = await import(new URL('/js/input/recognizer.js', location.href).href);
+    const rate = 48000;
+    const decoder = new OfflineAudioContext(1, 1, rate);
+    const bytes = await (await fetch('/sound/guitar/59.mp3')).arrayBuffer();
+    const pluck = (await decoder.decodeAudioData(bytes)).getChannelData(0).slice(0, rate / 2);
+    const signal = new Float32Array(rate * 2);
+    signal.set(pluck, rate / 2);
+    signal.set(pluck, rate * 1.3);
+    return [0, 84, 112].map(delay => {
+      const read = createRecognizer(rate), hits = [];
+      for (let ms = 0; ms < 1480; ms += 12) {
+        if (ms > 144 && ms < 144 + delay) continue;
+        const end = rate / 2 + ms * rate / 1000;
+        const note = read(signal.subarray(end - 16384, end), ms / 1000);
+        if (note.press) hits.push(note.midi);
+      }
+      return hits;
+    });
+  });
+  for (const hits of trials) assert.deepEqual(hits, [59, 59]);
+});

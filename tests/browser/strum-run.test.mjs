@@ -441,7 +441,9 @@ test('reduced motion highlights one fixed bar and a clean run advances the patte
     await seek(i + .6);
     assert.equal(await offset(), before);
   }
-  await seek(12);
+  // Move past the finish. Subtracting a fractional start time from a
+  // frozen clock can otherwise leave us just shy of the final beat.
+  await seek(12.01);
   await page.waitForSelector('#report[open]');
   assert.match(await page.textContent('#summary'), /12 of 12 on time/);
   await page.click('#nextDrill');

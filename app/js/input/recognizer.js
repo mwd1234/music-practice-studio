@@ -82,11 +82,14 @@ export function createRecognizer(sampleRate, profile) {
     const rms = Math.sqrt(power / window);
     const level = Math.max(0, Math.min(1, Math.log10(rms * 2000) / 2.5));
     const dt = Math.min(0.05, now - previous);
+    // A late poll alone is not a release. Only lower the previous peak
+    // after observing at least one quiet frame between two notes.
+    const observedQuiet = previous > loud;
     previous = now;
     peak *= Math.exp(-dt / 0.32);
 
     if (rms >= floor) {
-      if (now - loud > 0.045) peak = Math.min(peak, Math.max(floor * 2, peak * 0.15));
+      if (observedQuiet && now - loud > 0.045) peak = Math.min(peak, Math.max(floor * 2, peak * 0.15));
       loud = now;
     }
     if (rms >= floor && rms > peak * 1.65 && now - attack > 0.10) {
