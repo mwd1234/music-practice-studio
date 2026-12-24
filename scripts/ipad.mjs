@@ -14,6 +14,20 @@ import { createGateway, createPairing, logoFiles, privacyHeaders } from './pairi
 const host = '127.0.0.1';
 const local = port => 'http://' + host + ':' + port;
 
+// Playing on the iPad generates no keyboard or mouse activity on the Mac.
+// Keep the display free to sleep. Both revocation and process exit release
+// this assertion, including when a launcher exits without running cleanup.
+/** @param {AbortSignal} signal */
+export function preventIdleSleep(signal) {
+  if (process.platform !== 'darwin' || signal.aborted) return;
+  const hold = spawn('/usr/bin/caffeinate', ['-i', '-w', String(process.pid)], { signal, stdio: 'ignore' });
+  hold.on('error', () => {
+    if (!signal.aborted) console.warn('Keep the Mac awake manually while you practice.');
+  });
+  hold.unref();
+  return hold;
+}
+
 async function listen(server, port = 0) {
   server.listen(port, host);
   await once(server, 'listening');
@@ -137,7 +151,7 @@ async function start() {
     });
     const origin = await ready;
     if (stopping) return;
-    pairing = createPairing();
+    pairing = createPairing({ onPaired: preventIdleSleep });
     const handler = createGateway({ pairing, port, origin });
     front.off('request', waiting);
     front.on('request', (req, res) => handler.emit('request', req, res));
@@ -149,7 +163,11 @@ async function start() {
     timer = setTimeout(stop, expires - Date.now());
     watch = setInterval(async () => {
       // Recheck wall time on wake, when elapsed timer time can lag behind.
-      if (Date.now() >= expires || (!studio.listening && !await isStudio(port).catch(() => false))) stop();
+      if (Date.now() >= expires) return stop();
+      if (!studio.listening && !await isStudio(port).catch(() => false) && !stopping) {
+        console.warn('Lost contact with local Studio. Reopen Start iPad to reconnect.');
+        stop();
+      }
     }, 15000);
     const url = local(panelPort) + '/';
     console.log('Open the pairing screen on this laptop:', url);

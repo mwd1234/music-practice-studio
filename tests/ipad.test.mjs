@@ -13,6 +13,22 @@ const host = 'studio.example', origin = 'https://' + host;
 const library = '/api/library', folders = library + '/folders';
 const minute = 60_000;
 
+test('the Mac idle sleep hold starts only on successful pairing and follows the session lifetime', () => {
+  const signals = [];
+  const pairing = createPairing({ onPaired: signal => signals.push(signal) });
+  assert.equal(pairing.pair(''), null);
+  assert.equal(signals.length, 0);
+  assert.ok(pairing.pair(pairing.status().code));
+  assert.equal(signals.length, 1);
+  assert.equal(signals[0].aborted, false);
+  pairing.reset();
+  assert.equal(signals[0].aborted, true);
+  assert.ok(pairing.pair(pairing.status().code));
+  assert.equal(signals[1].aborted, false);
+  pairing.reset();
+  assert.equal(signals[1].aborted, true);
+});
+
 // The two endpoints listen on temporary loopback ports. Only the HTTP headers
 // represent a remote device. No tunnel, actual library or system clock changes.
 async function fixture(t) {

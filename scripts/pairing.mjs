@@ -14,7 +14,8 @@ export const logoFiles = new Set(['/studio/mark.svg', '/fonts/DMSans_400Regular.
 
 // One device per session. The code is never part of a URL or QR image.
 // Revocation also terminates active downloads and cancels any in-flight scan.
-export function createPairing({ now = Date.now } = {}) {
+/** @param {{now?:()=>number, onPaired?:(signal:AbortSignal)=>void}} [options] */
+export function createPairing({ now = Date.now, onPaired = undefined } = {}) {
   const expires = now() + 4 * 60 * minute;
   let code = '', codeExpires = 0, failures = 0, session = '';
   let controller = new AbortController();
@@ -38,6 +39,7 @@ export function createPairing({ now = Date.now } = {}) {
     if (!offered) return null;
     if (offered !== input) { failures++; return null; }
     session = randomBytes(32).toString('base64url');
+    onPaired?.(controller.signal);
     return `${cookieName}=${session}; ${cookieFlags}; Max-Age=${Math.floor((expires - now()) / 1000)}`;
   }
   function authorized(cookies) {

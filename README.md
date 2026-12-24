@@ -33,6 +33,8 @@ Use this if your extracted folder includes **Start iPad**, or run `npm run ipad`
 2. Scan the QR with the iPad Camera or copy the link into Safari. Tap **Visit Site** if asked. Enter the eight digits shown on the laptop. Use **New code** after ten minutes or five incorrect attempts.
 3. Choose **Piano → Pieces → Sheet → Read full page** or open a listening exercise and allow microphone access. **Disconnect** on the Studio page signs out the iPad. **Stop sharing** on your laptop ends the connection. It also stops after four hours.
 
+On a Mac, Studio prevents idle sleep only while a device is paired. The display can turn off. Leave the lid open. If the computer sleeps and the pairing screen stops responding, open **Start iPad** again.
+
 The pairing page is public and works outside your Wi-Fi. Keep the one-time code private. One paired browser can read, change and delete music and practice records on your laptop. Files and requests pass through ngrok. Microphone audio stays on the device you play on. Backups and restores are available on the laptop only.
 
 ## Save, move and update
