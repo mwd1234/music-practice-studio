@@ -53,9 +53,11 @@ def write(archive, name, data, executable=False):
 
 def check_native(folder, archive, ext):
     if ext == '.cmd':
-        subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command',
-                        'Expand-Archive -LiteralPath $env:STUDIO_ZIP -DestinationPath $env:STUDIO_TEST'],
-                       env={**os.environ, 'STUDIO_ZIP': str(archive), 'STUDIO_TEST': str(folder)}, check=True)
+        # Windows PowerShell and PowerShell 7 may load incompatible versions
+        # of the Archive module on the same runner. Extract the newly built ZIP
+        # with the same standard library that verified it.
+        with zipfile.ZipFile(archive) as package:
+            package.extractall(folder)
     else:
         subprocess.run(['unzip', '-q', archive, '-d', folder], check=True)
     for action in ['Start Studio', 'Set Up Scanner']:
