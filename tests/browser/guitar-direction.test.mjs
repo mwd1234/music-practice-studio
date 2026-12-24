@@ -105,3 +105,30 @@ test('the mic hears string order across open chords, repeated strokes and switch
   assert.deepEqual(errors, []);
   assert.equal(failures.length, 0, failures.map(f => JSON.stringify(f)).join('\n'));
 });
+
+test('a late poll still clears the last chord after a lone string, at the original attack time', async t => {
+  const app = await launch();
+  t.after(() => app.close());
+  const { page } = await app.open();
+  const trials = await page.evaluate(async () => {
+    const { createStrumRecognizer } = await import(new URL('/js/input/guitar-chords.js', location.href).href);
+    const rate = 48000, decoder = new OfflineAudioContext(1, 1, rate);
+    const bytes = await (await fetch('/sound/guitar/64.mp3')).arrayBuffer();
+    const note = (await decoder.decodeAudioData(bytes)).getChannelData(0);
+    const samples = new Float32Array(16384 + rate);
+    samples.set(note.slice(0, rate * 0.46), 16384);
+    return [0, 60, 84, 112, 148].map(delay => {
+      const read = createStrumRecognizer(rate), hits = [];
+      for (let ms = 0; ms < 600; ms += 12) {
+        if (ms > 372 && ms < 372 + delay) continue;
+        const i = Math.round(ms * rate / 1000);
+        const h = read(samples.subarray(i, i + 16384), ms / 1000);
+        if (h) hits.push([h.chord, h.stroke, Math.round(ms - h.delay * 1000)]);
+      }
+      return hits;
+    });
+  });
+  assert.equal(trials[0].length, 1);
+  assert.deepEqual(trials[0][0].slice(0, 2), [null, null]);
+  for (const hits of trials) assert.deepEqual(hits, trials[0]);
+});

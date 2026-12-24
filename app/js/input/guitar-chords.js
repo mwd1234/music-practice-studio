@@ -1,6 +1,7 @@
 // Identify one open chord per strum, independently of the requested lesson.
 // The recognizer sees only transient microphone frames, never the page.
 import { guitarPitch, lessons, STRING_COUNT } from '../music/guitar.js';
+import { missedMicFrames } from './chords.js';
 import { createSpectrum } from './spectrum.js';
 import { createStrokeReader } from './guitar-stroke.js';
 import { classifyStroke } from './guitar-calibration.js';
@@ -103,6 +104,17 @@ export function createStrumRecognizer(sampleRate, profile = null, feedback = fal
    * with a chord name or null for an unrecognized shape. Silence returns no event.
    */
   return function read(samples, now) {
+    // A single-string reading needs a second look around 400 ms. Even a
+    // brief UI stall can skip that window. Use the actual earlier samples
+    // in the analyser buffer and report time from the original attack.
+    let result = null;
+    missedMicFrames(samples, sampleRate, last, now, (frame, time) => {
+      result = observe(frame, time, now) ?? result;
+    });
+    return observe(samples, now, now) ?? result;
+  };
+
+  function observe(samples, now, delivered) {
     // At high device rates the analyser's 32768-sample ceiling shortens
     // the history. Overlap the three FFT windows more to keep them in bounds.
     if (samples.length < windowSize) return null;
@@ -179,6 +191,6 @@ export function createStrumRecognizer(sampleRate, profile = null, feedback = fal
       notes = shapes.reduce((a, b) => strength(a) >= strength(b) ? a : b).notes;
     }
     const evidence = stroke.measure(notes);
-    return { chord: match?.chord ?? null, stroke: match ? classifyStroke(evidence, profile) : null, delay, evidence, tones };
-  };
+    return { chord: match?.chord ?? null, stroke: match ? classifyStroke(evidence, profile) : null, delay: delivered - onset, evidence, tones };
+  }
 }
