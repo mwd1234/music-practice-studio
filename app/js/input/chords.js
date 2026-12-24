@@ -135,8 +135,9 @@ function inspectChord(levels, matches, templates, signal, fresh, guided) {
 }
 
 /** @param {number} sampleRate
- * @param {import('./profile.js').PianoProfile} [profile] */
-export function createChordRecognizer(sampleRate, profile) {
+ * @param {import('./profile.js').PianoProfile} [profile]
+ * @param {() => boolean} [listenLonger] Allow the initial transient to settle for untimed input. */
+export function createChordRecognizer(sampleRate, profile, listenLonger = () => false) {
   const spectrum = createSpectrum(sampleRate, profile?.cents);
   const noiseFloor = profile ? Math.max(0.0009, Math.min(0.008, profile.noise * 2.5)) : 0.0015;
   // Fit the player's own partials first. Keep alternatives for changes
@@ -151,7 +152,7 @@ export function createChordRecognizer(sampleRate, profile) {
   const mean = new Float32Array(bands);
   const heard = new Float64Array(bands);
   let last = null, loud = -Infinity, attack = -Infinity, frames = 0, peak = 0;
-  let inspecting = false, fromQuiet = false;
+  let inspecting = false, fromQuiet = false, settle = 0;
   /** @type {number[]} */
   let pitches = [];
 
@@ -182,9 +183,14 @@ export function createChordRecognizer(sampleRate, profile) {
     // New spectral peaks can start another attack while the previous
     // notes are still ringing. The window center trails the sound by 56 ms.
     const floor = Math.max(0.0016, Math.max(...peaks) * 0.18);
-    const rising = now - attack > 0.18 && frame.some((v, m) => v > floor && v > peaks[m] * 2);
+    const rising = now - attack > 0.18 + settle && frame.some((v, m) => v > floor && v > peaks[m] * 2);
     if (quiet || rising) {
       attack = now - (quiet ? dt / 2 : 0.047);
+      // A capture stream can lose a few samples as sound starts. The split
+      // spectral peaks can suggest a neighboring key or a phantom octave.
+      // For the mic display and isolated checks, measure the sustained part
+      // of the same strike. Keep the onset clock and timed grading unchanged.
+      settle = quiet && listenLonger() ? 0.04 : 0;
       inspecting = inspect === true;
       fromQuiet = quiet;
       baseline.set(peaks);
@@ -198,7 +204,7 @@ export function createChordRecognizer(sampleRate, profile) {
 
     // Average several observations of a strike, then grade it exactly
     // once. A sustained key must not advance another step by itself.
-    const age = now - attack;
+    const age = now - attack - settle;
     if (age >= 0.076 && age <= 0.17 && frames >= 0) {
       frames++;
       for (let i = FIRST_KEY; i < bands; i++) mean[i] += (frame[i] - mean[i]) / frames;
@@ -244,7 +250,7 @@ export function createChordRecognizer(sampleRate, profile) {
       event = observe(frame, time, now, targets, inspect) ?? event;
     });
     event = observe(samples, now, now, targets, inspect) ?? event;
-    const pending = frames >= 0 && now === loud && now - attack <= 0.17;
+    const pending = frames >= 0 && now === loud && now - attack - settle <= 0.17;
     return { pitches, presses: event?.presses ?? [], uncertain: event?.uncertain ?? [], delay: event?.delay ?? 0, pending,
       ...(event?.strike ? { strike: event.strike } : {}) };
   };

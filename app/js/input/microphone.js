@@ -251,7 +251,7 @@ export function createMicrophone({ onPress, onRelease, onChange, onReading, onUn
           }
           return;
         }
-        chords ??= createChordRecognizer(audio.sampleRate, profile);
+        chords ??= createChordRecognizer(audio.sampleRate, profile, () => !!check || !targets(0));
         if (check) {
           const result = chords(samples, now, check.keys, true);
           if (now - display >= 0.03) {
