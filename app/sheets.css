@@ -1,0 +1,213 @@
+/* A sheet opens like a music stand, with the printed page beside its notes. */
+#libraryDialog { max-height: 92svh; }
+#addSheet {
+  margin-bottom: 14px; width: 100%; background: #e2ecff; border-radius: 13px; padding: 13px 14px;
+  gap: 11px; color: #143c83; text-align: left;
+}
+#addSheet span { flex: 1; }
+#addSheet small { display: block; color: #425a80; font-weight: 400; font-size: .85rem; margin-top: 2px; }
+#addSheet .icon:first-child { width: 26px; height: 26px; }
+#addSheet .icon:last-child { background: #fff; width: 26px; height: 26px; border-radius: 50%; padding: 5px; }
+#addSheet:hover, #addSheet.drop { box-shadow: inset 0 0 0 2px #79a0ea; }
+.originalSheet { color: #194fbd; min-width: 48px; min-height: 44px; font-size: .86rem; }
+.originalSheet:hover, .textButton:hover { text-decoration: underline; }
+#sheetDialog { width: min(1190px, 96vw); height: min(930px, 94svh); padding: 0; overflow: hidden; }
+#sheetDialog[open], .sheetPreview, .sheetOptions { display: flex; flex-direction: column; }
+#sheetDialog .dialogHead { padding: 14px 24px; margin: 0; gap: 18px; border-bottom: 1px solid var(--line); }
+#sheetHeading { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: bold 1.6rem/1.3 Title, Georgia, serif; }
+#readerMode { color: #1f4eae; font-size: .9rem; }
+.sheetBody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(336px, 33%, 388px); }
+.sheetPreview { min-width: 0; min-height: 0; background: #dce5f2; }
+.sheetTools { display: flex; align-items: center; padding: 2px 12px; background: #f2f6fc; font-variant-numeric: tabular-nums; }
+.sheetTools .icon { width: 17px; }
+#sheetPage { font-size: .86rem; font-weight: 700; color: #344d76; padding: 0 6px; }
+#sheetFit { min-width: 58px; padding: 0; font-size: .85rem; }
+#sheetWindow {
+  position: relative; overflow: auto; flex: 1; overscroll-behavior: contain; padding: 18px;
+  display: flex; outline-offset: -3px; align-items: flex-start;
+}
+#sheetWindow :is(img,canvas) {
+  display: block; flex: none; width: var(--magnify); margin: auto; height: auto;
+  background: white; box-shadow: 0 2px 9px #11295022, 0 0 0 1px #1835660b;
+}
+#sheetWindow .measureMap { position: absolute; pointer-events: none; }
+#sheetWindow .printedMeasure {
+  position: absolute; pointer-events: auto; border-radius: 4px; transform: none;
+}
+#sheetWindow .printHighlight {
+  outline: 2px solid #db8a0e; background: #ffcb5033; mix-blend-mode: multiply;
+}
+#sheetWindow .printedMeasure:focus-visible { outline: 3px solid var(--blue); outline-offset: 0; }
+@media (hover: hover) {
+  #sheetWindow .printedMeasure:hover:not(.printHighlight) { background: #4379e721; box-shadow: inset 0 0 0 2px #4379e78c; }
+}
+.sheetPreview { container-type: inline-size; }
+#sheetBarTools {
+  display: flex; align-items: center; gap: 7px; padding: 7px 12px; background: #fff;
+  border-top: 1px solid var(--line);
+}
+.sheetSelection { flex: 1; min-width: 0; }
+.sheetSelection strong { display: block; color: var(--ink); font-size: .96rem; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+#sheetBarHint { display: block; color: #486188; font-size: .8rem; }
+#sheetBarTools.readingHint :is(strong,button) { display: none; }
+#sheetBarTools.readingHint { min-height: 44px; text-align: center; }
+#sheetBarTools.readingHint small { font-size: .9rem; }
+#sheetBarTools button { font-size: .9rem; padding: 6px 14px; gap: 6px; }
+#sheetPractice .icon { width: 18px; height: 18px; }
+@container (max-width: 450px) {
+  #sheetBarTools { padding: 4px 6px; gap: 4px; }
+  #sheetBarTools button { padding-inline: 9px; font-size: .82rem; }
+  .sheetSelection strong { font-size: .87rem; }
+  #sheetBarHint { font-size: .72rem; line-height: 1.1; }
+  #sheetPractice .icon { display: none; }
+}
+@container (max-width: 350px) {
+  #sheetBarTools button { padding-inline: 6px; font-size: .76rem; }
+}
+@container (max-width: 286px) {
+  #sheetBarTools { flex-wrap: wrap; justify-content: space-between; gap: 2px; }
+  .sheetSelection { flex-basis: 100%; display: flex; justify-content: space-between; align-items: center; }
+  #sheetBarTools.readingHint .sheetSelection { justify-content: center; }
+  .sheetTools .iconBtn { min-width: 0; }
+  #sheetPage { white-space: nowrap; }
+}
+.readingPage .sheetBody { grid-template-columns: 1fr; }
+.readingPage .sheetOptions { display: none; }
+.sheetOptions { overflow-y: auto; overscroll-behavior: contain; padding: 22px; border-left: 1px solid var(--line); }
+#sheetDetails label { font-size: .87rem; color: #455b80; font-weight: 700; }
+#sheetName { width: 100%; height: 43px; margin: 6px 0 0; padding: 0 10px; font: 700 1rem DM, sans-serif; color: var(--ink); border: 1px solid #c1cfe4; border-radius: 9px; }
+.sheetOptions h3 { font-size: 1.12rem; margin: 0; letter-spacing: -.025em; }
+.sheetOptions p { font-size: .92rem; line-height: 1.42; margin: 7px 0 14px; overflow-wrap: anywhere; }
+#sheetInfo, #sheetPrivacy { display: block; font-size: .8rem; color: #506482; }
+#sheetDetails { border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+#scanNotes, #stopScan, #sheetUnmute { width: 100%; gap: 7px; }
+#scanNotes .icon { width: 17px; }
+#sheetUnmute { background: #fff1db; color: #883f15; border-radius: 10px; margin-bottom: 6px; }
+.sheetPlayback { display: flex; gap: 8px; }
+.sheetPlayback button { flex: 1; padding-inline: 8px; }
+#reviewPlay[aria-pressed=true] { color: #1b479a; background: #dce9ff; }
+#scanProgress progress { width: 100%; height: 9px; margin-top: 15px; accent-color: var(--blue); }
+#scanOptions, #scanProgress { margin: auto 0 0; }
+.textButton { color: #194da9; min-height: 42px; font-size: .88rem; }
+.moreScores { display: flex; gap: 6px; justify-content: space-around; margin-bottom: auto; }
+#singlePage { margin: 0; font-size: .86rem; }
+.sheetActions { padding: 16px 0 0; border-top: 1px solid var(--line); }
+#sheetPrivacy { margin-top: 8px; text-align: center; line-height: 1.45; }
+#reviewStaff { margin: 6px 0; }
+#reviewStaff > svg { display: block; width: 100%; height: clamp(136px, 23vh, 234px); }
+#reviewStaff [data-note] { cursor: pointer; }
+#reviewStaff .head.lit { filter: drop-shadow(0 0 4px #6298ff66); }
+#scanWarnings:empty { display: none; }
+#scanReport, #scanDetails { margin: 1px 0 9px; font-size: .83rem; line-height: 1.4; color: #435777; }
+#scanReport { font-variant-numeric: tabular-nums; scroll-margin-top: 6px; }
+#scanReport strong, #scanDetails strong { color: var(--ink); }
+.scanLinks { display: flex; gap: 7px; }
+.scanLinks button {
+  margin-top: 7px; flex: 1; min-height: 38px; border-radius: 9px; gap: 4px;
+  background: #e6efff; color: #174898;
+}
+.scanLinks .icon { width: 16px; height: 16px; transform: rotate(-90deg); }
+.scanLinks button:hover { box-shadow: inset 0 0 0 1px currentColor; }
+#scanFlagged { background: #fff0d6; color: #834405; }
+#scanDetails { margin-top: 8px; padding-left: 10px; border-left: 3px solid #aac4ef; overflow-wrap: anywhere; }
+#scanDetails:has(.scanFlag) { border-color: #e9b362; }
+#scanMessages div { margin-top: 3px; }
+.scanFix b { color: #174898; }
+.scanFlag b { color: #834405; }
+#restoreScanBar { min-height: 36px; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
+#sheetReview .reviewControls { display: flex; align-items: center; gap: 5px; }
+#editMeasure {
+  position: sticky; top: 0; background: #fff; z-index: 1; display: flex; align-items: center;
+  gap: 10px; padding-bottom: 12px; font-weight: 700; font-size: .95rem;
+}
+#editNumber { flex: 1; min-width: 0; width: 74px; height: 43px; border: 1px solid #b8c8e1; border-radius: 10px; text-align: center; cursor: text; }
+#editMeasure .primary { padding-inline: 12px; }
+.reviewHeading { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+#undoNote { gap: 4px; min-height: 36px; }
+#undoNote .icon { width: 15px; }
+.barPicker {
+  flex: 1; position: relative; display: flex; align-items: center; gap: 3px;
+  border-radius: 9px; min-height: 40px; background: #f1f5fd; color: #214d9b;
+}
+.barPicker .icon { width: 13px; margin-right: 6px; }
+.barPicker:focus-within { outline: 2px solid #3265e3; }
+#reviewMeasure { font-size: .86rem; font-weight: bold; flex: 1; text-align: center; font-variant-numeric: tabular-nums; }
+#reviewJump { opacity: 0; position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; }
+#reviewNote { margin: 0 4px 0 0; min-width: 0; padding: 10px 27px 10px 10px; }
+#sheetReview .step { height: 40px; width: 40px; }
+#rescan { color: #486188; }
+#rotateSheet .icon { transform: scaleX(-1); }
+#sheetReview:not([hidden]) ~ .sheetActions { position: sticky; bottom: -22px; padding: 12px 0 15px; background: white; }
+@media (max-width: 850px) {
+  .sheetOptions { padding: 14px; }
+  #sheetReview:not([hidden]) ~ .sheetActions { bottom: -14px; }
+  #sheetDialog .dialogHead { padding: 7px 16px; gap: 6px; }
+  #sheetHeading { font-size: 1.34rem; }
+  #sheetWindow { padding: 10px; }
+  .sheetTools { padding: 0 5px; }
+  #sheetPage { font-size: .8rem; padding: 0 2px; }
+  .sheetTools .iconBtn { width: 39px; height: 40px; }
+  #sheetFit { min-width: 44px; }
+}
+@media (max-width: 720px) and (orientation: portrait), (max-width: 620px) and (min-height: 531px) {
+  #sheetDialog { width: 96vw; height: 96svh; }
+  #sheetDialog:not(.readingPage) .sheetBody { grid-template-columns: 1fr; grid-template-rows: minmax(155px, 40%) minmax(0, 1fr); }
+  #sheetDialog:not(.readingPage) .sheetBody:has(.reviewing) { grid-template-rows: minmax(175px, 41%) minmax(0, 1fr); }
+  #sheetHeading { font-size: 1.24rem; }
+  #readerMode { font-size: .79rem; padding-inline: 5px; }
+  .sheetOptions { border: none; }
+  .sheetOptions p { font-size: .86rem; margin-bottom: 9px; }
+  #sheetDetails { margin-bottom: 12px; }
+  #reviewStaff > svg { height: 150px; }
+
+  .sheetActions { padding-top: 8px; }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  #sheetDialog { height: 97svh; max-height: 97svh; border-radius: 12px; }
+  #sheetDialog .dialogHead { padding-block: 1px; }
+  #sheetDialog:not(.readingPage) .sheetBody { grid-template-columns: minmax(0, 1fr) clamp(248px, 47vw, 305px); }
+  .sheetOptions { padding: 12px; }
+
+  #reviewStaff > svg { height: 132px; }
+  #sheetDetails, .sheetOptions p { margin-bottom: 8px; font-size: .83rem; }
+}
+
+@media (max-width: 720px) and (orientation: portrait), (max-height: 530px) {
+  #sheetDetails { margin-bottom: 8px; }
+  #scanOptions h3 { display: none; }
+  #scanOptions p { margin: 0 0 8px; }
+  .sheetOptions { padding-block: 10px; }
+  .sheetOptions .sheetActions, #sheetReview:not([hidden]) ~ .sheetActions {
+    position: sticky; bottom: -10px; z-index: 1; background: #fff; padding: 6px 0;
+  }
+  .reviewing #sheetDetails { order: 2; margin: 12px 0; }
+  .reviewing .sheetActions { order: 3; }
+  .reviewing #sheetPrivacy { display: none; }
+  #sheetReview h3 { font-size: .95rem; margin: 0 0 4px; }
+  #sheetReview p { font-size: .82rem; margin-bottom: 5px; }
+  #sheetReview p { margin-top: 0; }
+  #reviewStaff { margin: 0; }
+  #reviewStaff > svg { height: clamp(95px, 16svh, 160px); }
+  #sheetName { height: 39px; }
+  #sheetInfo { margin: 4px 0 6px; }
+  #sheetPrivacy { margin-top: 3px; }
+  #sheetWindow { padding: 7px; }
+}
+@media (max-width: 380px) {
+  #addSheet { padding: 11px 10px; gap: 8px; }
+  #addSheet small { font-size: .78rem; }
+}
+
+@media (max-height: 530px) and (orientation: landscape) {
+  #sheetDetails label { display: none; }
+  #sheetName { margin-top: 0; height: 36px; }
+  #scanOptions p { font-size: .78rem; line-height: 1.25; }
+  #sheetReview h3 { display: none; }
+  #sheetReview p { margin-bottom: 2px; font-size: .78rem; }
+  #sheetDetails { margin-bottom: 5px; }
+  #reviewStaff > svg { height: 82px; }
+  #sheetPrivacy { display: none; }
+  #sheetReview :is(.iconBtn, .step) { min-height: 36px; height: 36px; }
+  #reviewNote { padding-block: 6px; }
+  .textButton { font-size: .81rem; }
+}

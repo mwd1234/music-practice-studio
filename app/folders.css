@@ -1,0 +1,82 @@
+/* Library tabs share the player's soft blue palette. Gold folder tabs and
+   counts distinguish personal folders from the two permanent views. */
+#libraryDialog { width: min(780px, 95vw); padding: 0; scroll-padding-top: 75px; }
+#libraryDialog > .dialogHead {
+  gap: 14px; margin: 0; padding: 14px 24px; border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 2; background: #fff;
+}
+#newFolder { gap: 6px; margin-left: auto; padding: 0 10px; border-radius: 9px; }
+#newFolder .icon, #songs .icon { width: 18px; height: 18px; }
+#newFolder:hover { background: #edf4ff; text-decoration: none; }
+#fileError { padding: 0 22px; }
+.libraryBody { display: grid; grid-template-columns: clamp(180px, 26%, 212px) minmax(0, 1fr); }
+#folders {
+  display: flex; flex-direction: column; gap: 4px; padding: 16px 12px;
+  background: #f6f8fc; border-right: 1px solid var(--line);
+}
+#folders button {
+  display: flex; min-width: 0; padding: 0 11px; min-height: 44px; gap: 9px;
+  font-size: .93rem; color: #354764; border-radius: 9px;
+}
+#folders button:hover { background: #ebeff7; }
+#folders button[aria-pressed=true] { color: #143c8e; background: #dfeaff; }
+#folders button:nth-child(2) { margin-bottom: 10px; }
+#folders button:nth-child(n+3) .icon { fill: #ffe5a2; stroke: #a4690b; stroke-width: 1.55; }
+#folders .icon { width: 19px; height: 19px; }
+#folders button span { text-align: left; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#folders small { font-size: .78rem; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.folderContents { min-width: 0; padding: 14px 22px 6px; }
+.folderHead { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; min-height: 40px; }
+#folderTitle { flex: 1; min-width: 0; margin: 0; font-size: 1.08rem; overflow-wrap: anywhere; }
+#deleteFolder { color: #9a3b32; }
+.pieceRow { display: flex; gap: 4px; align-items: center; margin-bottom: 7px; }
+.pieceRow .song { margin: 0; flex: 1; }
+.pieceRow .filedIn {
+  display: flex; gap: 5px; align-items: center; max-width: 100%;
+  font-weight: 700; font-size: .78rem; color: #805416; margin-top: 3px;
+}
+#songs .filedIn .icon { width: 14px; height: 14px; fill: #ffe5a2; }
+.moveSong, .removeSong { min-height: 44px; min-width: 42px; gap: 5px; padding: 0 6px; border-radius: 9px; }
+.moveSong { color: #425e8b; font-size: .85rem; }
+.moveSong:hover { background: #f1f5fc; }
+.removeSong:hover { background: #fff0ee; }
+#folderEmpty, #folderNotice { font-size: .9rem; overflow-wrap: anywhere; margin: 0 0 14px; }
+#folderNotice { color: #266650; }
+#folderDialog { padding: 22px; overflow-wrap: anywhere; }
+#folderDialog label { color: #425a80; font-weight: 700; font-size: .9rem; }
+#folderDialog :is(input, select) {
+  display: block; width: 100%; font-size: 1rem; padding: 10px; margin-top: 6px;
+  background: #fff; border-radius: 8px; border: 1px solid #b8c8e1; color: var(--ink);
+}
+#folderName { cursor: text; }
+#folderSubmit.danger { background: #9a3b32; }
+#libraryDialog .open { overflow: hidden; }
+@media (max-width: 725px) {
+  #libraryDialog { scroll-padding-top: 60px; }
+  #libraryDialog > .dialogHead { padding: 7px 16px; }
+  .folderContents { padding: 8px 14px 2px; }
+  .moveSong span { display: none; }
+  #songs .song { padding: 11px; }
+  #songs .song strong { font-size: 1.08rem; }
+  #songs .song span { font-size: .8rem; }
+  .libraryBody { grid-template-columns: 158px minmax(0, 1fr); }
+  #folders { padding: 10px 7px; }
+  #folders button { padding: 0 8px; font-size: .86rem; gap: 6px; }
+}
+@media (max-width: 580px) {
+  .libraryBody { display: block; }
+  #folders {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 164px;
+    overflow: auto; padding: 8px 12px; border: none; border-bottom: 1px solid var(--line);
+  }
+  #folders button:nth-child(2) { margin-bottom: 0; }
+  .pieceRow { gap: 1px; }
+  #songs .originalSheet { font-size: .8rem; }
+  #newFolder { padding: 0; }
+  #folderDialog .actions button { padding-inline: 12px; }
+}
+@media (max-height: 480px) {
+  #libraryDialog > .dialogHead { padding-block: 3px; }
+  #folderDialog { padding-block: 14px; }
+  #folderDialog .dialogHead { margin-bottom: 10px; }
+}

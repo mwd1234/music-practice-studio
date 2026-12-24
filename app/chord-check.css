@@ -1,0 +1,67 @@
+.fifthsPlay {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 8px 15px; color: #fff; background: #116153;
+  border-radius: 12px; font-size: .93rem;
+}
+.fifthsPlay .icon { color: #a5f0d4; }
+.fifthsDetail .fifthsPlay { margin-top: 10px; }
+.fifthsTry .fifthsPlay { margin: 7px 0; }
+.fifthsTry .fifthsLink { margin-right: 18px; }
+#chordDialog {
+  width: min(535px, 95vw); max-height: 95svh; padding: 0; color: #152d4d;
+  overscroll-behavior: contain;
+}
+.chordHead {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 20px 22px 17px;
+  background: linear-gradient(104deg,#eaf4ff 13%,#eef6ffdf 50%,#eaf4ff32),url(forest.webp) 58% 44% / cover;
+}
+.chordHead .iconBtn { background: #ffffffca; }
+#chordCount { font-size: .76rem; font-weight: 700; color: #315685; letter-spacing: .075em; text-transform: uppercase; }
+#chordTarget { font: 700 2rem/1.15 Title, Georgia, serif; letter-spacing: -.025em; margin: 6px 0; }
+#chordContext { margin: 0; font-size: .91rem; color: #304e72; }
+.chordBody { padding: 6px 22px 17px; }
+.chordOptions, #chordNotes, .chordActions { display: flex; justify-content: space-between; align-items: center; gap: 9px; }
+.chordOptions button {
+  gap: 6px; color: #2156ae; font-weight: 700; font-size: .91rem; min-height: 44px; padding-inline: 2px;
+}
+#chordDialog .icon { width: 18px; height: 18px; }
+#chordKeys .fifthsKeys { margin-bottom: 4px; }
+#chordNotes span {
+  flex: 1; padding: 8px 4px; background: #eaf1fd; color: #254985; font-weight: 700;
+  text-align: center; border-radius: 9px; font-size: 1rem;
+}
+#chordNotes [data-note=heard], #chordFeedback[data-state=correct] { color: #0b5745; background: #ddf6eb; }
+#chordNotes [data-note=missing], #chordFeedback[data-state=retry] { color: #7c4216; background: #fff0d8; }
+#chordNotes [data-note=uncertain] { color: #635026; background: #fff6d5; }
+.chordRow { display: flex; align-items: center; justify-content: space-between; color: #465f7d; font-size: .84rem; }
+.chordRow .checkRow { margin: 0; font-size: inherit; color: #203f6b; font-weight: 700; gap: 7px; }
+#chordFeedback { padding: 14px 16px; border-radius: 13px; margin: 0 0 16px; min-height: 96px; background: #eff4fb; }
+#chordFeedback strong { font-size: 1.03rem; }
+#chordFeedback p { margin: 5px 0 0; font-size: .92rem; line-height: 1.38; }
+#chordFeedback[data-state=listening] { color: #16554f; background: #e8f6f2; }
+.chordActions button { flex: 1; gap: 6px; min-height: 48px; padding: 8px; }
+#chordMic { background: #136155; }
+#chordMic[aria-pressed=true] { background: #19365e; }
+#chordMic i { width: 27px; background: #ffffff40; height: 6px; border-radius: 3px; overflow: hidden; }
+#chordMic b { display: block; width: 100%; height: 100%; transform-origin: left; transform: scaleX(0); background: #8de5c7; }
+#chordPrivacy { margin: 12px 0 0; color: #516683; text-align: center; font-size: .8rem; line-height: 1.4; }
+@media (max-width: 515px) {
+  .chordHead { padding: 17px 14px 14px; }
+  #chordTarget { font-size: 1.65rem; }
+  .chordBody { padding: 4px 14px 14px; }
+  .chordActions button { font-size: .91rem; gap: 5px; }
+  #chordFeedback { padding: 12px; }
+}
+@media (max-height: 530px) and (min-width: 560px) {
+  #chordDialog { width: min(795px, 96vw); }
+  .chordHead { align-items: center; padding: 9px 16px; }
+  #chordTarget { display: inline; font-size: 1.47rem; margin-right: 12px; }
+  #chordCount { display: block; font-size: .71rem; margin-bottom: 3px; }
+  #chordContext { display: inline; font-size: .83rem; }
+  .chordBody { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 10px 15px; align-items: center; }
+  #chordFeedback { margin: 0 0 10px; padding: 10px 12px; }
+  #chordFeedback p { font-size: .85rem; }
+  .chordActions button { font-size: .87rem; padding: 5px; min-height: 42px; }
+  #chordPrivacy { font-size: .74rem; margin-top: 7px; }
+}

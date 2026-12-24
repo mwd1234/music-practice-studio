@@ -1,0 +1,34 @@
+Salamander Grand Piano v3
+-------------------------
+Recorded by Alexander Holm on a Yamaha C5 grand piano.
+The edited stereo recordings in grand/ are derived from the FLAC edition
+of Salamander Grand Piano v3 remapped by kinwie for sfzinstruments.
+
+Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+https://creativecommons.org/licenses/by/3.0/legalcode
+
+Original recording
+https://archive.org/details/SalamanderGrandPianoV3
+
+Source of the samples and attack offsets
+https://github.com/sfzinstruments/SalamanderGrandPiano/tree/3382bf9496bba2486f5ab0de55a264d1dfc38404
+
+This version uses layers v6 (soft) and v12 (regular) at minor thirds
+from A0 to C8. Each filename starts with the MIDI number of its source
+key. For this app the notes were trimmed, filtered to reduce mechanical
+noise and tuned around A4 = 440 Hz with a slight stretch at the extremes.
+The stereo levels, polarity and width were adjusted for even playback
+on headphones and mono speakers. The tails were faded and the samples
+encoded as 44.1 kHz stereo MP3.
+
+Spanish classical guitar
+------------------------
+Recorded in 2008 by Roberto (roberto@zenvoid.org) for FreePats.
+Source edition 2019-06-18, CC0 1.0 Public Domain Dedication
+https://github.com/freepats/spanish-classical-guitar/tree/6f4eb1b092acc88f5448cea1a0001bd07b971af8
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The guitar/ directory contains 24 isolated plucks from E2 to A4, named
+by sounding MIDI number. For this app the recordings were trimmed, tuned
+to A4 = 440 Hz, level-matched, faded and encoded as 44.1 kHz mono MP3.

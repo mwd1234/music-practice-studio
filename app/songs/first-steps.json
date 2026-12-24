@@ -1,0 +1,108 @@
+{
+  "format": "piano-practice/song",
+  "version": 1,
+  "id": "first-steps",
+  "title": "First Steps",
+  "subtitle": "Middle C · Beginner",
+  "about": "Near the center of the piano, find two black keys together. Middle C is the white key just to their left. Rest your right thumb on middle C and your left thumb on the E below it. On each hand, 1 is your thumb, 2 your index finger and 3 your middle finger. Play the same finger numbers together until the last measure. Hold both Cs for four beats with left 3 and right 1.",
+  "tempo": { "bpm": 60 },
+  "sections": [
+    { "name": "Right hand", "from": 1, "to": 2 },
+    { "name": "Left hand", "from": 3, "to": 4 },
+    { "name": "Hands together", "from": 5, "to": 8 }
+  ],
+  "measures": [
+    {
+      "time": [4, 4],
+      "key": 0,
+      "clefs": { "upper": "treble", "lower": "bass" },
+      "directions": [{ "kind": "text", "value": "Right hand" }, { "kind": "pedal", "value": "up" }],
+      "voices": [
+        { "staff": "upper", "events": [
+          { "type": "quarter", "notes": [{ "pitch": "C4", "finger": 1 }] },
+          { "type": "quarter", "notes": [{ "pitch": "D4", "finger": 2 }] },
+          { "type": "half", "notes": [{ "pitch": "E4", "finger": 3 }] }
+        ] },
+        { "staff": "lower", "events": [{ "type": "measure" }] }
+      ]
+    },
+    {
+      "voices": [
+        { "staff": "upper", "events": [
+          { "type": "half", "notes": [{ "pitch": "D4", "finger": 2 }] },
+          { "type": "half", "notes": [{ "pitch": "C4", "finger": 1 }] }
+        ] },
+        { "staff": "lower", "events": [{ "type": "measure" }] }
+      ]
+    },
+    {
+      "directions": [{ "kind": "text", "value": "Left hand" }],
+      "voices": [
+        { "staff": "upper", "events": [{ "type": "measure" }] },
+        { "staff": "lower", "events": [
+          { "type": "quarter", "notes": [{ "pitch": "E3", "finger": 1 }] },
+          { "type": "quarter", "notes": [{ "pitch": "D3", "finger": 2 }] },
+          { "type": "half", "notes": [{ "pitch": "C3", "finger": 3 }] }
+        ] }
+      ]
+    },
+    {
+      "voices": [
+        { "staff": "upper", "events": [{ "type": "measure" }] },
+        { "staff": "lower", "events": [
+          { "type": "half", "notes": [{ "pitch": "D3", "finger": 2 }] },
+          { "type": "half", "notes": [{ "pitch": "E3", "finger": 1 }] }
+        ] }
+      ]
+    },
+    {
+      "directions": [{ "kind": "text", "value": "Together" }],
+      "voices": [
+        { "staff": "upper", "events": [
+          { "type": "quarter", "notes": [{ "pitch": "C4", "finger": 1 }] },
+          { "type": "quarter", "notes": [{ "pitch": "D4", "finger": 2 }] },
+          { "type": "half", "notes": [{ "pitch": "E4", "finger": 3 }] }
+        ] },
+        { "staff": "lower", "events": [
+          { "type": "quarter", "notes": [{ "pitch": "E3", "finger": 1 }] },
+          { "type": "quarter", "notes": [{ "pitch": "D3", "finger": 2 }] },
+          { "type": "half", "notes": [{ "pitch": "C3", "finger": 3 }] }
+        ] }
+      ]
+    },
+    {
+      "voices": [
+        { "staff": "upper", "events": [
+          { "type": "half", "notes": [{ "pitch": "D4", "finger": 2 }] },
+          { "type": "half", "notes": [{ "pitch": "C4", "finger": 1 }] }
+        ] },
+        { "staff": "lower", "events": [
+          { "type": "half", "notes": [{ "pitch": "D3", "finger": 2 }] },
+          { "type": "half", "notes": [{ "pitch": "E3", "finger": 1 }] }
+        ] }
+      ]
+    },
+    {
+      "voices": [
+        { "staff": "upper", "events": [
+          { "type": "quarter", "notes": [{ "pitch": "C4", "finger": 1 }] },
+          { "type": "quarter", "notes": [{ "pitch": "D4", "finger": 2 }] },
+          { "type": "quarter", "notes": [{ "pitch": "E4", "finger": 3 }] },
+          { "type": "quarter", "notes": [{ "pitch": "D4", "finger": 2 }] }
+        ] },
+        { "staff": "lower", "events": [
+          { "type": "quarter", "notes": [{ "pitch": "E3", "finger": 1 }] },
+          { "type": "quarter", "notes": [{ "pitch": "D3", "finger": 2 }] },
+          { "type": "quarter", "notes": [{ "pitch": "C3", "finger": 3 }] },
+          { "type": "quarter", "notes": [{ "pitch": "D3", "finger": 2 }] }
+        ] }
+      ]
+    },
+    {
+      "voices": [
+        { "staff": "upper", "events": [{ "type": "whole", "notes": [{ "pitch": "C4", "finger": 1 }] }] },
+        { "staff": "lower", "events": [{ "type": "whole", "notes": [{ "pitch": "C3", "finger": 3 }] }] }
+      ]
+    }
+  ]
+}

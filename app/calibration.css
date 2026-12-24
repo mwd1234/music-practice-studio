@@ -1,0 +1,78 @@
+/* The keyboard guide uses the same blue and gold as the practice keyboard. */
+#pianoProfile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; }
+#profileSwitch, #calibrateMic { display: flex; align-items: center; gap: 6px; min-height: 42px; font-size: .88rem; font-weight: 700; cursor: pointer; }
+#calibrateMic { color: #1a51ba; }
+#calibrateMic .icon { width: 17px; }
+#profileSwitch input { width: 18px; height: 18px; accent-color: #147556; margin: 0; }
+#profileNotice { width: 100%; font-size: .8rem; color: #98420e; }
+#profileNotice:empty { display: none; }
+#profileScope { width: 100%; color: #426183; font-size: .8rem; }
+#calibrationError { margin-top: 12px; }
+@media (max-height: 700px) {
+  #learnDialog[open]:has(#pianoProfile:not([hidden])) { max-height: 96svh; }
+}
+#calibrationDialog { padding: 0; width: min(482px, 94%); max-height: 94svh; }
+#calibrationDialog .dialogHead {
+  padding: 21px 24px; margin: 0; gap: 12px;
+  background: linear-gradient(97deg,#f3f8ff,#eef6ffea 45%,#e5f2ff55), url(forest.webp) right 46% / 600px auto;
+}
+#calibrationTitle { font: 700 1.65rem/1.2 Title, Georgia, serif; }
+.calCaption { display: block; font-size: .76rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #33578b; margin-bottom: 5px; }
+.calBody { padding: 22px 24px; }
+.calBody p { margin: 0; }
+.calBody p + p { margin-top: 12px; }
+.calButtons { display: flex; gap: 9px; margin-top: 20px; }
+.calButtons button { flex: 1 1 auto; padding-inline: 9px; }
+#forgetCalibration { margin: 8px auto -7px; display: block; font-size: .88rem; color: #944223; min-height: 38px; }
+#calibrationProgress { display: flex; gap: 4px; }
+#calibrationProgress span { height: 5px; flex: 1; background: #e2e9f7; border-radius: 6px; }
+#calibrationProgress span.complete { background: #15936b; }
+#calibrationProgress span.active { background: var(--blue); }
+#calPrompt { text-align: center; margin: 15px auto; min-height: 87px; }
+#calKey { font-size: 1.55rem; letter-spacing: -.02em; line-height: 1.35; }
+#calHelp { display: block; margin: 4px auto 0; font-size: .92rem; color: #3c5272; line-height: 1.4; }
+#calibrationDialog:is([data-phase=wrong],[data-phase=clipping],[data-phase=noisy]) #calKey { color: #99420e; }
+#calPiano { display: flex; padding: 5px 4px 4px; background: #16294a; border-radius: 9px; }
+.calWhite {
+  flex: 1; height: 97px; position: relative; display: flex; align-items: end; justify-content: center;
+  margin: 0 1px; background: linear-gradient(#e5ebf7,#fff); border-radius: 2px 2px 5px 5px;
+  padding-bottom: 10px; color: #365277; font-size: .76rem; font-weight: 700; box-shadow: inset 0 -4px #bdc9df;
+}
+.calWhite.sharp::after {
+  content: ""; position: absolute; z-index: 1; top: 0; left: 71%; width: 62%; height: 58%;
+  background: linear-gradient(#102038,#2f4264); border-radius: 0 0 3px 3px; box-shadow: 0 3px #13213b;
+}
+.calWhite.middle::before { content: ""; position: absolute; bottom: 5px; width: 4px; height: 4px; background: #cf4228; border-radius: 50%; }
+.calWhite.target { background: var(--right-key); color: white; box-shadow: inset 0 -4px #204fae; }
+.calWhite.bass { background: var(--left-key); color: #452e09; box-shadow: inset 0 -4px #ad6c10; }
+#calListening { display: flex; align-items: center; gap: 12px; margin-top: 13px; color: #3c5272; font-size: .83rem; }
+#calListening .micTrack { flex: 1; margin: 0; }
+#calLevel { height: 7px; background: #118765; transform-origin: left; transform: scaleX(0); }
+#calScores { margin: 16px 0 10px; font-size: .9rem; }
+#calScores > div { display: grid; align-items: center; grid-template-columns: 1.8fr repeat(4, 1fr); gap: 5px; margin-top: 6px; }
+#calScores span { text-align: center; font-weight: 700; padding: 6px 0; border-radius: 7px; background: #eef2fa; color: #496080; }
+#calScores .found { color: #075c42; background: #dff7ed; }
+#calScores .absent { color: #904200; background: #fff0d8; }
+@media (max-width: 480px), (max-height: 530px) {
+  .calBody, #calibrationDialog .dialogHead { padding: 16px; }
+  #calibrationTitle { font-size: 1.42rem; }
+  .calButtons { font-size: .89rem; margin-top: 12px; }
+  .calWhite { height: 85px; font-size: .65rem; }
+  #calScores { font-size: .78rem; }
+}
+@media (max-height: 530px) and (min-width: 560px) {
+  #calibrationDialog { width: min(700px, 96%); max-height: 97svh; }
+  #calibrationDialog .dialogHead { padding-block: 10px; }
+  .calCaption { margin: 0; }
+  #calibrationIntro p + p { margin-top: 6px; }
+  #calibrationSession { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; align-items: center; }
+  #calibrationProgress, #calibrationSession .calButtons { grid-column: 1 / -1; }
+  #calPrompt { margin: 0; min-height: 0; }
+  #calKey { font-size: 1.18rem; }
+  #calHelp, #calCompareHint { font-size: .85rem; }
+  #calListening, #calComparison { grid-column: 1 / -1; margin: 0; }
+  #calScores, #calScores > div { margin: 0; }
+  #calScores { display: flex; gap: 10px; margin-bottom: 6px; }
+  #calScores > div { flex: 1; }
+  #calibrationSession .calButtons { margin-top: 2px; }
+}

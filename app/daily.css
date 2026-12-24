@@ -1,0 +1,61 @@
+/* The checklist grows with the time budget. Keep the next instruction
+   visible beside it on short screens. */
+#dailyDialog { padding: 0; width: min(455px, 95%); max-height: 95svh; }
+#dailyDialog .dialogHead {
+  align-items: flex-start; margin: 0; padding: 19px 24px 16px;
+  background: linear-gradient(90deg, #f1f8ff 5%, #f1f8ffe6 43%, #edf6ff66), url(forest.webp) right 49% / 600px auto;
+}
+#dailyDate { color: #325588; font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
+#dailyTitle { margin: 3px 0; font: 700 1.75rem/1.12 Title, Georgia, serif; }
+#dailyDialog p { margin: 12px 0; font-size: .91rem; line-height: 1.4; overflow-wrap: anywhere; }
+#dailyDialog #dailyPiece { margin: 0 8px 0 0; }
+.dailyBody { padding: 15px 24px 22px; }
+#dailyLength { display: flex; gap: 3px; padding: 4px; background: #eef3fa; border-radius: 13px; }
+#dailyLength button { flex: 1; border-radius: 9px; color: #455778; min-height: 39px; font-size: .93rem; padding: 0; }
+#dailyLength button[aria-pressed=true] { background: white; box-shadow: 0 1px 5px #17366526; color: #154ab1; }
+.dailyStatus, #dailySteps li { display: flex; align-items: center; }
+.dailyStatus { justify-content: space-between; font-size: .82rem; color: var(--muted); padding: 1px 10px 6px 0; }
+#dailyProgress { color: #165f50; }
+#dailySteps { margin: 0; padding: 0; list-style: none; }
+#dailySteps li { position: relative; padding: 9px 10px; border-radius: 12px; gap: 13px; }
+#dailySteps li:not(:last-child)::before {
+  content: ""; position: absolute; left: 23px; top: calc(50% + 15px); height: calc(100% - 30px);
+  width: 2px; background: #dde6f4; z-index: 1;
+}
+#dailySteps b { width: 28px; height: 28px; font-size: .88rem; border-radius: 50%; display: grid; place-items: center; flex: none; color: #4b5e7b; background: #eef3fa; }
+#dailySteps [aria-current] { background: #edf4ff; color: #1644a4; }
+#dailySteps [aria-current] b { color: white; background: var(--blue); }
+#dailySteps .done b { color: #12624a; background: #daf6ea; }
+#dailySteps li.done::before { background: #bde7d8; }
+.dailyStep { flex: 1; overflow-wrap: anywhere; }
+.dailyStep strong { display: block; line-height: 1.25; }
+.dailyStep span, #dailySteps small { color: var(--muted); font-size: .85rem; }
+#dailySteps small { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dailyStep em { font-style: normal; font-weight: 700; }
+.dailyStep .right { color: #164aa6; }
+.dailyStep .left { color: var(--left-ink); }
+#dailyStart, #dailyLesson, #dailyRhythm { width: 100%; min-height: 48px; }
+#dailyLesson { margin-top: 16px; }
+#dailyRhythm { margin-bottom: 10px; }
+#dailyDialog #dailyNotice { font-size: .82rem; color: #8f4615; margin-bottom: 0; }
+@media (max-width: 460px), (max-height: 720px) {
+  .dailyBody, #dailyDialog .dialogHead { padding: 12px 15px; }
+  #dailyTitle { font-size: 1.55rem; }
+  #dailySteps li { padding-block: 7px; gap: 10px; }
+  .dailyStep strong { font-size: .94rem; }
+  #dailyDialog p { font-size: .88rem; margin: 9px 0; }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  #dailyDialog { width: min(745px, 96%); }
+  #dailyDate { display: none; }
+  #dailyTitle { display: inline; font-size: 1.36rem; margin-right: 12px; }
+  #dailyPiece { display: inline; }
+  .dailyBody { display: grid; grid-template-columns: 1fr 1.19fr; gap: 0 16px; }
+  .dailyBody section { grid-area: 1 / 2 / 3 / 3; }
+  #dailySteps li { padding-block: 5px; }
+  #dailySteps small, .dailyStep span, .dailyStatus { font-size: .8rem; }
+  #dailyLength button { font-size: .84rem; }
+  #dailyDialog #dailyCue { margin-top: 0; }
+  #dailyStart { font-size: .91rem; padding-inline: 8px; }
+  #dailyRhythm { grid-column: 2; padding-inline: 8px; font-size: .88rem; margin: 0; }
+}

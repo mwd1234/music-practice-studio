@@ -1,0 +1,23 @@
+.studio-footer {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0 16px;
+  padding: 8px 14px 18px;
+  font-size: .8rem;
+  text-align: center;
+  color: var(--muted);
+}
+.studio-footer a {
+  color: var(--ink);
+  font-weight: bold;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+}
+.studio-footer a:hover { color: #ac4019; }
+#run[data-state="playing"] .studio-footer { display: none; }

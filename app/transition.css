@@ -1,0 +1,32 @@
+/* Review each beat without losing the whole-measure practice shortcut. */
+#missedList li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
+.reviewNotes { min-width: 0; }
+.unclearKeys { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: #674609; }
+.missingKeys + .unclearKeys { margin-top: 5px; }
+.practiceChange {
+  align-self: center; min-height: 40px; padding: 5px 10px; background: #e5f4ef;
+  border-radius: 10px; color: #116047; font-size: .82rem;
+}
+.practiceChange:hover { background: #cfede2; }
+@media (max-width: 440px) {
+  #missedList li { grid-template-columns: auto minmax(0, 1fr); }
+  .practiceChange { grid-column: 2; justify-self: start; }
+}
+
+.inTransition #rhythmRound { display: none; }
+#changeComplete { display: block; grid-column: 1; margin-top: 6px; color: #116047; font-size: .89rem; font-weight: 700; }
+.inTransition #learnDialog[open] { grid-template-columns: minmax(0,1fr); width: min(415px,94%); }
+.inTransition #learnDialog :is(.lessonSetup,.learningTools,#playRun,#historyNotice) { display: none; }
+.inTransition #learnDialog .inputRow { border-top: none; padding-top: 0; margin-top: 0; }
+.inTransition #startLesson { grid-column: 1/-1; }
+#returnToRound { flex-shrink: 0; color: #126048; background: #daf3eb; }
+#returnToRound:hover { background: #c7ecdf; }
+#returnToRound .icon { transform: rotate(180deg); }
+.inTransition #stepCount { color: #116047; white-space: nowrap; }
+.inTransition #progress::-webkit-progress-value { background: #168367; }
+.inTransition #progress::-moz-progress-bar { background: #168367; }
+@media (max-width: 810px), (max-height: 530px) {
+  #returnToRound { padding: 0; width: 40px; }
+  #returnToRound span { display: none; }
+  .inTransition .lessonProgress { gap: 7px; }
+}

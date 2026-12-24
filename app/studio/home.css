@@ -1,0 +1,76 @@
+@font-face { font-family: DM; src: url(/fonts/DMSans_400Regular.woff); font-display: swap; }
+@font-face { font-family: DM; src: url(/fonts/DMSans_700Bold.woff); font-weight: 700; font-display: swap; }
+@font-face { font-family: Title; src: url(/fonts/Playfair.woff); font-weight: 700; font-display: swap; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 1rem/1.55 DM, system-ui, sans-serif; color: #192f31; background: #f9f7f1; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; padding: 0; background: none; font-weight: 700; }
+:focus-visible { outline: 3px solid #067269; outline-offset: 4px; }
+.masthead, .brand, #studioBackup, .caption, footer, #storage { display: flex; align-items: center; gap: 10px; }
+.masthead, footer, .caption { justify-content: space-between; }
+.masthead { width: min(90%,1280px); margin: auto; padding: 24px 0; border-bottom: 1px solid #d9dbd1; }
+.brand { font-weight: 700; font-size: 1.25rem; letter-spacing: -.05em; }
+main { width: min(90%,1040px); margin: clamp(36px,7vh,92px) auto 30px; }
+h1, h2 { font: 700 clamp(2.3rem,5vw,4rem)/1.16 Title, Georgia, serif; letter-spacing: -.043em; margin: 0; }
+h1, .intro { text-align: center; }
+p { margin: 0; color: #54625e; }
+.intro { font-size: 1.1rem; margin: 16px 0 clamp(30px,5.5vh,58px); }
+.instruments { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 26px; }
+.instruments a { display: flex; flex-direction: column; border-radius: 22px; overflow: hidden; color: inherit; background: #fffefb; text-decoration: none; box-shadow: 0 2px 3px #293b3009, 0 9px 30px #293b3008, 0 0 0 1px #293b3018; }
+.art { display: block; width: 100%; aspect-ratio: 2; object-fit: cover; }
+.caption { gap: 18px; padding: 24px 30px 30px; flex: 1; }
+h2 { font-size: 2.3rem; }
+.caption p { max-width: 35ch; margin-top: 9px; }
+.caption svg, .masthead svg, footer svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.caption svg { width: 48px; height: 48px; padding: 12px; border-radius: 50%; background: #e4e9fa; color: #253d78; }
+#openGuitar svg { color: #8b3d1b; background: #f9e6ce; }
+#studioBackup { padding: 9px 16px; border: 1px solid #c6ccc3; border-radius: 30px; font-size: .9rem; }
+footer { margin-top: 30px; color: #50605d; font-size: .9rem; }
+#help { padding-block: 8px; }
+#help:hover { text-decoration: underline; }
+#studioBackup:hover, #welcome button:hover { background: #e9ede6; }
+#welcome { border: 0; background: #fffefb; color: inherit; border-radius: 22px; width: min(92%,540px); padding: clamp(20px,5vw,36px); }
+#welcome::backdrop { background: #12282c80; }
+#welcome button { float: right; width: 38px; height: 38px; border-radius: 50%; font-size: 1.5rem; }
+#welcome h2 { font-size: 1.85rem; }
+#welcome h3 { margin: 20px 0 4px; font-size: 1.0625rem; }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .instruments a, .caption svg { transition: transform .2s; }
+  .instruments a:hover { transform: translateY(-4px); }
+  .instruments a:hover svg { transform: translateX(4px); }
+}
+@media (max-width: 950px) {
+  .caption { padding: 18px; gap: 12px; }
+  .caption p { font-size: .92rem; }
+  .caption svg { width: 38px; height: 38px; padding: 8px; }
+  h2 { font-size: 1.85rem; }
+  .instruments { gap: 16px; }
+}
+@media (max-width: 620px) {
+  .masthead { padding: 16px 0; gap: 6px; }
+  .brand { font-size: 1rem; gap: 8px; line-height: 1.15; }
+  .brand img { width: 34px; height: 34px; }
+  #studioBackup { font-size: .8rem; gap: 6px; padding: 8px 11px; white-space: nowrap; }
+  #studioBackup svg { display: none; }
+  main { margin-top: 28px; }
+  h1 { font-size: clamp(1.8rem,8vw,2.5rem); text-align: left; max-width: 14ch; }
+  .intro { font-size: .94rem; line-height: 1.45; margin: 12px 0 20px; text-align: left; }
+  .instruments { grid-template-columns: 1fr; }
+  .art { height: clamp(104px,30vw,165px); aspect-ratio: auto; }
+  .caption { padding: 12px 18px 16px; }
+  .caption p { margin-top: 4px; font-size: .875rem; line-height: 1.4; }
+  footer { font-size: .8rem; margin-top: 13px; flex-wrap: wrap; }
+  #storage { gap: 6px; }
+}
+@media (orientation: landscape) and (max-height: 530px) {
+  main { margin: 12px auto; }
+  .masthead { padding: 8px 0; }
+  .brand img { width: 32px; height: 32px; }
+  .intro, .caption p { display: none; }
+  h1 { font-size: 1.8rem; margin-bottom: 16px; }
+  .art { height: 30svh; aspect-ratio: auto; }
+  .caption { padding: 10px 18px; }
+  .caption h2 { font-size: 1.6rem; }
+  footer { margin-top: 6px; }
+}

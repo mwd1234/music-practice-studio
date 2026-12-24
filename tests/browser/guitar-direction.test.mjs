@@ -1,0 +1,107 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { launch } from './open.mjs';
+
+test('the mic hears string order across open chords, repeated strokes and switches', async t => {
+  const app = await launch();
+  t.after(() => app.close());
+  const { page, errors } = await app.open();
+  const failures = await page.evaluate(async () => {
+    const { createStrumRecognizer } = await import(new URL('/js/input/guitar-chords.js', location.href).href);
+    const { createCalibration } = await import(new URL('/js/input/guitar-calibration.js', location.href).href);
+    const { lessons, guitarPitch } = await import(new URL('/js/music/guitar.js', location.href).href);
+    const shapes = new Map(lessons.filter(l => l.chord).map(l =>
+      [l.chord, l.steps.map(s => guitarPitch(s.string, s.fret))]));
+    const recordings = new Map();
+    for (const pitch of new Set([...shapes.values()].flat())) {
+      const response = await fetch('/sound/guitar/' + pitch + '.mp3');
+      recordings.set(pitch, await response.arrayBuffer());
+    }
+    const failures = [];
+    for (const rate of [44100, 48000, 192000]) {
+      const context = new OfflineAudioContext(1, 1, rate);
+      const decoded = new Map();
+      for (const [pitch, recording] of recordings) {
+        const audio = await context.decodeAudioData(recording.slice(0));
+        decoded.set(pitch, audio.getChannelData(0));
+      }
+      // Match the mic analyser's frame size and polling cadence. Feed only the
+      // waveform to the detector, with no exercise, expected direction or click.
+      // At 192 kHz even the largest frame has lost the first string by
+      // the time the chord is classified, so the attack must span reads.
+      const frame = Math.min(32768, 2 ** Math.ceil(Math.log2(rate * 0.2)));
+      const hop = Math.floor(rate * 0.012);
+      function listen(strokes, gapMs, interval = 0.6, uniform = false, profile = null) {
+        const start = i => (uniform ? 0.070 : 0.071) + i * interval;
+        const buffer = new Float32Array(frame + Math.ceil(rate * start(strokes.length + 1)));
+        for (const [i, [chord, stroke]] of strokes.entries()) {
+          const notes = shapes.get(chord).slice();
+          if (stroke === 'up') notes.reverse();
+          for (const [j, pitch] of notes.entries()) {
+            const offset = frame + Math.round(rate * (start(i) + gapMs * j / 1000));
+            const samples = decoded.get(pitch);
+            // Let earlier strings ring into the next attack. Vary the pick
+            // strength independently of when each string was struck.
+            const volume = uniform ? 0.2 : [0.19, 0.22, 0.17, 0.2][(i + pitch) % 4];
+            const end = Math.min(samples.length, buffer.length - offset, Math.floor(rate * (interval + 0.14)));
+            for (let n = 0; n < end; n++) {
+              const damping = Math.min(1, (end - n) / (rate * 0.10));
+              buffer[offset + n] += volume * damping * samples[n];
+            }
+          }
+        }
+        const read = createStrumRecognizer(rate, profile);
+        const heard = [];
+        for (let i = 0; i <= buffer.length - frame; i += hop) {
+          const hit = read(buffer.subarray(i, i + frame), i / rate);
+          if (hit) heard.push(hit);
+        }
+        return heard;
+      }
+      function check(strokes, gapMs, interval = 0.6) {
+        const heard = listen(strokes, gapMs, interval).map(hit => [hit.chord, hit.stroke]);
+        if (heard.length !== strokes.length || heard.some(([chord, stroke], i) =>
+          chord !== strokes[i][0] || stroke !== strokes[i][1])) {
+          failures.push({ rate, gapMs, strokes, heard });
+        }
+      }
+
+      for (const chord of shapes.keys()) {
+        for (const gap of [12, 18, 30]) {
+          check([[chord, 'up']], gap);
+          check([[chord, 'down']], gap);
+        }
+        // A block chord still has a shape, but no audible pick direction.
+        check([[chord, null]], 0);
+        check([[chord, null]], 0.4);
+      }
+      // Consecutive strokes intentionally include the same direction twice.
+      // A switch does not imply down and a repeated shape does not imply up.
+      check([['G', 'down'], ['G', 'down'], ['C', 'up'], ['C', 'up']], 18);
+      check([['A', 'up'], ['A', 'down'], ['E', 'down'], ['E', 'up']], 18, 30 / 70);
+      check([['Em', 'down'], ['Em', 'up'], ['D', 'down'], ['D', 'up']], 18, 30 / 70);
+      if (rate === 48000) {
+        const calibration = createCalibration();
+        const hear = (chord, motion, gap, profile = null) =>
+          listen([[chord, motion]], gap, 0.6, true, profile)[0];
+        for (const gap of [12, 13, 11]) {
+          for (const motion of ['down', 'up']) calibration.accept(hear('Em', motion, gap));
+        }
+        // Use the same held-out attacks twice. These sweeps are too close
+        // for the default detector, but agree with the learned Em profile.
+        for (const [chord, motion] of [['E', 'down'], ['A', 'up']]) {
+          const before = hear(chord, motion, 10);
+          const after = hear(chord, motion, 10, calibration.profile);
+          const block = hear(chord, motion, 0, calibration.profile);
+          if (before?.stroke !== null || after?.stroke !== motion || block?.stroke !== null ||
+            after.chord !== chord || after.delay !== before.delay) {
+            failures.push({ chord, motion, before, after, block, profile: calibration.profile });
+          }
+        }
+      }
+    }
+    return failures;
+  });
+  assert.deepEqual(errors, []);
+  assert.equal(failures.length, 0, failures.map(f => JSON.stringify(f)).join('\n'));
+});

@@ -1,0 +1,57 @@
+# Music Practice Studio
+
+Learn piano and guitar at home. Follow a score, play along with a lesson, or let your microphone listen to your instrument. The app runs on your computer. No account, subscription or separate server required.
+
+## Download and play
+
+| Your computer | Download | After extracting the ZIP, double-click |
+| --- | --- | --- |
+| Windows 10 or 11, x64 | [Windows ZIP](https://github.com/mwd1234/music-practice-studio/releases/latest/download/Music-Practice-Studio-Windows-x64.zip) | **Start Studio.cmd** |
+| Mac with an Apple chip (M1 or newer) | [Apple silicon ZIP](https://github.com/mwd1234/music-practice-studio/releases/latest/download/Music-Practice-Studio-Mac-Apple-Silicon.zip) | **Start Studio.command** |
+| Mac with an Intel processor | [Intel Mac ZIP](https://github.com/mwd1234/music-practice-studio/releases/latest/download/Music-Practice-Studio-Mac-Intel.zip) | **Start Studio.command** |
+
+Both Mac downloads require macOS 13.5 or later. Check the Apple menu → **About This Mac** if you’re unsure which one to choose. The [latest release](https://github.com/mwd1234/music-practice-studio/releases/latest) contains the ready-to-run downloads. GitHub’s automatic source archives are for developers.
+
+1. Extract the **entire folder**. On Windows, right-click the ZIP and select **Extract All**. On Mac, double-click the ZIP in Finder.
+2. Open **Start Studio** inside the extracted folder. Keep the small terminal window open while you practice. Your browser should open automatically. If it doesn’t, use the local address printed in that window.
+3. Choose **Piano** or **Guitar**. To quit, return to the terminal and press **Ctrl+C**. Open **Start Studio** again next time.
+
+![Choose Piano or Guitar in Music Practice Studio](docs/studio.png)
+
+## Your first five minutes
+
+- **Piano** opens with *First Steps*. Try Play, follow the highlighted keys, then select **Start today’s practice**. Learn one hand at a time, slow down hard transitions, or try Note Run and the interactive circle of fifths.
+- **Guitar** starts with Guitar 101. Tune up, try the open strings, then practice a chord change. Use Strum Run for guided rhythm practice or open My songs to use a chord chart.
+- **Play your own instrument** by allowing microphone access when you choose a listening exercise. Headphones help prevent the microphone picking up the app. Calibrate for your instrument and room. Chord feedback is an estimate. You can also play on screen.
+- **Bring sheet music** through Piano → Pieces. MusicXML and MIDI are playable directly. PDF and image files can be saved for reading. For local note recognition, double-click **Set Up Scanner** once with internet access and follow the installer prompts. On Windows, keep the default installation folder. Check recognized notes against your original before practicing.
+
+## Save, move and update
+
+The launcher starts a server on the loopback interface only. The library belongs to your computer’s user account. Anyone able to access this running local app can use that library. Your sheet music and microphone audio stay on your computer. The optional scanner setup downloads a separate program.
+
+- Windows stores data in `%LOCALAPPDATA%\Music Practice Studio\Library`.
+- Mac stores data in `~/Library/Application Support/Music Practice Studio/Library`.
+
+Browsers connecting to the same local Studio share saved music, folders, practice records and instrument calibration. Reload to see changes from another browser. Preferences such as playback volume stay in each browser. Keep original files separately. There’s no cloud sync.
+
+**Backup & restore** on the Studio home screen downloads a private, unencrypted `.mpsbackup` file. Close other Studio tabs before restoring. Review the preview carefully. Confirming replaces the shared library and keeps a recovery copy of the previous data when available. A restore leaves browser settings alone. Older browser progress may merge again when that browser next opens Studio.
+
+To update, make a backup, quit the old copy and extract the new download to a fresh folder. Launch the new copy from the same computer account. Your library stays in its original location.
+
+## If something gets in the way
+
+- **Can’t open Start Studio?** Confirm you’re running it from the extracted folder. These are unsigned launcher scripts. If your device blocks them, follow your organization’s policy. You can also use the source instructions below. Avoid disabling system protections.
+- **No sound or no microphone?** Press Play once, check the tab and output volume, and check your browser’s microphone permission for the exact localhost address. Try current Chrome if your default browser has trouble.
+- **Setup or scanner error?** Make sure you have free space, internet for setup, and permission to install software. You can still use the lessons, reader, MusicXML and MIDI without the scanner.
+
+## Run from source
+
+With [Node.js](https://nodejs.org/) 24 installed, run `npm run launch` in this folder. No dependency install is needed to play. For a terminal-only start use `npm start` and open the displayed URL. Use `npm run setup:scanner` for optional local recognition. Set `AUDIVERIS_PATH` to use an existing Audiveris executable.
+
+For development, install Chrome, run `npm ci` and then `npm run check`. Run `npm run test:scanner` with Audiveris installed. To package a committed checkout use `python3 scripts/pack.py all` with Python 3.10+, Git and curl. The script verifies the official runtime checksums and writes ZIPs to `releases/`. The CI workflow builds and runs each target’s launchers in smoke mode on its native OS.
+
+## Credits
+
+- The grand piano uses edited [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) recordings by Alexander Holm under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The classical guitar uses [FreePats](https://github.com/freepats/spanish-classical-guitar) recordings by Roberto under CC0. See [sample sources, modifications and credits](app/sound/CREDITS.txt).
+- DM Sans, Playfair Display and Noto Music use the [SIL Open Font License](app/fonts). The viewer includes [PDF.js and third-party notices](app/vendor/pdfjs/README.md).
+- Packaged downloads include [Node.js](https://nodejs.org/) with its notices in `runtime/LICENSE`. The optional scanner is [Audiveris](https://github.com/Audiveris/audiveris), installed separately under AGPL-3.0.

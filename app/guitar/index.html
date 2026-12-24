@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#faf8f1">
+  <title>Guitar 101 · Guitar Practice</title>
+  <meta name="description" content="Learn six-string guitar with a live tuner, open chords, timed changes, scales and lead guitar drills.">
+  <link rel="icon" href="pick.svg">
+  <link rel="preload" href="../fonts/Playfair.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="guitar.css">
+  <link rel="stylesheet" href="changes.css">
+  <script type="module" src="../js/guitar.js"></script>
+  <link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+  <symbol id="i-piano" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M8 4v16m8-16v16M7 5v8h2V5m6 0v8h2V5"/></symbol>
+  <symbol id="i-tuner" viewBox="0 0 24 24"><path d="M7 3v8a5 5 0 0 0 10 0V3m-5 13v6M6 3h2m8 0h2"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></symbol>
+  <symbol id="i-tips" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4Q16 3 12 6v15"/></symbol>
+  <symbol id="i-hear" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8.5q3 3.5 0 7M19 5q6 7 0 14"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 .8 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="i-switch" viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4"/></symbol>
+  <symbol id="i-streak" viewBox="0 0 24 24"><path d="M9.5 3C12 9 4 10 5 16a7 7 0 0 0 14-2c0-3-2-6-3-7 0 2-1 3-2 3 0-3-1-6-4.5-7Z"/><path d="M12 13c.7 2.3-2.4 3.9-2.4 5.7a2.5 2.5 0 0 0 5 0c0-2.3-1-4-2.6-5.7Z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  <symbol id="i-course" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1m-1 6h1m-1 6h1"/></symbol>
+  <symbol id="i-beat" viewBox="0 0 24 24"><path d="m15 8-1-5h-4L4 21h15l-2-7M11 17 20 5M7 17h9"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-13v8M21 10v4" stroke-width="2.4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></symbol>
+</svg>
+<header class="mast">
+  <div class="frame">
+    <div class="brand"><img src="pick.svg" width="37" height="37" alt="">Guitar Practice</div>
+    <nav aria-label="Instruments and tools">
+      <a class="action" href="/index.html" aria-label="Piano practice" title="Piano practice"><svg><use href="#i-piano"/></svg><span>Piano</span></a>
+      <button id="tuner" aria-haspopup="dialog"><svg><use href="#i-tuner"/></svg>Tuner</button>
+      <button class="primary" id="mic" aria-pressed="false" title="Check your playing with your microphone. Audio stays on this device."><svg><use href="#i-mic"/></svg><span>Use mic</span></button>
+    </nav>
+  </div>
+</header>
+<div class="workspace frame">
+  <aside id="rail" aria-label="Guitar lessons">
+    <nav id="course" aria-label="Guitar 101">
+      <h2>Guitar 101</h2>
+      <div class="completion"><span id="total"></span><b id="percent"></b></div>
+      <progress id="progress" aria-label="Lessons completed"></progress>
+      <a class="action runLink" id="hubLink" href="coach/"><svg><use href="#i-streak"/></svg>Practice hub<svg><use href="#i-next"/></svg></a>
+      <a class="action" id="changeLink" href="#changes"><svg><use href="#i-switch"/></svg>Chord changes<svg><use href="#i-next"/></svg></a>
+      <a class="action runLink" id="strumLink" href="strum/"><svg><use href="#i-wave"/></svg>Strum Run<svg><use href="#i-next"/></svg></a>
+      <a class="action runLink" id="freeLink" href="strum/#free"><svg><use href="#i-mic"/></svg>Free play<svg><use href="#i-next"/></svg></a>
+      <div id="lessons"></div>
+    </nav>
+  </aside>
+  <main>
+    <div class="mobileHead">
+      <button id="menu" aria-haspopup="dialog"><svg><use href="#i-course"/></svg>Guitar 101<span id="compactTotal"></span></button>
+      <button class="tips"><svg><use href="#i-tips"/></svg>Lesson tips</button>
+    </div>
+    <div class="intro">
+      <div id="chapter" class="eyebrow"></div>
+      <h1 id="title" tabindex="-1"></h1>
+      <p id="intro"></p>
+      <button class="tips"><svg><use href="#i-tips"/></svg>Lesson tips</button>
+    </div>
+    <p id="micStatus" role="status" hidden></p>
+    <p id="warning" role="alert" hidden></p>
+    <section id="practice" aria-label="Guitar exercise">
+      <div class="prompt">
+        <div class="goal" aria-live="polite" aria-atomic="true">
+          <span id="note"></span>
+          <div><h2 id="target"></h2><p id="position"></p></div>
+        </div>
+        <button id="hear" aria-label="Hear note on guitar" title="Hear note on guitar"><svg><use href="#i-hear"/></svg></button>
+        <div id="chordModes" role="group" aria-label="Chord practice" hidden>
+          <button id="pickMode" aria-pressed="true">Pick strings</button>
+          <button id="strumMode" aria-pressed="false">Strum chord</button>
+        </div>
+        <div class="count"><span id="step"></span><div id="ticks"></div></div>
+      </div>
+      <div id="board" role="group" aria-label="Guitar fretboard. String 1 is at the top. Use arrow keys to move and Enter to play."></div>
+      <div class="feedback">
+        <div id="feedback" role="status"></div>
+        <div id="streak" title="Consecutive first tries"><svg><use href="#i-streak"/></svg><b></b></div>
+      </div>
+      <div id="timing" hidden><div id="pulse"></div></div>
+      <div class="tabHead">
+        <button id="tabHelp" aria-label="How to read guitar tab" aria-haspopup="dialog">Guitar tab<svg><use href="#i-info"/></svg></button>
+        <div class="actions">
+          <button id="restart" title="Restart lesson" aria-label="Restart lesson"><svg><use href="#i-restart"/></svg><span>Restart</span></button>
+          <button id="pace" aria-haspopup="dialog"><svg><use href="#i-beat"/></svg><span>Play in time</span></button>
+        </div>
+      </div>
+      <div id="tab" role="img"></div>
+      <div id="leadKey" hidden></div>
+      <a class="action" id="pairLink" href="#changes" hidden><svg><use href="#i-switch"/></svg><span></span><svg><use href="#i-next"/></svg></a>
+    </section>
+    <section id="changePractice" aria-label="Chord changes" hidden>
+      <div class="shapePair">
+        <div class="shape" id="firstShape">
+          <div class="shapeTop">
+            <select id="firstChord" aria-label="First chord"></select>
+            <button class="listen"><svg><use href="#i-hear"/></svg></button>
+          </div>
+          <div class="diagram"></div>
+          <p></p>
+        </div>
+        <svg class="exchange"><use href="#i-switch"/></svg>
+        <div class="shape" id="secondShape">
+          <div class="shapeTop">
+            <select id="secondChord" aria-label="Second chord"></select>
+            <button class="listen"><svg><use href="#i-hear"/></svg></button>
+          </div>
+          <div class="diagram"></div>
+          <p></p>
+        </div>
+      </div>
+      <div class="changeLine">
+        <h2 id="changeCue" aria-live="polite"></h2>
+        <span id="changeNext"></span>
+      </div>
+      <div id="changeBars" aria-label="Four bars of downstrokes"></div>
+      <div id="changeMeter" hidden><div></div></div>
+      <div id="changeControls">
+        <div>
+          <label for="hold">Strums per chord</label>
+          <select id="hold">
+            <option value="4">4 · Every bar</option>
+            <option value="2">2 · Half a bar</option>
+            <option value="1">1 · Every beat</option>
+          </select>
+        </div>
+        <div>
+          <label for="changeSpeed">Tempo</label>
+          <div class="speed"><input id="changeSpeed" type="range" min="40" max="100" step="5" value="50"><output for="changeSpeed" id="changeBpm"></output></div>
+        </div>
+      </div>
+      <div class="changeFoot">
+        <span id="changeStatus" role="status"></span>
+        <button id="startChanges" class="primary"><svg><use href="#i-beat"/></svg><span>Start count-in</span></button>
+      </div>
+      <a class="action runLink" href="strum/"><svg><use href="#i-wave"/></svg>Strum Run · 3 &amp; 4 chords<svg><use href="#i-next"/></svg></a>
+    </section>
+    <p id="storage" role="status" hidden>Progress is available for this visit only. Allow browser storage to save it.</p>
+  </main>
+</div>
+  <footer class="studio-footer">
+    <a href="/studio/">Music Practice Studio</a>
+    <span data-guitar-storage role="status"></span>
+    <span>No audio is saved.</span>
+  </footer>
+<dialog id="drawer" aria-label="Lesson list"></dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <p class="eyebrow">Lesson tips</p>
+  <h2 id="guideTitle"></h2>
+  <ol id="tips"></ol>
+  <button class="primary dismiss">Back to practice</button>
+</dialog>
+<dialog id="tabGuide" aria-labelledby="tabTitle">
+  <h2 id="tabTitle">Reading guitar tab</h2>
+  <p>Follow the numbers from left to right. Each line is a string, with the thinnest E at the top and the thickest E at the bottom.</p>
+  <p>Each number tells you which fret to play. A zero means an open string. Finger numbers on the neck start with 1 for your index finger.</p>
+  <p>On lead guitar, h means hammer on and p means pull off. A slash (/) means slide up and a backslash (\) means slide down. Join the notes without picking again. A dotted circle marks your starting point.</p>
+  <p>Orange marks show what to play next. Strum stacked numbers together. Green means you got it on the first try. Gold means you corrected it or were off the beat.</p>
+  <button class="primary dismiss">Got it</button>
+</dialog>
+<dialog id="tuning" aria-labelledby="tuningTitle">
+  <p class="eyebrow">Standard tuning · A = 440 Hz</p>
+  <h2 id="tuningTitle">Tune your guitar</h2>
+  <p>Choose a string and pluck it open. Start with the thickest string, low E. Let the others stay quiet.</p>
+  <div id="strings" aria-label="Choose a string" role="group"></div>
+  <div class="dial">
+    <b id="tuningNote"></b>
+    <div class="scale"><i id="needle" hidden></i></div>
+    <div class="range"><span>Flat</span><span>In tune</span><span>Sharp</span></div>
+    <p id="tuningStatus" role="status"></p>
+  </div>
+  <p id="tuningInfo"></p>
+  <button class="primary" id="tuningMic"><svg><use href="#i-mic"/></svg><span>Use mic</span></button>
+</dialog>
+<dialog id="tempo" aria-labelledby="timeTitle">
+  <p class="eyebrow">Rhythm challenge</p>
+  <h2 id="timeTitle">Play in time</h2>
+  <p><span id="beatCue">Count four clicks, then play one note per click as the bar fills.</span> Keep going through misses. Use headphones with the mic.</p>
+  <label for="speed">Beats per minute</label>
+  <div class="speed"><input type="range" id="speed" min="40" max="100" value="60" step="5"><output for="speed" id="bpm">60</output></div>
+  <button id="begin" class="primary">Start count-in<svg><use href="#i-next"/></svg></button>
+</dialog>
+<dialog id="result" aria-labelledby="resultTitle">
+  <p class="eyebrow" id="resultName"></p>
+  <h2 id="resultTitle"></h2>
+  <div id="stats"></div>
+  <p id="review"></p>
+  <div id="nextActions">
+    <button id="next" class="primary"></button>
+    <button id="retry"><svg><use href="#i-restart"/></svg>Try again</button>
+  </div>
+</dialog>
+<dialog id="changeResult" aria-labelledby="changeTitle">
+  <p class="eyebrow" id="changeName"></p>
+  <h2 id="changeTitle"></h2>
+  <p id="changeStats"></p>
+  <p id="changeAdvice"></p>
+  <button class="primary" id="changeAgain"></button>
+  <button class="dismiss" id="editChanges">Adjust practice</button>
+</dialog>
+</body>
+</html>

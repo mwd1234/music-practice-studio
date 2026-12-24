@@ -1,0 +1,54 @@
+/* Stick to the keyboard's gold L and blue R. Shared keys count once. */
+.reviewPitch {
+  display: inline-block; padding: 3px 7px; border-radius: 7px; font-size: .9rem;
+  line-height: 1.2; white-space: nowrap; background: #e3eaf7; color: #20385d; font-weight: 700;
+}
+.reviewPitch.left { color: #623d00; background: #ffe5ab; }
+.reviewPitch.right { color: #103f98; background: #ddebff; }
+.reviewPitch.both { background: linear-gradient(100deg, #ffe5ab 10%, #ddebff 88%); }
+#cue[data-grade=missed] { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#cue .reviewPitch { padding: 1px 5px; font-size: inherit; }
+#missedDetails {
+  width: 100%; border: 1px solid #d0dff3; border-radius: 12px; padding: 10px 13px;
+  text-align: left; justify-content: space-between; gap: 6px; color: #194894; font-size: .94rem;
+}
+#missedDetails:hover { background: #f6faff; }
+#missedSummary { display: block; }
+#missedExample { display: block; margin-top: 4px; color: #405477; font-size: .85rem; font-weight: 400; overflow-wrap: anywhere; }
+#missedExample .reviewPitch { font-size: .84rem; margin-left: 2px; }
+#missedDialog { width: min(490px, 95%); padding: 0; max-height: 94svh; }
+#missedDialog .dialogHead {
+  margin: 0; padding: 18px 24px; align-items: flex-start;
+  background: linear-gradient(95deg,#f2f8ff,#eef6ffde 48%,#e7f2ff5c), url(forest.webp) right 47% / 600px auto;
+}
+#missedTitle { font: 700 1.68rem/1.2 Title, Georgia, serif; }
+#missedTotal { font-size: .9rem; color: #294977; margin: 4px 0 0; }
+#micEstimate { font-size: .88rem; margin: 14px 22px 0; color: #425576; }
+#missedMeasure { margin: 14px 22px 0; width: calc(100% - 44px); }
+#missedList { padding: 0 22px 16px; }
+.missedHeader { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 12px 0 6px; }
+.missedHeader h3 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.missedHeader .secondary { min-height: 40px; padding: 4px 13px; color: #194caa; font-size: .88rem; }
+#missedList ul { list-style: none; padding: 0; margin: 0; }
+#missedList li {
+  display: flex; align-items: baseline; gap: 15px; border-top: 1px solid var(--line);
+  padding: 10px 0; line-height: 1.3; font-size: .86rem; color: #43577b;
+}
+#missedList li strong { color: #223959; font-size: .9rem; min-width: 55px; white-space: nowrap; }
+.missingKeys, .matchedKeys { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.matchedKeys { margin-top: 5px; }
+.matchedKeys .reviewPitch { background: #f1f5fc; font-weight: 400; }
+#missedMore { display: block; margin: 0 auto 18px; }
+@media (max-width: 450px), (max-height: 530px) {
+  #missedDialog .dialogHead { padding: 14px 16px; }
+  #missedTitle { font-size: 1.42rem; }
+  #missedList { padding: 0 16px 10px; }
+  #micEstimate { margin: 10px 16px 0; }
+  #missedMeasure { margin: 10px 16px 0; width: calc(100% - 32px); }
+  #missedList li { gap: 8px; font-size: .82rem; }
+  #missedList li strong { font-size: .85rem; min-width: 46px; }
+  .reviewPitch { font-size: .84rem; }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  #missedDetails { grid-column: 2; padding: 6px 10px; }
+}

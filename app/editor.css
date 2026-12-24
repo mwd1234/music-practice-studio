@@ -1,0 +1,24 @@
+#noteEditor { margin-top: 9px; scroll-margin-bottom: 112px; }
+#noteEditor .noteActions { display: flex; align-items: center; gap: 8px; }
+#noteEditor button { flex: 1; min-height: 42px; padding: 7px; font-size: .89rem; }
+#noteEditor #removeNote { color: #526584; }
+#noteEditor #removeNoteConfirm { color: #992e1d; background: #ffe7e1; }
+#noteEditor #removeNoteConfirm:hover { background: #ffdad1; }
+#noteEditor :is(form, [role=group]) {
+  display: grid; gap: 8px; padding: 11px; border-radius: 13px; background: #f2f6fc; font-size: .91rem;
+}
+#noteEditor .noteFields { display: grid; grid-template-columns: .85fr 1.15fr 1fr 1fr; gap: 6px; }
+#noteEditor label { min-width: 0; font-size: .8rem; font-weight: 700; color: #455b80; }
+#noteEditor :is(input, select) {
+  width: 100%; min-width: 0; height: 40px; margin-top: 4px; border: 1px solid #bfcee5;
+  border-radius: 8px; padding: 0 5px; font-size: 1rem; font-weight: 700; color: var(--ink);
+}
+#noteEditor input { cursor: text; appearance: textfield; background: white; }
+#noteEditor input::-webkit-inner-spin-button { appearance: none; }
+#noteEditor select { padding-left: 8px; background-position: right 4px center; color: var(--right-ink); background-color: #e2ecff; }
+#noteEditor select:has([value=left]:checked) { color: #744105; background-color: #ffebc5; border-color: #edcc94; }
+#noteEditor small { font-size: .8rem; color: #465c7e; line-height: 1.4; }
+#noteEditor #noteEditorError { margin: 7px 0 0; }
+@media (max-width: 720px), (max-height: 530px) {
+  #noteEditor { scroll-margin-bottom: 66px; }
+}

@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#113532">
+  <title>Strum Run · Guitar Practice</title>
+  <link rel="icon" href="../pick.svg">
+  <link rel="preload" href="../../fonts/DMSans_700Bold.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="run.css">
+  <link rel="stylesheet" href="free.css">
+  <link rel="stylesheet" href="songs.css">
+  <link rel="stylesheet" href="training.css">
+  <script type="module" src="../../js/strum.js"></script>
+  <link rel="stylesheet" href="../studio.css">
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v17M4 12l8 8 8-8"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 21V4M4 12l8-8 8 8"/></symbol>
+  <symbol id="i-level" viewBox="0 0 24 24"><path d="M3 10v4m4.5-9v14M12 2v20m4.5-15v10m4.5-7v4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></symbol>
+  <symbol id="i-hear" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8.5q3 3.5 0 7M19 5q6 7 0 14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="currentColor" d="m14 2-10 12h7l-1 8 10-13h-7z"/></symbol>
+  <symbol id="i-guide" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4Q16 3 12 6v15"/></symbol>
+</svg>
+<main id="run" data-state="ready">
+  <header>
+    <a href="../" aria-label="Guitar 101"><svg viewBox="0 0 24 24"><path d="M20 12H4l6-6m-6 6 6 6"/></svg><span>Guitar 101</span></a>
+    <nav aria-label="Practice mode">
+      <a id="runLink" href="#run" aria-current="page"><img src="../pick.svg" alt="" width="22" height="22">Strum Run</a>
+      <a id="freeLink" href="#free"><svg aria-hidden="true"><use href="#i-mic"/></svg>Free play</a>
+    </nav>
+    <div class="tools">
+      <a href="../coach/" aria-label="Practice hub"><svg><use href="#i-bolt"/></svg><span>Practice hub</span></a>
+      <button id="how" aria-haspopup="dialog" aria-label="How to play"><svg><use href="#i-guide"/></svg><span>How to play</span></button>
+    </div>
+  </header>
+  <section id="freePlay" hidden aria-label="Free play">
+    <div class="freeScene">
+      <div class="freeMeta">
+        <div><i></i><span id="freeState">Mic off</span><div id="freeMeter" aria-hidden="true"><div></div></div></div>
+        <span id="freeCount">0 strums</span>
+      </div>
+      <div id="freeEmpty">
+        <div><h1>Free play</h1><p>See the chord and direction of every strum, at your own pace.</p></div>
+        <div class="strings" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i>
+          <img src="../pick.svg" alt="" width="110" height="110">
+        </div>
+      </div>
+      <div id="freeReading" hidden role="status" aria-atomic="true">
+        <div class="freeName"><small id="freeNumber"></small><b id="freeChord"></b><span id="freeFullName"></span></div>
+        <div id="freeShape" class="box" aria-hidden="true"></div>
+        <div class="freeMotion"><small>Stroke</small><strong id="freeStroke"></strong></div>
+      </div>
+      <div class="freeActions">
+        <button id="freeMic"><svg><use href="#i-mic"/></svg>Start listening</button>
+        <span id="freeStatus" role="status"></span>
+      </div>
+    </div>
+    <section id="freeCompare" aria-label="Direction comparison">
+      <div><small>Standard</small><b id="freeStandard"></b></div>
+      <div><small>Your calibration</small><b id="freePersonal"></b></div>
+      <p id="freeHint"></p>
+      <div id="freeCalibrate"></div>
+    </section>
+    <section id="freeLog" aria-labelledby="freeLogTitle" hidden>
+      <div class="freeHead"><h2 id="freeLogTitle">Recent strums</h2><button id="freeClear">Clear</button></div>
+      <div id="freeHistory"></div>
+    </section>
+    <section aria-labelledby="freeShapesTitle">
+      <div class="freeHead"><h2 id="freeShapesTitle">Supported chords</h2><span>Thick strings on the left</span></div>
+      <div id="freeShapes"></div>
+    </section>
+  </section>
+  <div id="drill">
+  <h1 class="visuallyHidden">Strum Run</h1>
+  <section id="mission" hidden>
+    <div><strong id="missionTitle"></strong> <span id="missionCue"></span></div>
+    <a href="./">Exit drill</a>
+  </section>
+  <section id="stage" tabindex="-1" aria-label="Live strumming exercise">
+    <div class="sky">
+      <div class="shapes">
+        <div class="currentShape"><div><small>Now</small><b id="now"></b></div><div class="box" id="currentBox"></div></div>
+        <div id="nextShape"><div><small>Next</small><b id="upNext"></b></div><div class="box" id="nextBox"></div></div>
+      </div>
+      <div class="points">
+        <div id="scoreWrap"><small>Score</small><b id="score">0</b></div>
+        <div id="streakWrap"><small>Streak</small><b><svg><use href="#i-bolt"/></svg><span id="combo">0</span></b></div>
+      </div>
+    </div>
+    <div id="track" aria-hidden="true">
+      <div id="rail"></div>
+      <div id="line"><i></i><i></i></div>
+      <div id="burst"></div>
+    </div>
+    <div class="readout">
+      <div id="cue"></div><div id="beatDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <span id="barCount"></span>
+    </div>
+    <div id="distance"><div></div></div>
+    <div id="hit" role="status"></div>
+  </section>
+  <div id="live" hidden>
+    <div id="pads">
+      <button id="down"><svg><use href="#i-down"/></svg>Down <kbd>↓</kbd></button>
+      <button id="up"><svg><use href="#i-up"/></svg>Up <kbd>↑</kbd></button>
+    </div>
+    <span id="liveHint"></span>
+    <button id="stop"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></svg>Stop</button>
+  </div>
+  <aside id="coach" aria-label="Changing chords" hidden>
+    <div id="route"></div>
+    <p id="switchTip"></p>
+  </aside>
+  <div id="setup">
+    <section class="lessons" aria-label="Drill setup">
+      <div class="progression">
+        <div class="pickSong"><label for="progression">Progression</label>
+          <button id="songs" aria-haspopup="dialog"><svg><use href="#i-guide"/></svg>My songs</button>
+        </div>
+        <select id="progression"></select>
+        <div id="listen" aria-label="Hear each chord"></div>
+        <p id="key"></p>
+      </div>
+      <div class="pattern">
+        <label for="pattern">Strumming pattern</label>
+        <select id="pattern"></select>
+        <div id="motion" role="img"></div>
+        <p id="teaching"></p>
+      </div>
+    </section>
+    <div class="controls">
+      <div class="speed"><label for="tempo">Tempo <output id="bpm" for="tempo"></output></label>
+        <input id="tempo" type="range" min="40" max="70" value="50" step="5">
+      </div>
+      <div><label id="loopLabel" for="loops">Rounds</label><select id="loops"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select></div>
+      <div class="mode"><label for="mode">Play with</label>
+        <select id="mode"><option value="mic">Guitar + mic</option><option value="tap">Keys or taps</option><option value="follow">Follow along</option></select>
+      </div>
+      <button class="primary" id="play"><svg><use href="#i-play"/></svg><span>Start run</span></button>
+    </div>
+    <div class="help" id="runHelp">
+      <button id="calibrate" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-level"/></svg><span id="calibrationStatus">Calibrate guitar</span></button>
+      <p id="modeHint"></p><b id="record"></b>
+    </div>
+    <p id="alert" role="alert" hidden></p>
+  </div>
+  </div>
+  <footer class="studio-footer">
+    <a href="/studio/">Music Practice Studio</a>
+    <span data-guitar-storage role="status"></span>
+    <span>No audio is saved.</span>
+  </footer>
+</main>
+<dialog id="songPicker"></dialog>
+<dialog id="calibration" aria-labelledby="calTitle">
+  <button class="close" id="calClose" aria-label="Close calibration">×</button>
+  <small>Guitar + mic</small>
+  <h2 id="calTitle">Calibrate your guitar</h2>
+  <p id="calIntro">Hold E minor for six strums. Use your usual pick or fingers and keep the mic where you’ll play.</p>
+  <div class="calCard">
+    <div id="calShape" class="box"></div>
+    <div class="calCue">
+      <small id="calChord">E minor · Em</small>
+      <strong id="calPrompt"></strong>
+      <span id="calStrings"></span>
+    </div>
+  </div>
+  <div id="calSteps" aria-hidden="true"></div>
+  <div class="calLine">
+    <b id="calProgress"></b>
+    <span id="calListening" hidden>Mic on <i><i id="calLevel"></i></i></span>
+  </div>
+  <p id="calFeedback" role="status"></p>
+  <button class="primary" id="calStart">Start calibration</button>
+  <button id="calReset" hidden>Clear calibration</button>
+  <p id="calPrivacy">Only stroke measurements are saved. <span data-guitar-storage></span></p>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <button class="close" aria-label="Close">×</button>
+  <small>Guitar 101</small><h2 id="guideTitle">How to play</h2>
+  <div id="freeGuide" hidden>
+    <p>Choose <strong>Start listening</strong> and brush all the marked strings of a supported chord. Try Em down from the thick E, quiet the strings, then strum back up from the thin E.</p>
+    <p>The mic needs a moment to hear the whole chord. Start about a second apart. If you see <strong>Unknown</strong>, check the shape and bass string. If you see <strong>Unclear</strong>, try a slightly slower sweep.</p>
+    <p><strong>Standard</strong> and <strong>Your calibration</strong> compare direction on the same strum. Clear strokes usually match. Calibration helps when the string order is harder to hear.</p>
+    <p>Choose a recent strum to inspect it. The next strum returns to live results. Only the last eight readings stay on this page. No audio is saved. Press Escape to stop listening.</p>
+    <p>Choose <strong>Correct strum</strong> to teach a missed chord or direction. This stops the mic. Your last 32 corrections help with similar sounds in both modes. <strong>Reset feedback</strong> keeps your calibration.</p>
+  </div>
+  <div id="runGuide">
+  <p>Count four clicks. When an arrow reaches the bright line, make the stroke. One chord lasts four clicks. A dot means move your hand past the strings without touching them.</p>
+  <p><strong>Down</strong> goes toward the floor on a number. <strong>Up</strong> comes back toward your face on the “and” between clicks. Keep your wrist loose and let the hand swing even through a gap.</p>
+  <p><strong>Changing shapes</strong> gets easier if you look at the next chord before beat 4. Form it as you finish your last stroke. The thick E is on the left of each box. A cross means skip and a circle means open.</p>
+  <p><strong>Guitar + mic</strong> checks your chord and timing, then estimates direction from the order the strings sound. Sweep across all the marked strings. Use headphones to keep clicks out of the mic. Audio stays on your device.</p>
+  <p><strong>Calibrate guitar</strong> lets the mic learn the sound and speed of your strokes. Hold Em and follow six arrows at your own pace. Recalibrate if you change guitars or move the mic.</p>
+  <p><strong>Keys or taps</strong> checks direction and timing. Press ↓ or D for down, ↑ or U for up, or tap the buttons.</p>
+  <p><strong>Scoring</strong> gives 100 points for a clean hit and 40 for early or late. A wrong chord or direction breaks your streak and earns zero. An extra stroke costs 40.</p>
+  <p><strong>Direction unclear?</strong> You still earn 60 points on time or 20 early or late for the right chord. Only clear strokes on the right chord count toward direction accuracy.</p>
+  <p><strong>Follow along</strong> lets you play without a score. Stop or Escape ends a round early.</p>
+  </div>
+  <button class="primary closeGuide">Got it</button>
+</dialog>
+<dialog id="report" aria-labelledby="resultTitle">
+  <button class="close" aria-label="Close">×</button>
+  <small id="resultName"></small>
+  <h2 id="resultTitle"></h2>
+  <p id="summary"></p>
+  <div id="breakdown"></div>
+  <p id="advice"></p>
+  <p id="reward"></p>
+  <button id="review">Review beats</button>
+  <a id="continue" class="primary" hidden></a>
+  <button class="primary" id="retry">Try again</button>
+  <button id="nextDrill"></button>
+  <button id="edit">Adjust practice</button>
+  <a id="toHub" href="../coach/">Practice hub</a>
+</dialog>
+<dialog id="replay" aria-labelledby="replayTitle">
+  <button class="close" aria-label="Back to results">×</button>
+  <small id="replayCount"></small>
+  <h2 id="replayTitle">Mistake replay</h2>
+  <div id="comparison">
+    <div><small>Target</small><strong id="expected"></strong></div>
+    <div><small id="inputLabel"></small><strong id="observed"></strong></div>
+  </div>
+  <p id="judgment" role="status"></p>
+  <div id="beatReview"></div>
+  <input type="range" id="scrub" min="0" step="1" aria-label="Review stroke">
+  <div class="reviewActions">
+    <button id="previousBeat">← Prev</button>
+    <button class="primary" id="animate">Play</button>
+    <button id="nextBeat">Next →</button>
+  </div>
+  <button id="nextMiss">Next mistake</button>
+  <p>Visual replay of your timing and strokes. No audio recorded.</p>
+</dialog>
+</body>
+</html>

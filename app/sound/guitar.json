@@ -1,0 +1,35 @@
+{
+  "name": "FreePats Spanish classical guitar",
+  "credits": "CREDITS.txt",
+  "gain": 1,
+  "samples": {
+    "kind": "files",
+    "shape": false,
+    "files": {
+      "40": "guitar/40.mp3",
+      "41": "guitar/41.mp3",
+      "43": "guitar/43.mp3",
+      "45": "guitar/45.mp3",
+      "47": "guitar/47.mp3",
+      "48": "guitar/48.mp3",
+      "50": "guitar/50.mp3",
+      "52": "guitar/52.mp3",
+      "53": "guitar/53.mp3",
+      "54": "guitar/54.mp3",
+      "55": "guitar/55.mp3",
+      "56": "guitar/56.mp3",
+      "57": "guitar/57.mp3",
+      "58": "guitar/58.mp3",
+      "59": "guitar/59.mp3",
+      "60": "guitar/60.mp3",
+      "61": "guitar/61.mp3",
+      "62": "guitar/62.mp3",
+      "63": "guitar/63.mp3",
+      "64": "guitar/64.mp3",
+      "65": "guitar/65.mp3",
+      "66": "guitar/66.mp3",
+      "67": "guitar/67.mp3",
+      "69": "guitar/69.mp3"
+    }
+  }
+}

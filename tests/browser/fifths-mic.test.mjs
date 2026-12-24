@@ -1,0 +1,207 @@
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { launch, outputMeter } from './open.mjs';
+import { sharedApp } from './shared-app.mjs';
+
+/** @type {Awaited<ReturnType<typeof launch>>} */
+let app;
+before(async () => { app = await launch(); });
+after(() => app?.close());
+
+/** Pre-render the app's isolated piano samples with and without the middle
+ * note. The simulated input stream never connects to the speakers.
+ * @param {import('playwright-core').Page} page */
+function pianoInput(page) {
+  return page.evaluateHandle(async () => {
+    const input = new AudioContext();
+    const sink = input.createMediaStreamDestination();
+    let requests = 0;
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => {
+      requests++;
+      await input.resume();
+      return sink.stream;
+    } });
+    const { files } = (await (await fetch('/sound/piano.json')).json()).samples;
+    const available = Object.keys(files).map(Number);
+    const notes = await Promise.all([60, 64, 67].map(async midi => {
+      const key = available.reduce((a, b) => Math.abs(midi - a) <= Math.abs(midi - b) ? a : b);
+      const bytes = await (await fetch('/sound/' + files[key])).arrayBuffer();
+      return { midi, buffer: await input.decodeAudioData(bytes), rate: 2 ** ((midi - key) / 12) };
+    }));
+    function render(omitThird) {
+      // Half a second of silence at the end lets the recognizer release.
+      const ctx = new OfflineAudioContext(1, input.sampleRate, input.sampleRate);
+      const gain = ctx.createGain();
+      gain.gain.value = 1 / 3;
+      gain.gain.setValueAtTime(1 / 3, 0.4);
+      gain.gain.linearRampToValueAtTime(0, 0.5);
+      gain.connect(ctx.destination);
+      for (const { midi, buffer, rate } of notes) {
+        if (omitThird && midi === 64) continue;
+        const note = ctx.createBufferSource();
+        note.buffer = buffer;
+        note.playbackRate.value = rate;
+        note.connect(gain);
+        note.start();
+      }
+      return ctx.startRendering();
+    }
+    const full = await render(false), partial = await render(true);
+    return {
+      requests: () => requests,
+      ended: () => sink.stream.getTracks().every(track => track.readyState === 'ended'),
+      play(omitThird = false) {
+        return new Promise(resolve => {
+          const source = input.createBufferSource();
+          source.buffer = omitThird ? partial : full;
+          source.connect(sink);
+          source.onended = () => resolve(true);
+          source.start();
+        });
+      },
+    };
+  });
+}
+
+test('fifths ignores its own preview, reports a missing third and hears a fresh C-major chord', async t => {
+  const { page, context, errors } = await app.open('smallPhone');
+  t.after(() => context.close());
+  page.setDefaultTimeout(6500);
+  const mic = await pianoInput(page);
+  const output = await outputMeter(page);
+  const state = value => page.waitForSelector('#chordFeedback[data-state="' + value + '"]');
+  await page.tap('#learn');
+  await page.tap('#openFifths');
+  await page.tap('#fifthsWheel [aria-label^="C major"]');
+  await page.tap('#fifthsTryPiano');
+  await page.waitForSelector('#chordDialog[open]');
+  const target = await page.textContent('#chordTarget');
+  assert.match(target, /C major/);
+  assert.deepEqual(await page.locator('#chordNotes span').allTextContents(), ['C4', 'E4', 'G4']);
+  await page.tap('#chordHints');
+  assert.deepEqual(await page.locator('#chordNotes span').allTextContents(), ['Lowest', 'Middle', 'Top']);
+  await page.tap('#chordHints');
+  assert.equal(await mic.evaluate(m => m.requests()), 0, 'opening the exercise must not request capture');
+  await page.tap('#chordMic');
+  await state('listening');
+  assert.equal(await mic.evaluate(m => m.requests()), 1);
+  await page.waitForTimeout(250);
+
+  // Simulate the laptop microphone picking up the preview itself.
+  await page.tap('#chordHear');
+  await state('preview');
+  await page.waitForFunction(playing => playing(), output);
+  await mic.evaluate(m => m.play());
+  await state('listening');
+  await page.waitForTimeout(250);
+  assert.equal(await page.getAttribute('#chordFeedback', 'data-state'), 'listening');
+
+  await mic.evaluate(m => m.play(true));
+  await state('retry');
+  assert.match(await page.textContent('#chordFeedback'), /\bE4\b/);
+  assert.deepEqual(await page.locator('#chordNotes [data-note]').evaluateAll(chips => chips.map(chip => chip.getAttribute('data-note'))),
+    ['heard', 'missing', 'heard']);
+  assert.equal(await output.evaluate(playing => playing()), false, 'input is never monitored');
+  await mic.evaluate(m => m.play());
+  await state('correct');
+  assert.equal(await page.locator('#chordNotes [data-note=heard]').count(), 3);
+  await page.tap('#chordNext');
+  await state('listening');
+  assert.match(await page.textContent('#chordTarget'), /G major/);
+  assert.match(await page.textContent('#chordCount'), /2 of 12 · 1 matched/);
+  await page.waitForTimeout(250);
+  assert.equal(await page.getAttribute('#chordFeedback', 'data-state'), 'listening');
+  assert.equal(await mic.evaluate(m => m.requests()), 1);
+  await page.tap('#chordDialog .close');
+  await page.waitForFunction(m => m.ended(), mic);
+  assert.equal(await page.isVisible('#fifthsDialog'), true);
+  assert.deepEqual(errors, []);
+});
+
+test('a played chord earns a lesson mark independent of the written check', async t => {
+  const { page, context, errors } = await app.open();
+  t.after(() => context.close());
+  page.setDefaultTimeout(6500);
+  const mic = await pianoInput(page);
+  const lesson = async () => {
+    await page.click('#learn');
+    await page.click('#openFifths');
+    await page.locator('.fifthsTabs button', { hasText: 'Lessons' }).click();
+  };
+  await lesson();
+  await page.click('#fifthsLessonPlay');
+  await page.click('#chordMic');
+  await page.waitForSelector('#chordFeedback[data-state="listening"]');
+  await page.waitForTimeout(250);
+  await mic.evaluate(m => m.play());
+  await page.waitForSelector('#chordFeedback[data-state="correct"]');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(m => m.ended(), mic);
+  assert.match(await page.textContent('#fifthsLessonPlay'), /Played on piano/);
+  await page.reload();
+  await page.waitForSelector('.bar');
+  await lesson();
+  assert.match(await page.textContent('#fifthsLessonPlay'), /Played on piano/);
+  assert.match(await page.textContent('.fifthsCount'), /^0 of 13/);
+  assert.equal(await page.isVisible('#fifthsNext'), false);
+  assert.deepEqual(errors, []);
+});
+
+test('a fifths lesson opens chord practice and leaves the lesson usable after permission denial', async t => {
+  const { page, context, errors } = await app.open('smallLandscape');
+  t.after(() => context.close());
+  page.setDefaultTimeout(6500);
+  await page.evaluate(() => Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+    value: async () => { throw new DOMException('Declined', 'NotAllowedError'); },
+  }));
+  await page.tap('#learn');
+  await page.tap('#openFifths');
+  await page.locator('.fifthsTabs button', { hasText: 'Lessons' }).tap();
+  const chapter = await page.textContent('#fifthsChapter');
+  await page.tap('#fifthsLessonPlay');
+  await page.waitForSelector('#chordDialog[open]');
+  await page.tap('#chordMic');
+  await page.waitForSelector('#chordFeedback[data-state="denied"]');
+  assert.match(await page.textContent('#chordFeedback'), /mic|access|permission/i);
+  await page.tap('#chordDialog .close');
+  assert.equal(await page.textContent('#fifthsChapter'), chapter);
+  await page.locator('.fifthsReplies button', { hasText: 'C major and A minor' }).tap();
+  assert.match(await page.textContent('.fifthsFeedback'), /^Correct/);
+  assert.deepEqual(errors, []);
+});
+
+test('hands-free practice advances once, returns a borrowed mic and shares the played mark', async t => {
+  const shared = await sharedApp(t);
+  const { page, errors } = await shared.open();
+  const { page: second, errors: other } = await shared.open('phone');
+  for (const tab of [page, second]) tab.setDefaultTimeout(9000);
+  const mic = await pianoInput(page);
+  await page.click('#learn');
+  await page.click('#connectMic');
+  await page.waitForSelector('#micTest:visible');
+  await page.click('#openFifths');
+  await page.locator('.fifthsTabs button', { hasText: 'Lessons' }).click();
+  await page.click('#fifthsLessonPlay');
+  await page.waitForSelector('#chordFeedback[data-state=listening]');
+  await page.click('#chordHints');
+  assert.doesNotMatch(await page.textContent('#chordNotes'), /C4/);
+  await page.check('#chordAuto');
+  await page.waitForTimeout(250);
+  await mic.evaluate(m => m.play());
+  await page.waitForSelector('#chordTarget:text("G major")');
+  assert.match(await page.textContent('#chordCount'), /2 of 12 · 1 matched/);
+  assert.equal(await mic.evaluate(m => m.requests()), 1);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#fifthsStorage:text("Shared on this computer")');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.getAttribute('#connectMic', 'aria-pressed'), 'true');
+  assert.equal(await mic.evaluate(m => m.ended()), false);
+  await page.click('#connectMic');
+  await page.waitForFunction(m => m.ended(), mic);
+  await second.tap('#learn');
+  await second.tap('#openFifths');
+  await second.locator('.fifthsTabs button', { hasText: 'Lessons' }).tap();
+  await second.locator('#fifthsLessonPlay', { hasText: 'Played on piano' }).waitFor();
+  assert.equal(await second.isVisible('#fifthsNext'), false);
+  assert.deepEqual([...errors, ...other], []);
+});

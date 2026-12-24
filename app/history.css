@@ -1,0 +1,99 @@
+/* The practice map shows the latest pass of each measure. Symbols distinguish
+   the outcomes even when their colors are hard to see. */
+#historyDialog {
+  --inset: 23px;
+  width: min(604px, 95vw); max-height: 93svh; padding: 0;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere; scroll-padding-top: 64px;
+}
+#historyDialog .dialogHead {
+  position: sticky; top: 0; z-index: 1; padding: 16px var(--inset); margin: 0;
+  background: white; border-bottom: 1px solid var(--line);
+}
+#historyTitle { font: 700 1.64rem/1.15 Title, Georgia, serif; }
+#historyDialog h3, #historyDialog p { margin: 0; }
+#historyDialog h3 { font-size: 1rem; }
+.historyBody { padding: 16px var(--inset) 12px; }
+#historyPiece { display: block; font-size: 1.12rem; letter-spacing: -.02em; }
+#historyDialog #historySummary, #historyDialog #historyLocation { color: var(--muted); font-size: .86rem; margin-top: 3px; }
+.historyFilter, .historySelection, .historyFiles { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.historyFilter { margin: 13px 0 8px; }
+#historyCoverage { display: block; color: var(--muted); font-size: .82rem; }
+#historyHand { width: auto; max-width: 60%; margin: 0; padding: 8px 37px 8px 12px; min-height: 44px; }
+#historyMap {
+  display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px;
+  position: relative; max-height: 197px; overflow-y: auto; scroll-snap-type: y mandatory;
+  padding: 3px; margin-inline: -3px; scroll-padding-block: 3px;
+}
+#historyMap button {
+  position: relative; min-width: 0; min-height: 44px; padding: 4px; border-radius: 9px; scroll-snap-align: start;
+  background: #f1f4f9; color: #41577a; font-size: .93rem; line-height: 1.05;
+}
+#historyMap button[data-state=clean] { background: #dff4eb; color: #135b4a; }
+#historyMap button[data-state=review] { background: #ffedc5; color: #764900; }
+#historyMap button[data-state=rated] { background: #e6ebff; color: #384b9c; }
+#historyMap button:disabled { opacity: 1; color: #627189; text-decoration: line-through; background: #fafbfe; }
+#historyMap button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--blue); }
+#historyMap button:focus-visible { outline-offset: 0; }
+#historyMap button:hover:enabled { filter: brightness(.95); }
+#historyMap button::after {
+  content: attr(data-mark); position: absolute; right: 5px; top: 3px; font-size: .7rem;
+}
+.historyLegend { display: flex; gap: 5px 12px; flex-wrap: wrap; color: var(--muted); margin: 8px 0 13px; font-size: .8rem; }
+.historyLegend span { display: inline-flex; align-items: center; gap: 4px; }
+.historyLegend b {
+  display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 4px;
+  font-size: .76rem; background: #f1f4f9;
+}
+.historyLegend .clean { background: #dff4eb; color: #135b4a; }
+.historyLegend .review { background: #ffedc5; color: #764900; }
+.historyLegend .rated { background: #e6ebff; color: #384b9c; }
+.historySelection { background: #eff5ff; border-radius: 13px; padding: 13px; margin-bottom: 19px; }
+#historyDetail { min-width: 0; }
+#historyDetail strong { font-size: .99rem; display: block; }
+#historyDetail span { color: #3e5273; font-size: .85rem; display: block; margin-top: 3px; }
+#historyPractice { flex: none; gap: 6px; padding: 10px 13px; }
+#historyPractice .icon { width: 17px; height: 17px; }
+#historyAssistance { width: 100%; margin-bottom: 19px; border-collapse: collapse; font-size: .88rem; }
+#historyAssistance caption { font-size: 1rem; font-weight: 700; text-align: left; }
+#historyAssistance th, #historyAssistance td { text-align: right; border-bottom: 1px solid var(--line); padding: 7px 0 7px 8px; }
+#historyAssistance th:first-child { text-align: left; padding-left: 0; }
+#historyAssistance thead { color: var(--muted); font-size: .8rem; }
+#historyAssistance tbody tr:last-child { color: #135b4a; }
+#historyRounds { list-style: none; margin: 3px 0 0; padding: 0; }
+#historyRounds li { padding: 12px 0; font-size: .92rem; border-bottom: 1px solid var(--line); }
+#historyRounds .historyLine { display: flex; flex-wrap: wrap; gap: 3px 12px; justify-content: space-between; }
+#historyRounds time, #historyRounds small { color: var(--muted); font-size: .83rem; }
+#historyRounds small { display: block; margin-top: 3px; }
+#historyRounds .historyResult { margin-top: 3px; color: #253e66; }
+#historyDialog #historyEmpty { margin: 9px 0 15px; font-size: .91rem; }
+#historyMore { width: 100%; margin-top: 12px; }
+.historyFiles { flex-wrap: wrap; margin-top: 8px; }
+#historyManage { display: flex; gap: 14px; }
+#historyManage button { min-height: 44px; gap: 5px; font-size: .87rem; color: #2558ad; }
+#historyManage button:hover { text-decoration: underline; }
+#historyManage #historyClear { color: #94392d; }
+#historyDeleteDialog { overflow-wrap: anywhere; }
+#historyConfirm { background: #9a3b32; }
+@media (max-width: 575px) {
+  #historyMap { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+@media (max-width: 490px) {
+  #historyDialog { --inset: 15px; }
+  #historyTitle { font-size: 1.4rem; }
+  #historyMap { grid-template-columns: repeat(5, minmax(0, 1fr)); max-height: 148px; }
+  .historySelection { align-items: stretch; flex-direction: column; padding: 12px; }
+  .historyLegend { gap: 5px 10px; }
+  .historyFiles { display: block; }
+  #historyManage { justify-content: space-between; }
+}
+@media (max-height: 530px) {
+  #historyDialog .dialogHead { padding-block: 10px; }
+  #historyTitle { font-size: 1.25rem; }
+  .historyOverview { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; }
+  .historyBody { padding-top: 6px; }
+  .historyFilter { margin: 7px 0; }
+  #historyMap { max-height: 99px; }
+  .historyLegend { margin: 5px 0 8px; }
+  .historySelection { padding-block: 7px; }
+  #historyDetail span { margin-top: 0; }
+}

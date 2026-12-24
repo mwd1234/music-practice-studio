@@ -1,0 +1,72 @@
+/* A small listening lesson alongside each timed passage. */
+#expressionSetup, #expressionResult { min-width: 0; margin: 6px 0 12px; }
+#expressionGuide, #expressionReview {
+  width: 100%; display: grid; grid-template-columns: auto auto minmax(0,1fr) auto; gap: 8px;
+  min-height: 43px; padding: 8px 11px; background: #e7f5f0; border-radius: 11px;
+  color: #125946; font-size: .9rem; text-align: left;
+}
+#expressionGuide span, #expressionReview span { text-align: right; font-size: .82rem; font-weight: 400; }
+#expressionGuide .icon, #expressionReview .icon { width: 18px; height: 18px; }
+#expressionGuide:hover, #expressionReview:hover { background: #d5eee6; }
+#expressionDialog { width: min(710px, 94%); max-height: 94svh; padding: 0; }
+#expressionDialog .dialogHead {
+  background: linear-gradient(100deg, #e7f2ff, #e7f2ff85), url(forest.webp) right 40% / cover;
+  padding: 18px 25px; margin: 0;
+}
+#expressionTitle { font: 700 1.75rem/1.12 Title, Georgia, serif; margin: 0 0 4px; }
+.expressionRange { color: #395579; font-size: .88rem; }
+.expressionBody { display: grid; grid-template-columns: 166px 1fr; gap: 24px; padding: 22px 25px; }
+.expressionTopics { display: flex; flex-direction: column; gap: 6px; }
+.expressionTopics button {
+  border-radius: 10px; min-height: 44px; flex-direction: column; align-items: start; padding: 7px 12px;
+  font-size: .93rem; background: #f0f4fc; color: #365478; font-variant-numeric: tabular-nums;
+}
+.expressionTopics small { font-weight: 400; }
+.expressionTopics button:hover { background: #deebff; }
+.expressionTopics [aria-pressed=true], .expressionTopics [aria-pressed=true]:hover { background: #183b71; color: #fff; }
+.expressionLesson { align-self: center; }
+.expressionLesson h3 { font: 700 1.32rem/1.25 Title, Georgia, serif; margin: 0; }
+.expressionLesson p { margin: 10px 0 0; font-size: .95rem; }
+.expressionLesson .expressionTry {
+  padding: 11px 14px; border-left: 3px solid #20876d; background: #ecf8f3; color: #144e41;
+  border-radius: 0 10px 10px 0;
+}
+.expressionLesson .expressionNeed, .expressionFoot p { color: #465c79; font-size: .84rem; }
+.expressionChart {
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 5px 13px;
+  margin: 12px 0; color: #344c71; font-weight: 700; font-size: .82rem;
+}
+.expressionChart div, .expressionChart i { display: block; height: 11px; border-radius: 7px; background: #ecf1fc; }
+.expressionChart i { background: #4072e4; }
+.expressionChart div:nth-of-type(2) i { background: #168367; }
+.expressionChart div:nth-of-type(3) i { background: #ce8620; }
+.expressionFoot { display: flex; align-items: center; gap: 22px; padding: 14px 25px; border-top: 1px solid var(--line); }
+.expressionFoot p { margin: 0; flex: 1; }
+#expressionApply { font-size: .91rem; min-height: 44px; }
+@media (max-width: 580px) {
+  #expressionDialog .dialogHead { padding: 15px 18px; }
+  .expressionBody { grid-template-columns: 1fr; gap: 16px; padding: 15px 17px; }
+  .expressionTopics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .expressionTopics button { font-size: .83rem; align-items: center; grid-column: span 2; padding: 5px 0; }
+  .expressionTopics button:nth-child(n+4) { grid-column: span 3; }
+  .expressionFoot { flex-direction: column; gap: 9px; padding: 12px 17px; }
+  .expressionFoot p { font-size: .79rem; }
+  #expressionApply { width: 100%; }
+  .expressionLesson p { font-size: .88rem; }
+  .expressionLesson .expressionNeed { font-size: .81rem; }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  #expressionSetup { grid-area: 6 / 1; margin: 0; }
+  #expressionResult { grid-area: 5 / 1; margin: 0; }
+  #expressionSetup #expressionGuide, #expressionResult #expressionReview { font-size: .8rem; min-height: 36px; padding: 5px 7px; }
+  #expressionDialog .dialogHead { padding: 9px 19px; }
+  #expressionTitle { font-size: 1.25rem; display: inline; margin-right: 10px; }
+  .expressionBody { padding: 12px 17px; gap: 16px; }
+  .expressionLesson h3 { font-size: 1.16rem; }
+  .expressionLesson p { margin-top: 7px; font-size: .85rem; }
+  .expressionLesson .expressionTry { padding: 6px 10px; }
+  .expressionTopics button { min-height: 35px; font-size: .8rem; padding: 3px 10px; }
+  .expressionFoot { padding: 9px 17px; }
+  .expressionFoot p { font-size: .77rem; }
+  #expressionApply { min-height: 37px; }
+}

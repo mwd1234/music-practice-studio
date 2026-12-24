@@ -1,0 +1,164 @@
+/* The sheet music and instrument hold their places when changing modes. */
+#learn { color: white; background: #1a386a; }
+#learn:hover { background: #102950; }
+#learn span { display: inline; }
+.lessonBar, .lessonProgress, .lessonHint, .guidance, #guide,
+.learning :is(.toolbar, .timeline, .hands, .reading, #sustain, .hints, .touchHint) { display: none; }
+.learning :is(.lessonBar, .lessonProgress, .guidance, .lessonHint), .learning #guide { display: flex; align-items: center; }
+.lessonBar {
+  height: var(--tool); flex: none; border-bottom: 1px solid var(--line); padding: 0 calc(var(--pad) - 4px);
+  gap: 9px; font-size: .96rem;
+}
+.lessonBar .icon { width: 19px; }
+.soundRow { display: flex; }
+#lessonTempo.muted { color: #a14226; }
+#lessonOptions { min-width: 0; }
+#lessonRange { overflow: hidden; text-overflow: ellipsis; }
+#lessonOptions .icon { width: 15px; }
+#listen { background: #e9f0ff; color: #164fce; padding-inline: 16px; }
+#listen:hover { background: #dae6ff; }
+.lessonProgress {
+  flex: none; height: calc(38px + clamp(6px, 1.2vh, 14px)); padding: 0 var(--pad) clamp(6px, 1.2vh, 14px);
+  font-size: .88rem; gap: 16px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+#stepCount { color: var(--ink); font-weight: bold; }
+#progress { height: 6px; flex: 1; min-width: 0; appearance: none; background: #e4ebf5; border: 0; border-radius: 8px; overflow: hidden; }
+#progress::-webkit-progress-bar { background: transparent; }
+#progress::-webkit-progress-value { background: var(--blue); border-radius: 8px; transition: width .18s; }
+#progress::-moz-progress-bar { background: var(--blue); border-radius: 8px; }
+#stepMeasure { max-width: 46%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.learning .bar :is(.left, .right) { opacity: 1; }
+.practiceLeft .bar .right, .practiceRight .bar .left { opacity: .32; }
+.guidance { gap: 14px; min-width: 0; }
+#target { display: flex; gap: 6px; max-width: 55%; overflow: auto; scrollbar-width: none; flex: none; }
+#target .chip { gap: 6px; font-size: 1.03rem; }
+#target b { font-size: .78em; }
+#target .right { background: #386ad7; }
+#cue { font-size: .96rem; line-height: 1.25; }
+#target:empty { display: none; }
+.lessonHint { margin-top: clamp(10px, 1.7vh, 20px); min-height: 23px; justify-content: center; gap: 14px; font-size: .86rem; color: #41577b; }
+#inputSettings, #editFingers { color: #234f9c; text-decoration: underline; text-underline-offset: 3px; }
+.finger { paint-order: stroke; stroke: #fff; stroke-width: 4px; fill: #314463; font-size: 14px; }
+.score:has(.finger) .playhead::after { background: linear-gradient(#5486fa, #5486fa) center / 1.6px 100% no-repeat; }
+
+/* Passage and hand selection */
+#learnDialog, #resultDialog { width: min(436px, 94%); max-height: 94svh; padding: 26px; }
+#learnDialog h2, #resultDialog h2 { font: 700 1.72rem/1.15 Title, Georgia, serif; }
+:is(#beginner, #recommend) {
+  background: linear-gradient(90deg,#e4eeff 10%,#e2edffc7 64%,#dfeaff33), url(forest.webp) right 47% / 590px auto no-repeat;
+  width: 100%; border-radius: 13px; padding: 12px 14px; gap: 12px; color: #193865; text-align: left;
+}
+:is(#beginner, #recommend):hover { box-shadow: inset 0 0 0 1.5px #86a8e8; }
+:is(#beginner, #recommend) span { flex: 1; font-weight: 400; font-size: .85rem; }
+:is(#beginner, #recommend) strong { display: block; font-size: 1rem; }
+:is(#beginner, #recommend) .icon { width: 26px; height: 26px; }
+:is(#beginner, #recommend) .icon:last-child { background: #ffffffde; border-radius: 50%; padding: 4px; }
+.field { display: block; margin-top: 18px; color: var(--muted); font-weight: 700; font-size: .85rem; overflow-wrap: anywhere; }
+#passage { padding-right: 35px; text-overflow: ellipsis; }
+#practiceHands { display: flex; gap: 3px; margin: 7px 0 0; background: #edf2fa; border-radius: 12px; padding: 4px; }
+#practiceHands button { flex: 1; height: 40px; border-radius: 9px; font-size: .9rem; color: #435677; }
+#practiceHands [aria-pressed=true] { color: var(--ink); background: white; box-shadow: 0 2px 5px #273d6b20; }
+#practiceHands [aria-pressed=true][data-hand=left] { background: #ffda8d; color: #51330b; }
+#practiceHands [aria-pressed=true][data-hand=right] { background: var(--blue); color: white; }
+.checkRow { display: flex; align-items: center; gap: 10px; font-size: .9rem; }
+#midiStatus { display: block; color: var(--muted); margin-top: 2px; font-size: .83rem; }
+.checkRow { min-height: 40px; margin-top: 6px; cursor: pointer; }
+.checkRow input { accent-color: var(--blue); width: 19px; height: 19px; margin: 0; }
+#continueLesson { width: 100%; margin-top: 18px; min-height: 48px; }
+#resultDialog p { margin: 16px 0 0; }
+#resultDialog .actions { margin-top: 12px; }
+#resultDialog .actions button { flex: 1; }
+.result { display: grid; align-items: center; column-gap: 14px; background: #eaf6f2; padding: 18px; border-radius: 12px; }
+.result svg { color: white; background: #237961; border-radius: 50%; width: 36px; height: 36px; grid-row: span 2; padding: 7px; }
+.result strong { font-size: 1.02rem; }
+#resultRange { font-size: .87rem; color: #395356; grid-column: 2; overflow-wrap: anywhere; }
+
+/* Local pieces */
+.savedSong { display: flex; gap: 6px; align-items: center; }
+.song { min-width: 0; overflow-wrap: anywhere; }
+.removeSong { color: #913e34; font-size: .85rem; min-height: 44px; padding: 0 7px; }
+#remove { background: #9a3b32; }
+#removeDetails { overflow-wrap: anywhere; }
+#libraryDialog .open { margin-top: 6px; text-align: center; }
+
+@media (max-width: 920px) {
+  .guidance { gap: 9px; }
+  #cue { font-size: .87rem; }
+  #target .chip { font-size: .9rem; }
+  .learning .deck [role=switch] { margin-left: 0; }
+}
+@media (max-width: 730px) {
+  .headActions { gap: 6px; }
+  .headActions .pill { width: 44px; padding: 0; }
+  .headActions .pill:not(#learn) span { display: none; }
+  .lessonHint { font-size: .82rem; gap: 12px; margin-top: 6px; }
+  #inputSettings { font-size: .82rem; min-height: 30px; }
+}
+@media (max-width: 730px) and (min-height: 531px) {
+  #learn { width: auto; padding: 0 12px; gap: 5px; }
+  .learning .deck { min-height: 66px; }
+  .learning .guidance { flex-direction: column; align-items: flex-start; gap: 3px; }
+  #target { max-width: 100%; }
+  #cue { font-size: .82rem; }
+  #target .chip { padding: 2px 7px; font-size: .84rem; border-radius: 6px; }
+  .learning .deck [role=switch] { flex: none; }
+  .learning .deck [role=switch] i, .learning .long { display: none; }
+  .learning .short { display: inline; }
+}
+@media (max-width: 600px) {
+  header { display: block; padding-top: 4px; }
+  .titles { width: 100%; }
+  .headActions { position: absolute; top: 4px; right: 0; margin: 0; }
+  h1 { font-size: min(4svh, 6.5vw, 2.2rem); }
+  .overline { height: 44px; font-size: .61rem; letter-spacing: .09em; }
+  .byline { font-size: .81rem; }
+  .lessonBar { gap: 1px; padding-inline: 8px; font-size: .86rem; }
+  #listen { padding-inline: 10px; }
+  #hear span, #lessonTempo span { display: none; }
+  #lessonOptions { padding: 0 4px; }
+  #lessonRange { font-size: 0; }
+  #lessonRange::after { content: attr(data-short); display: block; font-size: .86rem; overflow: hidden; text-overflow: ellipsis; }
+  .lessonProgress { gap: 12px; font-size: .8rem; padding: 0 14px 5px; height: 43px; }
+  #learnDialog, #resultDialog { padding: 20px; }
+  #learnDialog h2, #resultDialog h2 { font-size: 1.46rem; }
+  #practiceHands button { font-size: .82rem; }
+}
+@media (max-width: 365px) and (min-height: 531px) {
+  #learn .icon, .overline .icon { display: none; }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  header { padding: 0; }
+  .toolbar, .lessonBar { padding-right: 143px; }
+  .headActions { gap: 0; }
+  #learn { background: transparent; color: #1e365a; }
+  #learn span, .learning .lessonHint, #hear span, #lessonTempo span { display: none; }
+  .lessonProgress { height: 27px; padding: 0 var(--pad); font-size: .8rem; }
+  .lessonBar { padding-left: 8px; gap: 2px; font-size: .87rem; }
+  .lessonBar button { flex: none; }
+  .learning .deck { gap: 6px; }
+  .learning .deck [role=switch] { padding: 0 8px; flex: none; }
+  .learning .long, .learning .deck [role=switch] i { display: none; }
+  .learning .short { display: inline; }
+  #cue { font-size: .8rem; }
+  #target .chip { font-size: .84rem; }
+  .guidance { gap: 8px; }
+  .learning .deck [role=switch] { font-weight: 700; font-size: .81rem; border-radius: 9px; border: 1px solid #7082a1; color: #c6d2e6; }
+  .learning .deck [role=switch][aria-checked=true] { background: #ffffff1a; color: white; }
+  .word, .unit, #loopText { display: none; }
+  #learnDialog h2 { font-size: 1.38rem; }
+  #practiceHands button { font-size: .8rem; }
+}
+@container (max-height: 110px) {
+  .pkey.white { font-size: .76rem; padding-bottom: 21px; }
+  .pkey.black { font-size: .65rem; padding-bottom: 11px; }
+  .pkey.lit::before { bottom: 5px; }
+}
+@media (max-width: 570px) and (max-height: 530px) and (orientation: landscape) {
+  .toolbar, .lessonBar { padding-right: 135px; }
+  .transport { gap: 0; }
+  .count, #listen span { display: none; }
+  .lessonBar button:not(#lessonOptions) { padding: 0; width: 42px; }
+  #lessonOptions { flex: 0 1 auto; }
+}
+#recommend small { font-size: .84rem; }
+#recommend strong { font-size: .93rem; overflow-wrap: anywhere; }

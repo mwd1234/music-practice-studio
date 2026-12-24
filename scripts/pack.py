@@ -1,0 +1,118 @@
+"""Package one clean, committed Studio checkout using an official Node.js runtime."""
+import argparse
+from hashlib import sha256
+from pathlib import Path
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import zipfile
+
+VERSION = '24.24.0'
+NAME = 'Music Practice Studio'
+# https://nodejs.org/dist/v24.24.0/SHASUMS256.txt
+TARGETS = {
+    'Mac-Apple-Silicon': ('darwin-arm64', 'a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14'),
+    'Mac-Intel': ('darwin-x64', '584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272'),
+    'Windows-x64': ('win-x64', '97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc'),
+}
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = {'backup', 'launch', 'launcher-paths', 'library', 'scan', 'serve', 'setup-scanner'}
+
+
+def git(*args):
+    return subprocess.check_output(['git', *args], cwd=ROOT)
+
+
+def runtime(folder, target):
+    system, expected = TARGETS[target]
+    windows = system.startswith('win')
+    base = f'node-v{VERSION}-{system}'
+    asset = base + ('.zip' if windows else '.tar.gz')
+    source = folder / asset
+    subprocess.run(['curl', '--fail', '--location', '--silent', '--show-error', '--retry', '3',
+                    '--output', source, f'https://nodejs.org/dist/v{VERSION}/{asset}'], check=True)
+    if sha256(source.read_bytes()).hexdigest() != expected:
+        raise ValueError(f'Unexpected checksum for {asset}')
+    if windows:
+        with zipfile.ZipFile(source) as archive:
+            return archive.read(base + '/node.exe'), archive.read(base + '/LICENSE')
+    with tarfile.open(source) as archive:
+        return archive.extractfile(base + '/bin/node').read(), archive.extractfile(base + '/LICENSE').read()
+
+
+def write(archive, name, data, executable=False):
+    item = zipfile.ZipInfo(NAME + '/' + name)
+    item.create_system = 3
+    item.external_attr = (0o100755 if executable else 0o100644) << 16
+    archive.writestr(item, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=5)
+
+
+def check_native(folder, archive, ext):
+    if ext == '.cmd':
+        subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command',
+                        'Expand-Archive -LiteralPath $env:STUDIO_ZIP -DestinationPath $env:STUDIO_TEST'],
+                       env={**os.environ, 'STUDIO_ZIP': str(archive), 'STUDIO_TEST': str(folder)}, check=True)
+    else:
+        subprocess.run(['unzip', '-q', archive, '-d', folder], check=True)
+    for action in ['Start Studio', 'Set Up Scanner']:
+        command = action + ext
+        args = ['cmd.exe', '/d', '/c', 'call', command] if ext == '.cmd' else ['./' + command]
+        subprocess.run(args, cwd=folder / NAME, env={**os.environ, 'STUDIO_SMOKE': '1'}, check=True, timeout=35)
+
+
+def build(target, output, files, check):
+    windows = target.startswith('Windows')
+    ext = '.cmd' if windows else '.command'
+    binary = 'node.exe' if windows else 'node'
+    destination = output / ('Music-Practice-Studio-' + target + '.zip')
+    if destination.exists():
+        raise FileExistsError(destination)
+    required = {name + ext for name in ['Start Studio', 'Set Up Scanner']}
+    required.update('scripts/' + script + '.mjs' for script in SCRIPTS)
+    required.update(['studio-release.json', 'package.json', 'README.md', 'START HERE.txt'])
+    if not required <= files:
+        raise ValueError(f'Incomplete Studio checkout: {required - files}')
+    if shutil.disk_usage(output).free < 650 * 1024 ** 2:
+        raise OSError('Free up at least 650 MB before packaging')
+    with tempfile.TemporaryDirectory(prefix='studio-build-', dir=output) as temporary:
+        print('Temporary build:', temporary, flush=True)
+        folder = Path(temporary)
+        path = folder / destination.name
+        node, license_text = runtime(folder, target)
+        with zipfile.ZipFile(path, 'w') as archive:
+            for name in sorted(required | {f for f in files if f.startswith('app/')}):
+                data = git('show', 'HEAD:' + name)
+                if name.endswith('.cmd'):
+                    data = data.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+                write(archive, name, data, name.endswith('.command'))
+            write(archive, 'runtime/' + binary, node, True)
+            write(archive, 'runtime/LICENSE', license_text)
+        with zipfile.ZipFile(path) as archive:
+            if archive.testzip() is not None:
+                raise ValueError('Failed ZIP verification')
+        if check:
+            check_native(folder, path, ext)
+        path.rename(destination)
+        print(sha256(destination.read_bytes()).hexdigest(), destination.name, flush=True)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('target', choices=[*TARGETS, 'all'])
+    parser.add_argument('--output', type=Path, default=ROOT / 'releases')
+    parser.add_argument('--check', action='store_true', help='Extract and launch on this platform')
+    options = parser.parse_args()
+    files = set(git('ls-tree', '-r', '--name-only', 'HEAD').decode().splitlines())
+    if {f for f in files if f.startswith('app/songs/')} != {'app/songs/index.json', 'app/songs/first-steps.json'}:
+        raise ValueError('Only the beginner practice study belongs in this release')
+    native = ('Windows-x64' if sys.platform == 'win32' else
+              ('Mac-Apple-Silicon' if platform.machine() == 'arm64' else 'Mac-Intel') if sys.platform == 'darwin' else None)
+    if options.check and options.target != native:
+        raise ValueError('Select the matching native target for --check')
+    options.output.mkdir(exist_ok=True, parents=True)
+    for target in TARGETS if options.target == 'all' else [options.target]:
+        build(target, options.output.resolve(), files, options.check)

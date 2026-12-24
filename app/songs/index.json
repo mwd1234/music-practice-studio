@@ -1,0 +1,9 @@
+[
+  {
+    "id": "first-steps",
+    "beginner": true,
+    "title": "First Steps",
+    "subtitle": "Middle C · Beginner",
+    "file": "songs/first-steps.json"
+  }
+]

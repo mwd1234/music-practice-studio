@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#e7effc">
+  <title>Piano Practice</title>
+  <meta name="description" content="Learn a piano piece by connecting sheet music, keys and sound.">
+  <link rel="preload" href="fonts/Playfair.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="learn.css">
+  <link rel="stylesheet" href="daily.css">
+  <link rel="stylesheet" href="guided.css">
+  <link rel="stylesheet" href="fingering.css">
+  <link rel="stylesheet" href="beat.css">
+  <link rel="stylesheet" href="sheets.css">
+  <link rel="stylesheet" href="editor.css">
+  <link rel="stylesheet" href="folders.css">
+  <link rel="stylesheet" href="history.css">
+  <link rel="stylesheet" href="missed-notes.css">
+  <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="calibration.css">
+  <link rel="stylesheet" href="transition.css">
+  <link rel="stylesheet" href="assistance.css">
+  <link rel="stylesheet" href="today.css">
+  <link rel="stylesheet" href="expression.css">
+  <link rel="stylesheet" href="fifths.css">
+  <link rel="stylesheet" href="chord-check.css">
+  <link rel="icon" href="favicon.svg">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol viewBox="0 0 24 24" id="i-folder"><path d="M2 7V5a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM2 9h20"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-unfiled"><path d="M3 14 6 4h12l3 10v6H3zM3 14h5l2 3h4l2-3h5"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-move"><path d="M10 20H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v2M12 17h10m-4-4 4 4-4 4"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-trash"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-sheet"><path d="M4 2h11l5 5v15H4z M14 2v6h6 M8 12h8M8 16h6"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-brand"><rect x="2" y="4" width="20" height="16" rx="2.2"/><path d="M7 4v9m1 0V4m8 0v9m1 0V4" stroke-width="2.6"/><path d="M7.5 12v8m9-8v8"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-help"><circle cx="12" cy="12" r="9.4"/><path d="M9.35 9a2.78 2.78 0 1 1 4.35 2.33c-.92.64-1.7 1-1.7 2.38m0 3h.01" stroke-width="2"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-play"><path d="M6 4.9Q6 2.3 8.4 3.6l12.05 7.05q2.1 1.35 0 2.7L8.4 20.4Q6 21.7 6 19Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-pause"><path d="M8 5v14m8-14v14" stroke-width="4.5"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-prev"><path d="M5 5.5v13" stroke-width="2.8"/><path d="M19.5 5.5Q19.5 3.4 17.7 4.6L8.8 11q-1.4 1 0 2l8.9 6.4q1.8 1.2 1.8-.9Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-next"><use href="#i-prev" width="24" height="24" transform="translate(24 0) scale(-1 1)"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-down"><path d="m6.5 9 5.5 5.5L17.5 9" stroke-width="2.2"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-loop"><path d="m14.7 2.6 3.2 3.2L14.7 9M18 5.8H7a4.5 4.5 0 0 0-4.5 4.5V13m6.8 8.4-3.2-3.2L9.3 15M6 18.2h11a4.5 4.5 0 0 0 4.5-4.5V11" stroke-width="1.9"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-pulse"><path d="M2 12h4l3.5-9 5 18 3.5-9h4" stroke-width="2"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-stop"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-tempo"><path d="m15.5 9-1.8-6h-4L4 21h15l-1.8-6M11 17 20 5M7.2 16.5h8.4"/><path d="m15.8 8.7 1.8 1.4" stroke-width="3"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-speaker"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke-linejoin="round"/><path d="M16 8.2q3.6 3.8 0 7.6m3-10.8q6 7 0 14"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-mute"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="m16 10 5 5m-5 0 5-5"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-minus"><path d="M5 12h14" stroke-width="2.2"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-plus"><path d="M5 12h14M12 5v14" stroke-width="2.2"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-close"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-book"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4Q16 3 12 6v15"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-restart"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 .8 6"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-arrow"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-check"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-history"><path d="M3 5v5h5M4 9a9 9 0 1 1 1 8m7-10v5l3 2"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-mic"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-day"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4m-8 8 3 3 5-5"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-fingers"><path d="M6 13V6a1.8 1.8 0 0 1 3.6 0v5-7a1.8 1.8 0 0 1 3.6 0v7-6a1.8 1.8 0 0 1 3.6 0v7-4a1.8 1.8 0 0 1 3.6 0v7c0 9-10 9-13 5l-5-7a1.8 1.8 0 0 1 2.8-2Z"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-run"><path d="M3 21h18M6 11v5m6-12v6m6-2v6" stroke-width="3"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-focus"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12 21 3m-4 0v4h4"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-music"><path d="M9.5 17.5V5l11-2v12.5M9.5 9l11-2"/><ellipse cx="6.5" cy="18" rx="3" ry="2.6" fill="currentColor"/><ellipse cx="17.5" cy="16" rx="3" ry="2.6" fill="currentColor"/></symbol>
+  <symbol viewBox="0 0 24 24" id="i-library"><path d="M4 4.5h3.5v15H4zM10.2 4.5h3.5v15h-3.5zM16.3 5.6l3.3-.9 3.2 14.3-3.4.8z" transform="translate(-1.2 0)"/></symbol>
+</svg>
+<div class="scenery" aria-hidden="true"></div>
+<main>
+  <header>
+    <div class="titles">
+      <a class="overline studio-link" href="/studio/" aria-label="Back to Music Practice Studio"><svg class="icon" aria-hidden="true"><use href="#i-brand"/></svg>Studio</a>
+      <h1 id="title">Piano</h1>
+      <p class="byline"><span id="subtitle"></span><span id="composer"></span></p>
+    </div>
+    <div class="headActions">
+      <button class="pill" id="startToday" aria-label="Start today’s practice" title="Start today’s practice" disabled><svg class="icon"><use href="#i-day"/></svg><span>Start today’s practice</span></button>
+      <button class="pill" id="learn" aria-label="Learn" aria-haspopup="dialog" disabled><svg class="icon"><use href="#i-book"/></svg><span>Learn</span></button>
+      <button class="pill" id="library" aria-haspopup="dialog" aria-label="Choose a piece"><svg class="icon"><use href="#i-library"/></svg><span>Pieces</span></button>
+      <button class="pill" id="help" aria-haspopup="dialog" aria-label="How to play"><svg class="icon"><use href="#i-help"/></svg><span>How to play</span></button>
+    </div>
+  </header>
+
+  <section class="paper" aria-label="Sheet music">
+    <div class="lessonBar">
+      <button class="tool" id="lessonOptions" aria-haspopup="dialog" title="Change practice settings"><span id="lessonRange"></span><svg class="icon"><use href="#i-down"/></svg></button>
+      <div id="runScore" hidden><strong id="runPoints"></strong><span id="runStreak"></span></div>
+      <span class="spacer"></span>
+      <button id="micLive" hidden aria-haspopup="dialog" aria-label="Microphone settings"><svg class="icon"><use href="#i-mic"/></svg><span id="micPitch">On</span></button>
+      <button class="tool" id="listen" title="Listen to this passage"><svg class="icon"><use href="#i-play"/></svg><span>Listen</span></button>
+      <button class="tool" id="rhythmRound" aria-label="Practice rhythm" aria-haspopup="dialog" title="Practice rhythm"><svg class="icon"><use href="#i-pulse"/></svg><span>Rhythm</span></button>
+      <button class="tool" id="hear" title="Hear the missing notes" aria-label="Hear the missing notes"><svg class="icon"><use href="#i-speaker"/></svg><span>Hear note</span></button>
+      <button class="tool" id="lessonTempo" title="Speed and volume" aria-label="Tempo, metronome and volume" aria-haspopup="dialog"><svg class="icon"><use href="#i-tempo"/></svg><span></span></button>
+      <button class="iconBtn" id="restart" title="Restart passage" aria-label="Restart passage"><svg class="icon"><use href="#i-restart"/></svg></button>
+    </div>
+    <div class="toolbar">
+      <div class="group transport">
+        <button title="Previous note (Left)" aria-label="Previous note" class="iconBtn" id="prev"><svg class="icon"><use href="#i-prev"/></svg></button>
+        <button title="Play (Space)" aria-label="Play" id="play"><svg class="icon"><use href="#i-play"/></svg></button>
+        <button title="Next note (Right)" aria-label="Next note" class="iconBtn" id="next"><svg class="icon"><use href="#i-next"/></svg></button>
+      </div>
+      <span class="divider"></span>
+      <button id="measure" class="tool" aria-haspopup="dialog"><span class="word">Measure</span><span id="measureNum">1</span><span class="count" id="measureCount"></span><svg class="icon"><use href="#i-down"/></svg></button>
+      <div class="spacer"></div>
+      <button class="tool" id="clickToggle" title="Metronome (M)" aria-label="Metronome" aria-pressed="false"><svg class="icon"><use href="#i-pulse"/></svg>Metronome</button>
+      <button class="tool" id="loop" title="Loop measures (L)" aria-haspopup="dialog" aria-pressed="false"><svg class="icon"><use href="#i-loop"/></svg><span id="loopText">Loop</span></button>
+      <span class="divider"></span>
+      <div class="group tempo">
+        <button id="slower" class="step" aria-label="Slower by 5 BPM" title="Slower"><svg class="icon"><use href="#i-minus"/></svg></button>
+        <button id="tempo" class="tool" aria-haspopup="dialog" title="Tempo, metronome and volume"><svg class="icon"><use href="#i-tempo"/></svg><b id="bpm"></b><span class="unit">BPM</span></button>
+        <button id="faster" class="step" aria-label="Faster by 5 BPM" title="Faster"><svg class="icon"><use href="#i-plus"/></svg></button>
+      </div>
+      <span class="divider volumeDivider"></span>
+      <div class="group volume">
+        <button class="iconBtn mute" title="Mute" aria-label="Mute"><svg class="icon"><use href="#i-speaker"/></svg></button>
+        <input type="range" class="volumeSlider" min="0" max="100" aria-label="Volume">
+      </div>
+    </div>
+    <div class="score">
+      <canvas id="roll" hidden aria-label="Falling notes. Play each key as its note reaches the green line."></canvas>
+      <div id="signature" aria-hidden="true"></div>
+      <div id="scroll" aria-label="Score. Use the left and right arrow keys to move note by note." role="region" tabindex="0">
+        <div id="bars"></div>
+      </div>
+    </div>
+    <div id="beatStrip" hidden>
+      <strong id="beatStatus"></strong>
+      <div id="pulses"></div>
+      <span id="beatPlace"></span>
+    </div>
+    <div class="lessonProgress">
+      <span id="stepCount"></span>
+      <progress id="progress" value="0" max="1" aria-label="Steps completed"></progress>
+      <span id="stepMeasure"></span>
+    </div>
+    <div class="timeline">
+      <span id="elapsed">0:00</span>
+      <div class="track">
+        <div id="bracket" hidden></div>
+        <input type="range" min="0" max="1" value="0" step="0.01" id="seek" aria-label="Playback position">
+        <button id="loopStart" class="handle" role="slider" aria-label="Loop start" hidden></button>
+        <button id="loopEnd" class="handle" role="slider" aria-label="Loop end" hidden></button>
+      </div>
+      <span id="duration">0:00</span>
+    </div>
+  </section>
+
+  <section class="instrument" aria-label="Piano keyboard">
+    <div class="deck">
+      <div class="guidance" role="status" aria-atomic="true">
+        <div id="target"></div>
+        <span id="cue"></span>
+      </div>
+      <div class="reading" aria-hidden="true">
+        <span class="chip left" id="readLeft" hidden></span>
+        <span class="chip right" id="readRight" hidden></span>
+        <span class="chip own" id="readOwn" hidden></span>
+      </div>
+      <div class="spacer"></div>
+      <div class="hands" role="group" aria-label="Hands to play">
+        <button id="handLeft" class="hand left" aria-pressed="true" title="Left hand" aria-label="Left hand"><b>L</b><span>Left</span></button>
+        <button id="handRight" class="hand right" aria-pressed="true" title="Right hand" aria-label="Right hand"><b>R</b><span>Right</span></button>
+      </div>
+      <button role="switch" aria-checked="true" id="guide" aria-label="Show key hints"><span class="long">Key hints</span><span class="short">Hints</span><i></i></button>
+      <button role="switch" aria-checked="true" id="names" aria-label="Note names"><span class="long">Note names</span><span class="short">Names</span><i></i></button>
+      <button role="switch" aria-checked="true" id="sustain" aria-label="Sustain pedal"><span class="long">Sustain</span><span class="short">Pedal</span><i></i></button>
+    </div>
+    <div class="mapRow">
+      <button class="keyScroll" id="lower" aria-label="Lower keys"><svg class="icon"><use href="#i-down"/></svg></button>
+      <div id="map" aria-hidden="true"></div>
+      <button class="keyScroll" id="higher" aria-label="Higher keys"><svg class="icon"><use href="#i-down"/></svg></button>
+    </div>
+    <div id="keyWindow"><div id="keys" role="group" aria-label="Piano keys. Arrow keys move, Enter plays."></div></div>
+  </section>
+
+  <div class="hints">
+    <span><kbd>Space</kbd> Play / pause</span>
+    <span><kbd>←</kbd><kbd>→</kbd> Step by note</span>
+    <span><kbd>Shift</kbd><b>+</b><kbd>←</kbd><kbd>→</kbd> Step by measure</span>
+    <span><kbd>L</kbd> Loop this measure</span>
+    <span><kbd>M</kbd> Metronome</span>
+  </div>
+  <p class="touchHint">Swipe the music to scroll. Tap a note or key to hear it.</p>
+  <div class="lessonHint"><span id="rhythm"></span><button id="editFingers" aria-haspopup="dialog">Fingering</button><button id="inputSettings" aria-haspopup="dialog">Inputs</button></div>
+  <div role="alert" id="warning" hidden></div>
+  <div class="visuallyHidden" id="announcer" aria-live="polite"></div>
+</main>
+
+<dialog id="learnDialog" aria-labelledby="learnTitle">
+  <div class="dialogHead"><h2 id="learnTitle">Practice room</h2><button class="iconBtn close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="lessonSetup">
+    <button id="beginner" hidden><svg class="icon"><use href="#i-brand"/></svg><span>New to piano?<strong></strong></span><svg class="icon"><use href="#i-arrow"/></svg></button>
+    <button id="recommend" hidden><svg class="icon"><use href="#i-book"/></svg><span><small></small><strong></strong></span><svg class="icon"><use href="#i-arrow"/></svg></button>
+    <label class="field"><span id="passageTitle"></span><select id="passage" aria-label="Passage to learn"></select></label>
+    <div id="practiceHands" role="group" aria-label="Hands to practice">
+      <button data-hand="both" aria-pressed="true">All notes</button>
+      <button data-hand="left" aria-pressed="false">Left only</button>
+      <button data-hand="right" aria-pressed="false">Right only</button>
+    </div>
+    <p id="lessonError" class="error" role="alert" hidden></p>
+  </div>
+  <div class="lessonExtras">
+    <div class="learningTools">
+      <button id="openDaily" class="secondary" aria-haspopup="dialog"><svg class="icon"><use href="#i-day"/></svg>Daily plan<small id="dailyCount"></small></button>
+      <button id="guided" class="secondary" aria-haspopup="dialog"><svg class="icon"><use href="#i-focus"/></svg>Guided practice</button>
+      <button id="openFingering" class="secondary" aria-haspopup="dialog"><svg class="icon"><use href="#i-fingers"/></svg>Fingering</button>
+      <button id="openHistory" class="secondary" aria-haspopup="dialog"><svg class="icon"><use href="#i-history"/></svg>History</button>
+      <button id="openCoach" class="secondary" aria-haspopup="dialog"><svg class="icon"><use href="#i-focus"/></svg>My coach</button>
+      <button id="openFifths" class="secondary" aria-haspopup="dialog"><svg class="icon"><use href="#i-music"/></svg>Circle of fifths</button>
+    </div>
+    <p id="historyNotice" role="status" hidden></p>
+    <div class="inputRow">
+      <button class="secondary" id="connectMic" aria-pressed="false"><svg class="icon"><use href="#i-mic"/></svg><span>Use mic</span></button>
+      <button class="secondary" id="connectMidi" aria-pressed="false"><svg class="icon"><use href="#i-brand"/></svg><span>Use MIDI</span></button>
+    </div>
+    <p id="micStatus" role="status"></p>
+    <div id="micTest" hidden>
+      <strong id="micNote" aria-live="polite">—</strong>
+      <div><div class="micTrack" aria-hidden="true"><div id="micLevel"></div></div><span id="micDetail">Play a note or chord</span></div>
+    </div>
+    <div id="pianoProfile" hidden>
+      <label id="profileSwitch" hidden><input id="calibrationToggle" type="checkbox"> My piano</label>
+      <button id="calibrateMic" aria-haspopup="dialog"><svg class="icon"><use href="#i-mic"/></svg><span>Calibrate for my piano</span></button>
+      <span id="profileScope" hidden>Shared on this computer</span>
+      <span id="profileNotice" role="status"></span>
+    </div>
+    <span id="midiStatus" role="status"></span>
+    <label class="checkRow" id="monitorRow" hidden><input id="monitor" type="checkbox" checked> Play my MIDI notes through the app</label>
+  </div>
+  <div class="learnActions">
+    <button class="primary" id="startLesson">Start learning</button>
+    <button id="playRun" class="primary" aria-haspopup="dialog"><svg class="icon"><use href="#i-run"/></svg><span>Note Run<small>Falling notes game</small></span></button>
+  </div>
+</dialog>
+
+<dialog id="fifthsDialog" aria-labelledby="fifthsTitle"></dialog>
+<dialog id="chordDialog" aria-labelledby="chordTarget" aria-describedby="chordContext">
+  <div class="chordHead">
+    <div>
+      <small id="chordCount"></small>
+      <h2 id="chordTarget"></h2>
+      <p id="chordContext"></p>
+    </div>
+    <button class="iconBtn close" aria-label="Back to circle of fifths"><svg class="icon"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="chordBody">
+    <section class="chordShape" aria-label="Piano keys">
+      <div class="chordOptions">
+        <button id="chordHear"><svg class="icon"><use href="#i-speaker"/></svg>Hear chord</button>
+        <button id="chordHints" aria-pressed="true">Hide hints</button>
+      </div>
+      <div id="chordKeys"></div>
+      <div id="chordNotes"></div>
+      <div class="chordRow">
+        <span>C4 is middle C</span>
+        <label class="checkRow"><input type="checkbox" id="chordAuto">Auto-advance</label>
+      </div>
+    </section>
+    <section class="chordListen" aria-label="Check your playing">
+      <div id="chordFeedback" role="status" aria-atomic="true">
+        <strong></strong>
+        <p></p>
+      </div>
+      <div class="chordActions">
+        <button id="chordMic" class="primary" aria-pressed="false">
+          <svg class="icon"><use href="#i-mic"/></svg><span>Use mic</span>
+          <i aria-hidden="true"><b></b></i>
+        </button>
+        <button id="chordNext" class="secondary"><span>Next chord</span><svg class="icon"><use href="#i-arrow"/></svg></button>
+      </div>
+      <p id="chordPrivacy">Mic estimates stay on this device. Audio isn’t saved.</p>
+    </section>
+  </div>
+</dialog>
+<dialog id="expressionDialog" aria-labelledby="expressionTitle"></dialog>
+<dialog id="coachDialog" aria-labelledby="coachTitle">
+  <div class="dialogHead">
+    <div><span class="coachKicker">Practice notes</span><h2 id="coachTitle">My coach</h2></div>
+    <button class="iconBtn close" aria-label="Close coach"><svg class="icon"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="coachBody">
+    <div id="coachAdvice"></div>
+    <section aria-labelledby="reviewHeading">
+      <div class="coachSection"><h3 id="reviewHeading">Your repertoire</h3><span id="dueCount"></span></div>
+      <p id="coachNotice" role="status"></p>
+      <div id="repertoire"></div>
+      <details id="masteryHelp"><summary>How mastery and reviews work</summary>
+        <p>Each playable measure earns one of five marks for a clean pass, then one more each time you recall it without help. Reviews come after 1, 3, 7 and 14 days. Keep checking every two weeks. A missed review brings that measure back tomorrow.</p>
+        <p>The percentage averages those marks over the piece. Where both hands play, separate hand practice earns up to half credit. Repeats on the same day can’t skip an interval. Only completed, measured rounds count.</p>
+      </details>
+    </section>
+  </div>
+</dialog>
+
+<dialog id="calibrationDialog" aria-labelledby="calibrationTitle">
+  <div class="dialogHead">
+    <div><span class="calCaption" id="calibrationStep">Microphone setup</span><h2 id="calibrationTitle">Calibrate for my piano</h2></div>
+    <button class="iconBtn close" aria-label="Close calibration"><svg class="icon"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="calBody">
+    <div id="calibrationIntro">
+      <p id="calibrationAbout"></p>
+      <p class="tip">Keep the mic where you practice. Release the pedal and play one key at a time at your usual volume.</p>
+      <p class="tip" id="calibrationPrivacy">Only measurements are saved in this browser. Mic audio isn’t saved or sent anywhere.</p>
+      <div class="calButtons">
+        <button id="testProfile" class="secondary" hidden>Test a chord</button>
+        <button id="beginCalibration" class="primary">Start calibration</button>
+      </div>
+      <button id="forgetCalibration" hidden>Forget calibration</button>
+    </div>
+    <div id="calibrationSession" hidden>
+      <div id="calibrationProgress" aria-hidden="true"></div>
+      <div id="calPrompt" role="status" aria-atomic="true">
+        <strong id="calKey"></strong>
+        <span id="calHelp"></span>
+      </div>
+      <div id="calPiano" aria-hidden="true"></div>
+      <div id="calListening">
+        <div class="micTrack"><div id="calLevel"></div></div>
+        <span id="calSignal">Mic level</span>
+      </div>
+      <div id="calComparison" hidden>
+        <div id="calScores" aria-live="polite"></div>
+        <p class="tip" id="calCompareHint"></p>
+      </div>
+      <div class="calButtons">
+        <button class="secondary" id="cancelCalibration">Cancel</button>
+        <button class="primary" id="saveCalibration" hidden>Save calibration</button>
+      </div>
+    </div>
+    <div id="forgetPrompt" hidden>
+      <p id="forgetDescription">Remove the measurements for your piano from this browser and go back to standard recognition?</p>
+      <div class="calButtons">
+        <button id="keepCalibration" class="secondary">Keep it</button>
+        <button id="confirmForget" class="primary">Forget calibration</button>
+      </div>
+    </div>
+    <p class="error" id="calibrationError" role="alert" hidden></p>
+  </div>
+</dialog>
+
+<dialog id="dailyDialog" aria-labelledby="dailyTitle" aria-describedby="dailyPiece">
+  <div class="dialogHead">
+    <div><span id="dailyDate"></span><h2 id="dailyTitle">Daily plan</h2><p id="dailyPiece"></p></div>
+    <button class="iconBtn close" aria-label="Close daily plan"><svg class="icon"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="dailyBody">
+    <div>
+      <div id="dailyLength" role="group" aria-label="Practice time">
+        <button value="5">5 min</button><button value="15">15 min</button><button value="30">30 min</button>
+      </div>
+      <p id="dailyWhy"></p>
+      <p id="dailyInsight" hidden></p>
+    </div>
+    <section aria-labelledby="dailyProgress">
+      <div class="dailyStatus"><strong id="dailyProgress" role="status"></strong><span>Suggested time</span></div>
+      <ol id="dailySteps"></ol>
+    </section>
+    <div>
+      <p id="dailyCue"></p>
+      <button id="dailyStart" class="primary"></button>
+      <p id="dailyNotice" hidden></p>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="guidedDialog" aria-labelledby="guidedTitle">
+  <div class="dialogHead">
+    <div><h2 id="guidedTitle">Guided practice</h2><p id="guidedPiece"></p></div>
+    <button class="iconBtn close" aria-label="Close guided practice"><svg class="icon"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="guidedBody">
+    <section>
+      <ol id="guidedSteps" aria-label="Practice stages"></ol>
+      <div class="guidedHeading" aria-live="polite">
+        <h3 id="guidedRange"></h3>
+        <p id="guidedCue"></p>
+      </div>
+      <div class="guideLine"><label for="guidedFocus">Focus measure</label><select id="guidedFocus"></select></div>
+      <div id="guidedBars" aria-label="Measures in the passage"></div>
+      <div class="guideLine">
+        <label for="guidedHand" id="guidedHandLabel">Start with</label><select id="guidedHand"></select>
+      </div>
+      <div class="guideLine">
+        <button class="secondary" id="guidedListen" aria-pressed="false"><svg class="icon"><use href="#i-play"/></svg><span>Listen</span></button>
+        <div class="guidedTempo">
+          <button id="guidedDown" class="iconBtn" aria-label="Slow down by five BPM"><svg class="icon"><use href="#i-minus"/></svg></button>
+          <strong id="guidedSpeed"></strong>
+          <button id="guidedUp" class="iconBtn" aria-label="Speed up by five BPM"><svg class="icon"><use href="#i-plus"/></svg></button>
+        </div>
+      </div>
+    </section>
+    <section>
+      <div class="guidedModes" role="group" aria-label="How to practice">
+        <button data-mode="learn">Keys</button><button data-mode="rhythm">Rhythm</button><button data-mode="manual">My piano</button>
+      </div>
+      <p id="guidedHelp"></p>
+      <div id="guidedFeedback" role="status"></div>
+      <div class="guidedButtons">
+        <button id="guidedRetry" class="secondary" hidden>Still tricky</button>
+        <button id="guidedStart" class="primary">Start</button>
+      </div>
+      <button id="guidedDone" class="textButton" hidden>Finish practice</button>
+    </section>
+  </div>
+</dialog>
+
+<dialog id="resultDialog" aria-labelledby="resultTitle">
+  <div class="dialogHead"><h2 id="resultTitle">Passage complete</h2><button class="iconBtn close" aria-label="Finish practice"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="result"><svg class="icon"><use href="#i-check"/></svg><strong id="accuracy"></strong><span id="resultRange"></span></div>
+  <p id="suggestion"></p>
+  <button class="primary" id="dailyNext" hidden></button>
+  <button class="secondary" id="dailyLesson" aria-haspopup="dialog" hidden></button>
+  <button class="primary" id="continueLesson"></button>
+  <button class="secondary" id="withoutHints" hidden>Try without hints</button>
+  <button class="secondary" id="tryRhythm">Practice rhythm</button>
+  <div class="actions"><button class="secondary" id="again">Play again</button><button class="secondary close">Finish</button></div>
+</dialog>
+
+<dialog id="rhythmDialog" aria-labelledby="rhythmTitle">
+  <div class="dialogHead"><h2 id="rhythmTitle">Play in time</h2><button class="iconBtn close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div><strong id="roundRange"></strong>
+    <span id="changeComplete" hidden>Two clean passes! Try the change in context.</span>
+  </div>
+  <div id="fadeBox">
+    <label><input id="fadeHints" type="checkbox" aria-controls="fadeLevels">Fade hints as I improve</label>
+    <div id="fadeLevels" hidden>
+      <div id="fadeSteps" role="group" aria-label="Choose a starting level"></div>
+      <span id="fadeStatus" role="status"></span>
+    </div>
+  </div>
+  <div class="roundStyle" id="manualStyle" role="group" aria-label="Practice style">
+    <button id="staffMode" aria-pressed="true"><svg class="icon"><use href="#i-music"/></svg>Sheet music</button>
+    <button id="runMode" aria-pressed="false"><svg class="icon"><use href="#i-run"/></svg>Note Run</button>
+  </div>
+  <p id="roundInstructions"></p>
+  <div class="tempoRow">
+    <button class="step" id="roundDown" aria-label="Slower by 5 BPM"><svg class="icon"><use href="#i-minus"/></svg></button>
+    <strong id="roundSpeed"></strong>
+    <button class="step" id="roundUp" aria-label="Faster by 5 BPM"><svg class="icon"><use href="#i-plus"/></svg></button>
+  </div>
+  <label class="checkRow" id="accompanyRow" hidden><input type="checkbox" id="accompany"><span>Play the other hand for me</span></label>
+  <label class="checkRow" id="singleRow" hidden><input type="checkbox" id="singleNotes"><span>Play just the highest note of each chord</span></label>
+  <p class="tip" id="roundInput"></p>
+  <div id="expressionSetup"></div>
+  <button class="primary" id="startRhythm"></button>
+</dialog>
+
+<dialog id="rhythmResult" aria-labelledby="rhythmResultTitle">
+  <div class="dialogHead"><h2 id="rhythmResultTitle">Rhythm check</h2><button class="iconBtn close" aria-label="Return to practice"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="recap"><strong id="onTime"></strong><b id="runSummary" hidden></b><span id="roundSummary"></span><span id="fadeResult" hidden></span></div>
+  <dl class="timings">
+    <div><dt>Early</dt><dd id="earlyCount"></dd></div>
+    <div><dt>Late</dt><dd id="lateCount"></dd></div>
+    <div><dt>Missed steps</dt><dd id="missedCount"></dd></div>
+    <div><dt>Wrong keys</dt><dd id="wrongCount"></dd></div>
+  </dl>
+  <span id="micUnclear" hidden></span>
+  <button id="missedDetails" aria-haspopup="dialog" hidden>
+    <span><strong id="missedSummary"></strong><span id="missedExample"></span></span>
+    <svg class="icon"><use href="#i-arrow"/></svg>
+  </button>
+  <p id="advice"></p>
+  <div id="expressionResult"></div>
+  <button class="primary" id="dailyRhythm" aria-haspopup="dialog" hidden></button>
+  <button class="primary" id="guidedRhythm" hidden></button>
+  <button class="secondary" id="reviewRhythm"></button>
+  <div class="actions"><button class="secondary" id="slowerRhythm"></button><button class="primary" id="retryRhythm">Retry</button></div>
+</dialog>
+
+<dialog id="missedDialog" aria-labelledby="missedTitle" aria-describedby="missedTotal">
+  <div class="dialogHead">
+    <div><h2 id="missedTitle">Notes to review</h2><p id="missedTotal"></p></div>
+    <button class="iconBtn close" aria-label="Back to results"><svg class="icon"><use href="#i-close"/></svg></button>
+  </div>
+  <p id="micEstimate" hidden>These are microphone estimates. Quiet notes and keys that ring together can be hard to distinguish.</p>
+  <select id="missedMeasure" aria-label="Filter notes by measure" hidden></select>
+  <div id="missedList"></div>
+  <button id="missedMore" class="secondary" hidden>Show more measures</button>
+</dialog>
+
+<dialog id="jumpDialog" aria-labelledby="jumpTitle">
+  <div class="dialogHead"><h2 id="jumpTitle">Jump to measure</h2><button class="iconBtn close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <form id="editMeasure" hidden>
+    <label for="editNumber">Measure</label>
+    <input id="editNumber" type="text" inputmode="numeric" autocomplete="off" maxlength="10" required>
+    <button class="primary">Fix notes</button>
+  </form>
+  <div id="grid"></div>
+</dialog>
+
+<dialog id="loopDialog" aria-labelledby="loopTitle">
+  <div class="dialogHead"><h2 id="loopTitle">Loop measures</h2><button class="iconBtn close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div id="sections" class="chips" role="group" aria-label="Sections"></div>
+  <div class="selects">
+    <label>From<select id="from"></select></label><label>Through<select id="to"></select></label>
+  </div>
+  <p class="tip">Fine-tune a loop by dragging its ends on the timeline.</p>
+  <div class="actions"><button id="endLoop" class="secondary">Turn off loop</button><button class="primary" id="setLoop">Set loop</button></div>
+</dialog>
+
+<dialog id="tempoDialog" aria-labelledby="tempoTitle">
+  <div class="dialogHead"><h2 id="tempoTitle">Tempo &amp; sound</h2><button class="iconBtn close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="speedSettings">
+  <div class="tempoRow"><button id="downBpm" class="step" aria-label="Decrease tempo"><svg class="icon"><use href="#i-minus"/></svg></button><strong><span id="tempoValue"></span> BPM<small id="tempoPercent"></small></strong><button id="upBpm" class="step" aria-label="Increase tempo"><svg class="icon"><use href="#i-plus"/></svg></button></div>
+  <input type="range" id="speed" aria-label="Tempo in beats per minute">
+  <div class="presets"><div id="speeds" class="chips" role="group" aria-label="Share of the written speed"></div><button class="secondary" id="tapTempo" title="Tap a steady beat to set the tempo">Tap tempo</button></div>
+  </div>
+  <div class="beatSettings">
+    <div class="clickRow">
+      <button id="metronome" role="switch" aria-checked="false"><i></i>Metronome</button>
+      <button class="tool" id="testClick" aria-pressed="false"><svg class="icon"><use href="#i-play"/></svg><span>Hear beat</span></button>
+    </div>
+    <div class="countRow"><span>Count-in</span><div id="countIn" role="group" aria-label="Count-in">
+      <button aria-pressed="true">Off</button><button aria-pressed="false">1 bar</button><button aria-pressed="false">2 bars</button>
+    </div></div>
+    <label class="clickLevel" for="clickVolume">Click volume<input type="range" min="0" max="100" id="clickVolume"></label>
+  </div>
+  <div class="soundRow">Master<button class="iconBtn mute" title="Mute" aria-label="Mute"><svg class="icon"><use href="#i-speaker"/></svg></button><input type="range" class="volumeSlider" min="0" max="100" aria-label="Volume"></div>
+  <div class="actions">
+    <div class="pianoOutput">
+      <span id="pianoName">Loading piano…</span>
+      <button id="restartSound" title="Restart audio and play middle C"><svg class="icon"><use href="#i-restart"/></svg>Restart audio</button>
+    </div>
+    <button class="primary close">Done</button>
+  </div>
+  <p id="audioResult" role="status" hidden></p>
+</dialog>
+
+<dialog id="fingerDialog" aria-labelledby="fingerTitle" aria-describedby="fingerPiece">
+  <div class="dialogHead">
+    <div><h2 id="fingerTitle">Fingering</h2><p id="fingerPiece"></p></div>
+    <button class="iconBtn close" aria-label="Close fingering"><svg class="icon"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="fingerBody">
+    <section>
+      <div class="fingerNav">
+        <button id="prevFinger" class="iconBtn" aria-label="Previous step"><svg class="icon"><use href="#i-arrow"/></svg></button>
+        <div>
+          <select id="fingerMeasure" aria-label="Choose measure"></select>
+          <span id="fingerStep"></span>
+        </div>
+        <button id="nextFinger" class="iconBtn" aria-label="Next step"><svg class="icon"><use href="#i-arrow"/></svg></button>
+      </div>
+      <div id="fingerNotes" role="group" aria-label="Choose a note"></div>
+      <div class="fingerReading" aria-live="polite" aria-atomic="true">
+        <h3 id="fingerCue"></h3>
+        <p id="fingerSource"></p>
+      </div>
+    </section>
+    <section>
+      <div id="fingerHand" role="group" aria-label="Choose a finger"></div>
+      <p id="fingerTip"></p>
+      <button id="resetFinger"></button>
+    </section>
+    <footer>
+      <label class="checkRow"><input id="fingerSuggestions" type="checkbox"> Suggest numbers with key hints</label>
+      <p id="fingerStatus" role="status"></p>
+    </footer>
+  </div>
+</dialog>
+
+<dialog id="historyDialog" aria-labelledby="historyTitle" aria-describedby="historyPiece">
+  <div class="dialogHead">
+    <h2 id="historyTitle">Practice history</h2>
+    <button class="iconBtn close" aria-label="Close practice history"><svg class="icon"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="historyBody">
+    <div class="historyOverview">
+      <strong id="historyPiece"></strong>
+      <p id="historySummary"></p>
+    </div>
+    <div class="historyFilter">
+      <div>
+        <h3 id="historyMapTitle">Measure map</h3>
+        <small id="historyCoverage"></small>
+      </div>
+      <select id="historyHand" aria-label="Filter history by hand">
+        <option value="all">All rounds</option>
+        <option value="both">Both hands</option>
+        <option value="left">L · Left only</option>
+        <option value="right">R · Right only</option>
+      </select>
+    </div>
+    <div id="historyMap" role="group" aria-labelledby="historyMapTitle" aria-describedby="historyLegend historyNavigation"></div>
+    <span class="visuallyHidden" id="historyNavigation">Latest result for each measure. Use the arrow keys to select a measure.</span>
+    <div class="historyLegend" id="historyLegend">
+      <span><b class="clean" aria-hidden="true">✓</b>Clean</span>
+      <span><b class="review" aria-hidden="true">↻</b>Review</span>
+      <span id="historyRated"><b class="rated" aria-hidden="true">●</b>Self-rated</span>
+      <span><b aria-hidden="true"></b>Untried</span>
+      <span id="historySilent"><b aria-hidden="true">–</b>No new notes</span>
+    </div>
+    <div class="historySelection">
+      <div id="historyDetail" aria-live="polite"></div>
+      <button id="historyPractice" class="primary">Practice<svg class="icon"><use href="#i-arrow"/></svg></button>
+    </div>
+    <h3 id="historyRoundsTitle">Recent rounds</h3>
+    <p id="historyEmpty" hidden></p>
+    <ol id="historyRounds" aria-labelledby="historyRoundsTitle"></ol>
+    <button id="historyMore" class="secondary" hidden>Show more rounds</button>
+    <div class="historyFiles">
+      <p id="historyLocation"></p>
+      <div id="historyManage">
+        <button id="historyExport">Export JSON</button>
+        <button id="historyClear" aria-haspopup="dialog">Clear history</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="historyDeleteDialog" aria-labelledby="historyQuestion" aria-describedby="historyDeleteDetails">
+  <h2 id="historyQuestion">Clear practice history?</h2>
+  <p id="historyDeleteDetails"></p>
+  <p id="historyError" class="error" role="alert" hidden></p>
+  <div class="actions">
+    <button id="historyCancel" class="secondary close" autofocus>Cancel</button>
+    <button id="historyConfirm" class="primary">Clear history</button>
+  </div>
+</dialog>
+
+<dialog id="libraryDialog" aria-labelledby="libraryTitle">
+  <div class="dialogHead">
+    <h2 id="libraryTitle">Pieces</h2>
+    <button id="newFolder" class="textButton" aria-haspopup="dialog"><svg class="icon"><use href="#i-plus"/></svg>New folder</button>
+    <button class="iconBtn close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+  </div>
+  <p class="error" id="fileError" role="alert" hidden></p>
+  <div class="libraryBody">
+    <nav id="folders" aria-label="Piece folders"></nav>
+    <section class="folderContents" aria-labelledby="folderTitle">
+      <div class="folderHead">
+        <h3 id="folderTitle">All pieces</h3>
+        <button id="renameFolder" class="textButton" aria-haspopup="dialog" hidden>Rename</button>
+        <button id="deleteFolder" class="textButton" aria-haspopup="dialog" hidden>Delete</button>
+      </div>
+      <button id="addSheet" aria-haspopup="dialog"><svg class="icon"><use href="#i-sheet"/></svg><span>Add sheet music<small>Choose or drop PDF, JPG, PNG</small></span><svg class="icon"><use href="#i-plus"/></svg></button>
+      <input type="file" id="sheetFile" accept=".pdf,.png,.jpeg,.jpg,application/pdf,image/png,image/jpeg" hidden>
+      <p id="folderNotice" role="status" hidden></p>
+      <div id="songs"></div>
+      <p id="folderEmpty" hidden></p>
+      <label class="checkRow"><input id="keepFile" type="checkbox"> <span id="saveLocation">Save files I open in this browser</span></label>
+      <label class="secondary open">Open a MusicXML or MIDI file<input type="file" id="file" accept=".musicxml,.xml,.mxl,.mid,.midi,.pdf,.png,.jpeg,.jpg"></label>
+      <p class="fine" id="libraryLocation">Files stay on this device. Unsaved pieces disappear on reload. Clearing site data removes saved copies, so keep your originals. MIDI notation is an estimate.</p>
+    </section>
+  </div>
+</dialog>
+
+<dialog id="folderDialog" aria-labelledby="folderHeading">
+  <form id="folderForm">
+    <div class="dialogHead">
+      <h2 id="folderHeading"></h2>
+      <button type="button" class="iconBtn close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <p id="folderDetails"></p>
+    <label id="nameField" hidden>Folder name<input id="folderName" maxlength="60" autocomplete="off"></label>
+    <label id="moveField" hidden>Move to<select id="folderDestination"></select></label>
+    <p class="error" id="folderError" role="alert" hidden></p>
+    <div class="actions">
+      <button type="button" class="secondary close">Cancel</button>
+      <button type="submit" id="folderSubmit" class="primary"></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="sheetDialog" aria-labelledby="sheetHeading">
+  <div class="dialogHead">
+    <h2 id="sheetHeading">Sheet music</h2>
+    <button id="readerMode" aria-pressed="false" class="tool">Read full page</button>
+    <button class="iconBtn close" id="closeSheet" aria-label="Back to pieces"><svg class="icon"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="sheetBody">
+    <div class="sheetPreview">
+      <div class="sheetTools">
+        <button id="pageBack" class="iconBtn" aria-label="Previous page"><svg class="icon"><use href="#i-prev"/></svg></button>
+        <span id="sheetPage" aria-live="polite"></span>
+        <button id="pageNext" class="iconBtn" aria-label="Next page"><svg class="icon"><use href="#i-next"/></svg></button>
+        <div class="spacer"></div>
+        <button id="rotateSheet" class="iconBtn" aria-label="Rotate photo clockwise" title="Rotate photo" hidden><svg class="icon"><use href="#i-restart"/></svg></button>
+        <button id="zoomOut" class="iconBtn" aria-label="Zoom out"><svg class="icon"><use href="#i-minus"/></svg></button>
+        <button id="sheetFit" class="tool" title="Fit to width">Fit</button>
+        <button id="zoomIn" class="iconBtn" aria-label="Zoom in"><svg class="icon"><use href="#i-plus"/></svg></button>
+      </div>
+      <div id="sheetWindow" tabindex="0" role="region" aria-label="Original sheet music"></div>
+      <div id="sheetBarTools" role="group" aria-label="Selected measure" hidden>
+        <div class="sheetSelection">
+          <strong id="sheetBar"></strong>
+          <small id="sheetBarHint">Tap a measure</small>
+        </div>
+        <button class="secondary" id="reviewListen" aria-describedby="sheetBar">Hear bar</button>
+        <button class="secondary" id="sheetFix" aria-label="Fix notes in this measure" aria-describedby="sheetBar">Fix</button>
+        <button class="primary" id="sheetPractice" aria-describedby="sheetBar"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><span>Practice</span></button>
+      </div>
+    </div>
+    <div class="sheetOptions">
+      <div id="sheetDetails">
+        <label for="sheetName">Piece title</label>
+        <input id="sheetName" aria-label="Piece title" type="text" maxlength="120" autocomplete="off" spellcheck="false">
+        <p id="sheetInfo"></p>
+      </div>
+      <label id="singlePage" class="checkRow" hidden><input id="onlyPage" type="checkbox"> Scan just the page in view</label>
+      <div id="scanOptions">
+        <h3>Hear this piece</h3>
+        <p>Scan the printed notes on this computer. The piano will start when the scan finishes.</p>
+        <button id="scanNotes" class="primary"><svg class="icon"><use href="#i-play"/></svg>Scan &amp; listen</button>
+      </div>
+      <div id="scanProgress" hidden>
+        <strong role="status" id="scanState">Reading the score…</strong>
+        <progress aria-label="Reading the score"></progress>
+        <p>The scan runs on this computer. Longer scores can take a few minutes.</p>
+        <button class="secondary" id="stopScan">Cancel scan</button>
+      </div>
+      <div id="sheetReview" hidden>
+        <div class="reviewHeading">
+          <h3 id="reviewTitle">Check the notes</h3>
+          <button id="undoNote" class="textButton" disabled><svg class="icon"><use href="#i-restart"/></svg>Undo</button>
+        </div>
+        <section id="scanReport" aria-label="PDF check" hidden>
+          <div id="scanSummary" role="status"></div>
+          <div class="scanLinks">
+            <button id="scanFlagged" type="button" aria-controls="scanDetails reviewStaff">
+              <span></span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>
+            </button>
+            <button id="scanFixed" type="button" aria-controls="scanDetails reviewStaff">
+              <span></span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>
+            </button>
+          </div>
+        </section>
+        <div class="reviewControls">
+          <button class="iconBtn" id="reviewPrev" aria-label="Previous measure"><svg class="icon"><use href="#i-prev"/></svg></button>
+          <label class="barPicker"><span id="reviewMeasure"></span><svg class="icon"><use href="#i-down"/></svg><select id="reviewJump" aria-label="Jump to measure in sheet"></select></label>
+          <button class="iconBtn" id="reviewNext" aria-label="Next measure"><svg class="icon"><use href="#i-next"/></svg></button>
+        </div>
+        <div id="scanDetails" hidden>
+          <div id="scanMessages" aria-live="polite" aria-atomic="true"></div>
+          <button id="restoreScanBar" class="textButton" type="button">Restore this bar’s original scan</button>
+        </div>
+        <div id="reviewStaff"></div>
+        <div class="reviewControls">
+          <select id="reviewNote" aria-label="Note to correct"></select>
+          <button class="step" id="pitchDown" aria-label="Lower pitch by a semitone"><svg class="icon"><use href="#i-minus"/></svg></button>
+          <button class="step" id="pitchUp" aria-label="Raise pitch by a semitone"><svg class="icon"><use href="#i-plus"/></svg></button>
+        </div>
+        <p class="error" id="reviewError" role="alert" hidden></p>
+        <div id="noteEditor"></div>
+        <p id="scanWarnings"></p>
+      </div>
+      <p class="error" id="sheetError" role="alert" hidden></p>
+      <div class="moreScores"><button id="rescan" class="textButton" hidden>Scan again</button><button class="textButton" id="pairScore">Attach MusicXML or MIDI</button></div>
+      <input type="file" id="scoreFile" accept=".musicxml,.xml,.mxl,.mid,.midi" hidden>
+      <div class="sheetActions">
+        <button class="textButton" id="sheetUnmute" hidden><svg class="icon"><use href="#i-mute"/></svg><span>Unmute piano</span></button>
+        <p class="error" id="sheetSoundError" role="alert" hidden></p>
+        <div class="sheetPlayback">
+          <button class="secondary" id="reviewPlay" hidden>Play piece</button>
+          <button class="secondary" id="saveSheet">Save for reading only</button>
+        </div>
+        <small id="sheetPrivacy">Saved only in this browser.</small>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="removeDialog" aria-labelledby="removeTitle">
+  <div class="dialogHead"><h2 id="removeTitle">Remove saved piece?</h2></div>
+  <p id="removeDetails"></p>
+  <div class="actions"><button class="secondary close">Cancel</button><button class="primary" id="remove">Remove</button></div>
+</dialog>
+
+<dialog id="helpDialog" aria-labelledby="helpTitle">
+  <div class="dialogHead"><h2 id="helpTitle">How to play</h2><button class="iconBtn close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <p><a href="/studio/">Return to Music Practice Studio</a> to switch instruments or back up your library.</p>
+  <p><strong>Follow the line.</strong> Press Play. As the line crosses a note, the matching piano key lights up: <span class="chip left">L</span> for the left hand, <span class="chip right">R</span> for the right.</p>
+  <p><strong>Find your place on the piano.</strong> The dot marks middle C, near the middle of a real piano. The small keyboard shows which part of all 88 keys you are looking at.</p>
+  <p><strong>Organize your pieces.</strong> Open Pieces and select a folder before adding music. Use Move to file an existing piece. Deleting a folder keeps the music in Unfiled.</p>
+  <p><strong>Practice from the page.</strong> Open Sheet beside a playable piece. Tap a printed measure, then choose Hear bar, Fix notes or Practice. Use the bar picker if the page can’t be aligned.</p>
+  <p><strong>Work on a tricky spot.</strong> In Learn, choose Guided practice. Play two clean passes to add the surrounding measures and return to the phrase. Choose My piano to rate yourself without MIDI.</p>
+  <p><strong>Start today’s practice.</strong> The calendar button resumes your plan or finds a measure due for review. Try reading it before listening. Turn on Hints whenever you need them. Choose Learn → Daily plan for a 5, 15 or 30 minute routine on the current piece.</p>
+  <p><strong>Find a pattern.</strong> Learn → My coach shows repeated challenges, a drill for each and your next review dates. Clean passes start a schedule. Recall without help stretches the time between checks.</p>
+  <p><strong>Understand a key.</strong> Learn → Circle of fifths opens the signature at your current measure. Try Lessons for a guided tour, Explore to see and hear chords, or Quiz to test yourself.</p>
+  <p><strong>Play the circle.</strong> In a lesson or Explore, choose Play on my piano → Use mic. Play the three pictured keys together without pedal. Release before trying again. Hide hints to test your memory or use Auto-advance to move clockwise after each match.</p>
+  <p><strong>Play with expression.</strong> Choose Musicality in Rhythm or Note Run. Practice note length and articulation on screen. A MIDI keyboard can also show dynamics, chord balance and sustain pedal use.</p>
+  <p><strong>Play on your piano.</strong> Choose Learn → Use mic → Calibrate for my piano. Play the eight highlighted keys individually, then test a chord and save. The local library shares calibration across browsers. Switch My piano off to return to standard recognition. Leaving Learn or hiding the page stops capture.</p>
+  <p><strong>Check both hands.</strong> Quiet notes or overlapping octaves can sound unclear to the mic. Unclear steps keep your streak and earn no points. Retry the round to record a score. Use headphones for the click and MIDI for precise key tracking.</p>
+  <p><strong>Practice a change.</strong> Open the missed or unclear notes after Note Run or Rhythm, then choose Practice change beside the beat. Listen slowly, play the indicated hand and finish with two clean passes. The previous tempo returns automatically.</p>
+  <p><strong>Read on your own.</strong> In Note Run or Rhythm, turn on Fade hints as I improve. Two clean passes at the same tempo move you from falling notes to the score, then fewer hints. Choose any level to start. Independent saves feedback for the end.</p>
+  <p><strong>Try Note Run.</strong> Choose a passage in Learn, then Note Run. Play the falling notes as they touch the green line. For chordal music, try just the highest note first.</p>
+  <p><strong>Choose your fingers.</strong> In Learn, open Fingering to adjust a number. Both thumbs are 1. A badge like L3 means left middle finger.</p>
+  <p><strong>Review progress.</strong> In Learn, open History and select a measure to practice it. Completed rounds are shared by browsers using this computer’s server.</p>
+  <p><strong>Play a PDF or photo.</strong> In Pieces, choose Add sheet music, then Scan &amp; listen. Select a fixed or flagged bar to see it on the page. You can restore the original scan of a bar. Choose Save &amp; play to keep your edits.</p>
+  <p><strong>Correct a scan.</strong> Open Measure, enter the measure number and choose Fix notes. Add each pitch of a missing chord at the same beat and length. Hear bar plays your changes before you save them.</p>
+  <p><strong>No sound?</strong> Check the speaker and hand buttons. If the keys move silently, open the BPM menu and choose Restart audio. You should hear middle C. If it stays silent, check your browser tab and speaker output.</p>
+  <p><strong>Practice a passage.</strong> Slow it down, loop a few measures, or tap L or R to hear one hand while you play the other.</p>
+  <p><strong>Learn by playing.</strong> Choose Learn to practice a loop, a section or a few measures. Listen to the rhythm, then play at your own pace. Turn off Hints to find the keys yourself. Only the pitches count toward your result.</p>
+  <p><strong>Keep the beat.</strong> Tap the BPM to add a one- or two-bar count-in, hear a beat or set the pace by tapping. Press M to toggle the metronome during playback. The first beat sounds higher.</p>
+  <p><strong>Try Rhythm in Learn.</strong> Play along on the screen or a MIDI keyboard. The beat keeps moving. “On 2 &amp;” means halfway between beats 2 and 3. Aim for each note within a tenth of a second, a little closer for quick notes. Try a slower round or revisit a tricky measure.</p>
+  <p><strong>Finger numbers.</strong> For either hand, 1 is your thumb, 2 your index finger, 3 your middle finger, 4 your ring finger and 5 your little finger.</p>
+  <p><strong>Explore.</strong> Swipe the score, tap a note to hear it, or play the keys. Turn off Note names to practice reading.</p>
+  <p class="fine" id="about"></p>
+  <p class="fine">Edited samples from Salamander Grand Piano by Alexander Holm, CC BY 3.0. <a href="sound/CREDITS.txt" target="_blank" rel="noopener">Recording credits and licenses</a></p>
+  <button class="primary close">Got it</button>
+</dialog>
+</body>
+</html>

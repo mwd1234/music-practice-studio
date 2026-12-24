@@ -1,0 +1,37 @@
+/* A four-stop reading exercise. The timing view owns these overrides only
+   while the clock is running. */
+#fadeBox { margin-block: 11px; padding-inline: 12px; border: 1px solid #cedcf2; border-radius: 14px; }
+#fadeBox:has(:checked) { background: #f3f8ff; border-color: #b5cced; }
+#fadeBox label { display: flex; align-items: center; gap: 9px; min-height: 43px; cursor: pointer; color: #234875; font-weight: 700; font-size: .91rem; }
+#fadeBox input { accent-color: var(--blue); width: 18px; height: 18px; margin: 0; flex: none; }
+#fadeSteps { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); align-items: start; }
+#fadeSteps button { display: grid; justify-items: center; align-content: start; gap: 5px; font-size: .74rem; font-weight: 700; color: #475c7a; line-height: 1.12; position: relative; min-height: 60px; }
+#fadeSteps b { border-radius: 50%; width: 28px; height: 28px; display: grid; place-items: center; color: #2d5485; background: white; box-shadow: inset 0 0 0 1px #bdcee6; font-size: .86rem; }
+#fadeSteps button:not(:last-child)::after { content: ""; position: absolute; left: calc(50% + 17px); width: calc(100% - 34px); top: 13px; height: 2px; background: #c6d9f2; }
+#fadeSteps [aria-pressed=true] { color: #1648ae; }
+#fadeSteps [aria-pressed=true] b { color: white; background: var(--blue); box-shadow: 0 0 0 3px #d5e5ff; }
+#fadeStatus { display: block; color: #34567e; text-align: center; font-size: .79rem; line-height: 1.3; padding: 4px 0 11px; }
+#fadeResult { font-size: .88rem; color: #135a4c; font-weight: 700; line-height: 1.38; }
+#micUnclear { background: #fff4dc; color: #704308; display: block; padding: 10px 13px; margin: 10px 0; font-size: .9rem; line-height: 1.4; border-radius: 12px; }
+#cue[data-grade="uncertain"] { color: #ffe2a4; }
+body[data-assistance] :is(#guide,#names),
+body:is([data-assistance="2"],[data-assistance="3"]) :is(.noteName,.finger,.pkey .name) { display: none; }
+body.hideNames:is([data-assistance="0"],[data-assistance="1"]) :is(.noteName,.pkey .name) { display: inline; }
+body[data-assistance="3"] #micLive:not(.offline) #micPitch { display: none; }
+body[data-assistance="3"] #micLive:not(.offline)::after { content: "On"; }
+@media (max-width: 430px) {
+  #fadeSteps { margin-inline: -9px; }
+  #fadeSteps button { font-size: clamp(.62rem, 2.94vw, .74rem); }
+  #rhythmDialog:has(#fadeHints:checked) { padding: 16px; }
+}
+@media (orientation: landscape) and (max-height: 530px) {
+  #rhythmDialog[open] { grid-template-columns: minmax(0,1fr) minmax(0,1fr); width: min(760px,96%); }
+  #rhythmDialog #fadeBox { grid-column: 1; grid-row: 3; margin: 0; }
+  #rhythmDialog #manualStyle { grid-row: 4; }
+  #rhythmDialog #roundInstructions { grid-row: 5; }
+  #rhythmDialog #roundInput { grid-row: auto; grid-column: 2; }
+  #rhythmDialog #fadeSteps button { font-size: .65rem; min-height: 55px; }
+  #rhythmDialog #fadeBox label { min-height: 34px; }
+  #rhythmDialog #fadeStatus { padding-bottom: 6px; }
+  #rhythmResult #micUnclear { grid-column: 1; margin: 0; }
+}

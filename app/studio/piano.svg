@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640 320">
+  <defs>
+    <linearGradient id="sky" x2=".2" y2="1">
+      <stop stop-color="#152660"/><stop offset=".62" stop-color="#838fdf"/><stop offset="1" stop-color="#f7c5ba"/>
+    </linearGradient>
+    <linearGradient id="ivory" x2="0" y2="1">
+      <stop stop-color="#686aa4"/><stop offset=".09" stop-color="#bcc2ee"/><stop offset=".5" stop-color="#efe9ef"/><stop offset="1" stop-color="#fff2dd"/>
+    </linearGradient>
+    <linearGradient id="ebony" x2="0" y2="1">
+      <stop stop-color="#0c173d"/><stop offset=".84" stop-color="#263361"/><stop offset="1" stop-color="#465987"/>
+    </linearGradient>
+    <linearGradient id="case" x2="0" y2="1">
+      <stop stop-color="#485690"/><stop offset=".32" stop-color="#1b2852"/><stop offset="1" stop-color="#070f2b"/>
+    </linearGradient>
+    <g id="white">
+      <rect width="39" height="167" rx="3" fill="#a9a6c0"/>
+      <rect width="39" height="148" rx="3" fill="url(#ivory)"/>
+      <path d="M1 144h36" stroke="#fff4e5" stroke-width="4"/>
+    </g>
+    <g id="black">
+      <path d="M-10 0H9l16 100-23 7-12-13" fill="#292d5e" opacity=".27"/>
+      <path d="M-11-8H9l7 104-4 5h-21l-2-4" fill="#060e2c"/>
+      <rect x="-11" y="-8" width="18" height="91" rx="2" fill="url(#ebony)"/>
+      <path d="M-10 81H6" stroke="#a2add8" stroke-width="2"/>
+    </g>
+    <g id="octave">
+      <use xlink:href="#white"/><use xlink:href="#white" x="40"/><use xlink:href="#white" x="80"/><use xlink:href="#white" x="120"/><use xlink:href="#white" x="160"/><use xlink:href="#white" x="200"/><use xlink:href="#white" x="240"/>
+      <use xlink:href="#black" x="37"/><use xlink:href="#black" x="86"/><use xlink:href="#black" x="156"/><use xlink:href="#black" x="202"/><use xlink:href="#black" x="248"/>
+    </g>
+    <path id="fir" d="M0 0l-7 25 4-2-9 21 5-2-10 24h34L7 42l5 2-9-21 4 2Z"/>
+    <path id="spark" d="M0-6 1-1 5 0 1 1 0 6-1 1-5 0-1-1" fill="#fff5d4"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h640v320H0z"/>
+  <circle cx="152" cy="88" r="56" opacity=".08" fill="#fff6d6"/>
+  <circle cx="152" cy="88" r="38" fill="#ffebbe"/>
+  <g fill="#dddff7">
+    <circle cx="64" cy="49" r="1.7"/><circle cx="283" cy="29" r="1.5"/><circle cx="22" cy="72" r="1"/><circle cx="387" cy="52" r="2"/>
+    <circle cx="214" cy="68" r="1.4"/><circle cx="303" cy="86" r="1.4"/><circle cx="93" cy="20" r="1.2"/>
+  </g>
+  <use xlink:href="#spark" x="83" y="86"/><use xlink:href="#spark" x="254" y="45"/><use xlink:href="#spark" x="330" y="72"/>
+  <path fill="#686fc0" d="M0 133Q63 86 142 126T264 108Q328 67 416 112L640 66V320H0Z"/>
+  <path fill="#424f9b" d="M0 102Q91 124 169 166Q214 178 334 116L540 60V320H0Z"/>
+  <path fill="#27366e" d="M0 152Q78 146 179 190L443 100V320H0Z"/>
+  <g fill="#202e61">
+    <use xlink:href="#fir" x="4" y="91"/><use xlink:href="#fir" x="29" y="118"/><use xlink:href="#fir" x="46" y="107"/>
+    <use xlink:href="#fir" x="72" y="135"/><use xlink:href="#fir" x="95" y="123"/><use xlink:href="#fir" x="118" y="142"/>
+  </g>
+  <g transform="matrix(.96 -.356 .29 .91 -172 315)">
+    <path fill="#101839" d="M0-45h1000v500H0z"/>
+    <path fill="url(#case)" d="M0-44h1000V0H0z"/>
+    <path d="M0-38h1000M0 182h1000" stroke="#e8b169" stroke-width="4"/>
+    <path d="M0-32h1000M0 189h1000" stroke="#e8b169"/>
+    <path d="M0 0h1000" stroke="#cd6270" stroke-width="10"/>
+    <use xlink:href="#octave"/><use xlink:href="#octave" x="280"/><use xlink:href="#octave" x="560"/><use xlink:href="#octave" x="840"/>
+    <path fill="url(#case)" d="M0 205h1000v55H0z"/>
+  </g>
+</svg>

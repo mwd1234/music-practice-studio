@@ -1,0 +1,113 @@
+/* Passage settings stay within reach alongside the practice tools. */
+#learnDialog { width: min(730px, 94%); }
+#learnDialog[open] {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto auto; gap: 18px 26px;
+}
+#learnDialog .dialogHead { grid-column: 1 / -1; margin: 0; }
+#learnDialog .field { margin: 0; }
+#learnDialog :is(#beginner, #recommend):not([hidden]) { margin-bottom: 12px; }
+#learnDialog .learningTools, .inputRow, .learnActions, .roundStyle {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin: 0;
+}
+#learnDialog .secondary, .roundStyle button {
+  gap: 6px; padding: 6px 4px; min-height: 43px; font-size: .89rem;
+}
+#learnDialog .secondary .icon, .roundStyle .icon { width: 18px; height: 18px; }
+#openDaily { background: #e3f5ee; color: #126149; }
+#openDaily:hover { background: #d6ede3; }
+#dailyCount:empty { display: none; }
+.inputRow { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.inputRow button { background: white; border: 1px solid #c5d3eb; }
+.inputRow button[aria-pressed=true], #micLive { background: #e4f8ee; color: #116247; border-color: #75c5a9; }
+#midiStatus:empty { display: none; }
+#micStatus, #midiStatus { font-size: .83rem; line-height: 1.35; color: #445b7c; margin: 8px 0 0; }
+#micTest { display: flex; align-items: center; gap: 10px; background: #edf8f4; color: #18584c; padding: 7px 12px; border-radius: 12px; margin-top: 9px; }
+#micNote { font-size: 1.58rem; min-width: 60px; text-align: center; }
+#micNote.chord { font-size: 1rem; max-width: 54%; }
+#micTest > div { flex: 1; font-size: .81rem; }
+.micTrack { margin-bottom: 4px; background: #c9e6db; overflow: hidden; border-radius: 5px; }
+#micLevel { height: 6px; background: #189472; transform: scaleX(0); transform-origin: left; transition: transform .08s; }
+#micLive { gap: 3px; flex-shrink: 0; min-height: 40px; min-width: 72px; padding: 0 6px; border-radius: 10px; font-variant-numeric: tabular-nums; }
+#micLive.offline { color: #874309; background: #fff0d2; }
+.learnActions { grid-column: 1 / -1; column-gap: 26px; }
+#learnDialog #startLesson, #playRun { margin: 0; min-height: 48px; padding: 7px; }
+#playRun { color: white; background: #162f5a; gap: 8px; }
+#playRun:hover { background: #234679; }
+#playRun .icon { color: #8cf1d0; }
+#playRun small { display: block; font-size: .75rem; color: #dfedff; font-weight: 400; }
+.lessonHint > button { flex: none; }
+.lessonHint #rhythm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 684px) and (min-height: 531px), (max-width: 530px) {
+  #learnDialog { width: min(424px, 94%); padding: 18px; }
+  #learnDialog[open] { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .learnActions { gap: 8px; font-size: .92rem; }
+  #learnDialog .secondary { font-size: .86rem; }
+  .inputRow { margin-top: 10px; padding-top: 10px; }
+}
+@media (max-width: 370px), (max-width: 640px) and (max-height: 530px) {
+  #learnDialog .secondary, #practiceHands button { font-size: .79rem; }
+  #learnDialog .learningTools .icon { display: none; }
+  #learnDialog { padding-inline: 12px; }
+  .learnActions { font-size: .86rem; }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  #learnDialog[open] { gap: 8px 15px; padding: 12px 16px; }
+  #learnDialog .secondary { min-height: 37px; font-size: .82rem; }
+  #learnDialog .inputRow { padding-top: 7px; margin-top: 7px; }
+  #learnDialog .learnActions { column-gap: 15px; }
+  #learnDialog #startLesson, #playRun { min-height: 41px; }
+  #micStatus, #midiStatus { margin-top: 5px; font-size: .78rem; }
+}
+@media (max-width: 800px), (max-height: 530px) {
+  .lessonBar:has(#micLive:not([hidden])) :is(#hear span, #listen span, #lessonTempo span, #rhythmRound .icon) { display: none; }
+  .lessonBar:has(#micLive:not([hidden])) { gap: 1px; padding-left: 5px; }
+  #micLive { min-width: 60px; padding: 0 3px; font-size: .8rem; }
+  #micLive .icon { width: 15px; }
+}
+@media (max-width: 430px), (max-height: 530px) and (max-width: 660px) {
+  .lessonBar:has(#micLive:not([hidden])) :is(#listen, #hear, #lessonTempo, #restart) { padding: 0; min-width: 36px; width: 36px; }
+  .lessonBar:has(#micLive:not([hidden])) #rhythmRound { min-width: 36px; width: 36px; }
+  .lessonBar:has(#micLive:not([hidden])) #rhythmRound .icon { display: block; }
+  .lessonBar:has(#micLive:not([hidden])) #rhythmRound span { display: none; }
+}
+
+/* Note Run uses the same moving keyboard as the score reader. */
+.roundStyle { margin: 12px 0; padding: 4px; background: #edf2fa; border-radius: 12px; }
+.roundStyle button { color: #475e7f; border-radius: 9px; }
+.roundStyle [aria-pressed=true] { background: white; box-shadow: 0 2px 5px #1839671a; color: #154bb5; }
+#runSummary { color: #146551; font-size: .95rem; }
+#runScore { display: flex; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+#runPoints { color: #183f88; }
+#runStreak { color: #166049; font-weight: bold; border-radius: 16px; padding: 5px 10px; background: #ddf7ef; }
+.noteRun .paper { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.noteRun .instrument { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; padding-bottom: 3px; }
+.noteRun :is(#listen, #hear, #restart, #lessonTempo), .timing #editFingers { display: none; }
+.noteRun #beatStrip { order: 1; padding-bottom: 0; }
+.noteRun .score { order: 2; position: relative; margin: 0; max-height: none; background: linear-gradient(#132441, #162c4a 60%, #1c3853); }
+.noteRun :is(#signature, #scroll) { visibility: hidden; }
+#roll { position: absolute; inset: 0; width: 100%; height: 100%; }
+.noteRun #keyWindow { order: -1; }
+.noteRun .mapRow { margin: 0; }
+@media (max-width: 600px) {
+  .noteRun #lessonRange::after, .lessonBar:has(#micLive:not([hidden])) #lessonRange::after { content: attr(data-numbers); }
+  #runScore { gap: 5px; font-size: .82rem; white-space: nowrap; }
+  #runStreak { padding: 4px 7px; }
+  .noteRun #lessonOptions { max-width: 30%; }
+  .noteRun .lessonBar { gap: 5px; }
+  .noteRun #lessonOptions .icon { display: block; }
+}
+@media (max-width: 365px) {
+  .lessonBar:has(#micLive:not([hidden])) #lessonOptions { min-width: 0; padding-inline: 1px; }
+  .noteRun #runScore { display: grid; gap: 1px; text-align: center; }
+  #runStreak { padding: 1px 6px; }
+  .lessonBar:has(#micLive:not([hidden])) #micLive { min-width: 53px; }
+  .lessonBar:has(#micLive:not([hidden])) :is(#listen, #hear, #lessonTempo, #restart) { min-width: 33px; width: 33px; }
+}
+@media (orientation: landscape) and (max-height: 530px) {
+  #rhythmDialog .roundStyle { grid-column: 1; margin: 0; }
+  #rhythmDialog .roundStyle button { min-height: 34px; font-size: .81rem; }
+  #rhythmDialog #roundInput { grid-row: 5 / 7; }
+  #rhythmDialog #singleRow { grid-column: 2; }
+  #rhythmDialog[open] #startRhythm { grid-row: auto; grid-column: 2; }
+}

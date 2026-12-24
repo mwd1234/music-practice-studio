@@ -1,0 +1,19 @@
+MUSIC PRACTICE STUDIO
+
+1. Extract the entire ZIP. Keep the files together.
+2. Double-click Start Studio in the extracted folder.
+   On Windows it ends in .cmd. On Mac it ends in .command.
+3. Choose Piano or Guitar in your browser. Leave the terminal open.
+   If your browser stays closed, use the address in the terminal.
+
+To stop Studio, press Ctrl+C in the terminal. Double-click Start Studio
+again next time. Your saved library stays on this computer.
+
+Optional: For note recognition from photos and scanned PDFs, double-click
+Set Up Scanner once while online. Follow the prompts.
+
+Use Backup & restore before moving to another computer. Backups contain
+your private music. Keep them somewhere safe.
+
+Instructions and updates
+https://github.com/mwd1234/music-practice-studio

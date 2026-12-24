@@ -1,0 +1,51 @@
+#songPicker { width: min(94%, 525px); max-height: 94svh; overscroll-behavior: contain; }
+#songPicker p { text-wrap: pretty; }
+#songPicker p:empty { display: none; }
+#songPicker button:not(.primary, .close) { background: #e3eade; }
+#songPicker button:not(.primary, .close):enabled:hover { background: #d1e0d1; color: var(--ink); }
+#songSources { padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+#songSources > div, .chartTop { display: flex; align-items: center; gap: 10px; }
+#songPicker #songSources > *:not(label, div:first-of-type) { margin: 10px 0 0; }
+#songSources button { flex: none; width: auto; padding: 0 18px; }
+#songLibrary { min-width: 0; }
+#songSources span, #songPicker #songLibraryStatus, #songPicker .songPrivacy { font-size: .83rem; color: var(--muted); }
+#songPicker input, #songChords {
+  border: 1px solid #bdc9bb; border-radius: 10px; color: inherit; font: inherit;
+  padding: 9px 11px; cursor: text; width: 100%; background: var(--paper);
+}
+.chartTop { justify-content: space-between; margin: 14px 0 6px; }
+.chartTop label { margin: 0; }
+#songCount { font-size: .81rem; color: var(--muted); }
+#songPicker #songChords {
+  display: block; background: #10383a; color: #fffef7; font-weight: bold; line-height: 1.6;
+  resize: vertical; min-height: 70px; word-spacing: .5em;
+}
+#songChords::placeholder { color: #cee4d6; font-weight: 400; word-spacing: normal; }
+.songKeys { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 8px 0 15px; }
+#songPicker #songStatus { color: #9b3115; font-weight: 700; overflow-wrap: anywhere; }
+#songSection { margin-bottom: 9px; }
+@media (max-width: 599px) {
+  #listen:has(:nth-child(5)) { height: auto; margin: 6px 0; flex-wrap: wrap; }
+  #listen:has(:nth-child(5)) button { flex-basis: calc(25% - 6px); min-height: 34px; }
+}
+@media (max-width: 420px), (max-height: 500px) {
+  #songPicker { padding: 19px; }
+  #songPicker p { font-size: .87rem; margin: 9px 0; }
+  #songSources button { padding: 0 12px; }
+  #songSources { padding-bottom: 12px; margin-bottom: 12px; }
+  #songPicker #songChords { height: 74px; }
+}
+@media (min-width: 600px) and (max-height: 500px) {
+  #songPicker[open] {
+    width: min(96%, 820px); padding: 15px 18px; max-height: 97svh; display: grid;
+    grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); gap: 24px;
+  }
+  #songHeading { font-size: 1.6rem; }
+  #songSources { border: none; padding: 0; margin: 0; }
+  #songPicker .close { top: 2px; right: 8px; height: 34px; min-height: 34px; }
+  #songPicker #songTitle { width: calc(100% - 36px); }
+  #songPicker #songChords { min-height: 56px; height: 56px; }
+  #songPicker p { font-size: .82rem; }
+  .songKeys { margin: 6px 0 10px; }
+  .chartTop { margin: 7px 0 3px; }
+}

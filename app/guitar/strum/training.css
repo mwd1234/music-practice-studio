@@ -1,0 +1,75 @@
+header .tools, .tools a, #mission, .pickSong, .reviewActions { display: flex; align-items: center; }
+header .tools { gap: 18px; }
+header .tools a { gap: 5px; }
+header #how { min-width: 0; }
+.tools a svg { color: #bc4c1c; }
+.pickSong, #mission, .reviewActions { justify-content: space-between; }
+.pickSong { position: relative; }
+#songs { position: absolute; right: 0; top: -11px; color: #a53c17; font-size: .86rem; gap: 5px; }
+#songs svg { width: 16px; }
+#songs:disabled, [data-state=playing] #mission, [data-state=connecting] #mission { display: none; }
+#mission { margin-bottom: 15px; padding: 6px 17px; gap: 15px; background: #e1ecde; border-radius: 14px; font-size: .95rem; }
+#mission strong { margin-right: 12px; }
+#mission a { white-space: nowrap; }
+#listen:has(:nth-child(5)) button { gap: 2px; }
+#listen:has(:nth-child(5)) svg { display: none; }
+#resultName { overflow-wrap: anywhere; padding-right: 18px; }
+#reward { font-weight: 700; color: #93411b; }
+#reward:empty { display: none; }
+#review { margin-bottom: 10px; background: #f9e6d4; border-radius: 30px; }
+#continue, #toHub { width: 100%; }
+#continue:not([hidden]) + #retry { margin-top: 8px; background: #e3eade; color: var(--ink); }
+#toHub { font-size: .9rem; }
+#comparison { display: grid; grid-template-columns: 1fr 1fr; text-align: center; margin-top: 16px; color: #fffdf6; background: #153838; padding: 22px 0; font-size: 1.4rem; border-radius: 15px; }
+#comparison div + div { border-left: 1px solid #ffffff54; }
+#comparison small { color: #fdad7c; margin-bottom: 6px; }
+#comparison div + div small { color: var(--up); }
+#judgment { font-weight: bold; color: var(--ink); text-align: center; }
+#beatReview { display: flex; gap: 5px; }
+#beatReview button { font-size: 1.25rem; max-width: 46px; }
+#beatReview .good { background: #d4efe0; }
+#beatReview .bad { background: #f8d9c8; color: #7a2717; }
+#beatReview .selected { box-shadow: inset 0 0 0 2px var(--ink); }
+#replay p:last-child { text-align: center; margin-bottom: 0; font-size: .8rem; }
+@media (min-width: 960px) {
+  header { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .tools { justify-self: end; }
+}
+@media (max-width: 959px) {
+  header #how span, header .tools a span { display: none; }
+  header .tools { gap: 0; }
+  header #how, header .tools a { width: 39px; justify-content: center; }
+  header .tools svg { width: 19px; height: 19px; }
+}
+@media (max-width: 700px) {
+  #mission { font-size: .8rem; margin-bottom: 8px; padding: 6px 10px; }
+  #mission strong { display: block; }
+  #songs { font-size: .72rem; min-height: 32px; top: -8px; }
+  #songs svg { display: none; }
+}
+@media (max-width: 385px) {
+  header nav a { padding-inline: 8px; }
+  header .tools a, header #how, header > a { width: 33px; min-width: 33px; }
+  header nav a img, header nav a svg { display: none; }
+  #songs { font-size: .67rem; }
+}
+@media (max-width: 346px) {
+  .pickSong label, #songs { font-size: .62rem; }
+  #songs { top: -9px; }
+}
+@media (min-width: 600px) and (max-height: 500px) {
+  #replay[open] {
+    display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+    column-gap: 20px; align-items: center; width: min(94%, 730px); padding: 24px 18px 14px;
+  }
+  #replayTitle { font-size: 1.45rem; }
+  #replayCount, #replayTitle, #comparison, #judgment { grid-column: 1; }
+  #comparison { font-size: 1rem; margin-top: 10px; }
+  #beatReview, #scrub, .reviewActions, #nextMiss { grid-column: 2; }
+  #beatReview { grid-row: 1 / 3; margin: 16px 0 0; }
+  #scrub { grid-row: 3; align-self: start; }
+  .reviewActions { grid-row: 3; align-self: end; font-size: .88rem; }
+  .reviewActions .primary { min-height: 39px; }
+  #nextMiss { grid-row: 4; font-size: .88rem; }
+  #replay p:last-child { grid-column: 1 / -1; margin: 4px 0 0; }
+}
