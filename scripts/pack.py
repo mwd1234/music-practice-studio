@@ -21,6 +21,8 @@ TARGETS = {
 }
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = {'backup', 'launch', 'launcher-paths', 'library', 'scan', 'serve', 'setup-scanner'}
+# native/build.py imports SCRIPTS. Keep the optional companion exclusive to ZIPs.
+IPAD_FILES = {'scripts/ipad.mjs', 'scripts/pairing.mjs', 'scripts/ipad-screen.html', 'scripts/ipad-screen.js'}
 
 
 def git(*args):
@@ -60,6 +62,11 @@ def check_native(folder, archive, ext):
             package.extractall(folder)
     else:
         subprocess.run(['unzip', '-q', archive, '-d', folder], check=True)
+    # Parse companion code with the bundled runtime. Never launch ngrok in CI.
+    node = folder / NAME / 'runtime' / ('node.exe' if ext == '.cmd' else 'node')
+    for script in sorted(IPAD_FILES):
+        if script.endswith(('.js', '.mjs')):
+            subprocess.run([node, '--check', script], cwd=folder / NAME, check=True, timeout=15)
     for action in ['Start Studio', 'Set Up Scanner']:
         command = action + ext
         args = ['cmd.exe', '/d', '/c', 'call', command] if ext == '.cmd' else ['./' + command]
@@ -73,7 +80,8 @@ def build(target, output, files, check):
     destination = output / ('Music-Practice-Studio-' + target + '.zip')
     if destination.exists():
         raise FileExistsError(destination)
-    required = {name + ext for name in ['Start Studio', 'Set Up Scanner']}
+    required = {name + ext for name in ['Start Studio', 'Set Up Scanner', 'Start iPad']}
+    required.update(IPAD_FILES)
     required.update('scripts/' + script + '.mjs' for script in SCRIPTS)
     required.update(['studio-release.json', 'package.json', 'README.md', 'START HERE.txt'])
     if not required <= files:

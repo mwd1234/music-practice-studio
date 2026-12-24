@@ -1,6 +1,6 @@
 // Wires the parts together. Playback and lessons share a score and an audio clock.
 
-import { macBeta } from './studio-mode.js';
+import { macBeta, paired } from './studio-mode.js';
 import { $, html, svg, clamp } from './ui/dom.js';
 import { compileSong, stepAt, measureAt } from './music/song.js';
 import { pitchLabel, pitchWords, spellMidi } from './music/pitch.js';
@@ -736,7 +736,9 @@ async function practicePieces() {
 
 /** @param {typeof catalogue[number]} entry */
 function confirmRemoval(entry) {
-  $('removeDetails').textContent = macBeta
+  $('removeDetails').textContent = paired
+    ? `Remove “${entry.title}” and its practice history from your laptop’s library for all devices? Your original file will stay on your device.`
+    : macBeta
     ? `Remove “${entry.title}” and its practice history from the Mac beta library? Your original file will stay on your Mac.`
     : library.shared()
     ? `Remove “${entry.title}” and its practice history for every browser on this computer? Your original file will stay on your device.`
@@ -883,7 +885,10 @@ async function refreshLibrary() {
     storageError = library.warning();
     await folders.refresh();
   } catch (error) { storageError = error; }
-  if (library.shared()) {
+  if (paired) {
+    $('saveLocation').textContent = 'Save files to your laptop’s library';
+    $('libraryLocation').textContent = 'Saved music and practice history are shared with your laptop. Display settings stay in this browser. Keep your originals.';
+  } else if (library.shared()) {
     $('saveLocation').textContent = macBeta ? 'Save files to the Mac beta library' : 'Save files to this computer’s library';
     $('libraryLocation').textContent = macBeta
       ? 'The Mac beta keeps its own library. Use Backup & restore in Studio to move your music and practice history. Keep your originals.'

@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f9f7f1">
+  <meta name="referrer" content="same-origin">
+  <title>iPad sharing · Music Practice Studio</title>
+  <link rel="icon" href="/studio/mark.svg">
+  <script src="/screen.js" defer></script>
+  <style>
+    @font-face { font-family: DM; src: url(/fonts/DMSans_400Regular.woff); font-display: swap; }
+    @font-face { font-family: DM; src: url(/fonts/DMSans_700Bold.woff); font-weight: 700; font-display: swap; }
+    @font-face { font-family: Title; src: url(/fonts/Playfair.woff); font-weight: 700; font-display: swap; }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      width: min(90%, 1050px);
+      margin: auto;
+      background: #f9f7f1;
+      color: #192f31;
+      font: 1rem/1.5 DM, system-ui, sans-serif;
+    }
+    header, .brand, footer, .state, .actions, .awake, button { display: flex; align-items: center; gap: 10px; }
+    header, footer { justify-content: space-between; }
+    header { padding-block: 24px; border-bottom: 1px solid #d9dbd1; }
+    .brand { font-size: 1.25rem; letter-spacing: -.05em; }
+    .state { color: #5c5348; font-weight: 700; font-size: .94rem; }
+    .state::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      background: #b3671b;
+      border-radius: 50%;
+      box-shadow: 0 0 0 4px #f8e6ca;
+    }
+    [data-state="paired"] .state::before { background: #067269; box-shadow: 0 0 0 4px #d7eae1; }
+    [data-state="offline"] .state::before, [data-state="ended"] .state::before {
+      background: #676e6c; box-shadow: 0 0 0 4px #e5e7e2;
+    }
+    main { margin-block: clamp(30px, 7vh, 86px); }
+    #pair, #notice { display: grid; grid-template-columns: 1fr minmax(300px, 42%); align-items: center; gap: 7%; }
+    h1, h2, p, ol, figure { margin: 0; }
+    h1 { font: 700 clamp(2.5rem, 5.3vw, 4rem)/1.1 Title, Georgia, serif; letter-spacing: -.045em; }
+    h2 { font-size: 1.25rem; letter-spacing: -.025em; line-height: 1.35; }
+    p { color: #54625e; }
+    ol { list-style: none; padding: 0; counter-reset: step; }
+    li { position: relative; margin-top: clamp(20px, 3.8vh, 36px); padding-left: 48px; counter-increment: step; }
+    li::before {
+      content: counter(step);
+      position: absolute;
+      inset: -2px auto auto 0;
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-weight: 700;
+      color: #253d78;
+      background: #e4e9fa;
+    }
+    li + li::before { background: #f9e6ce; color: #8b3d1b; }
+    li p { margin-top: 7px; max-width: 40ch; }
+    #code {
+      display: block;
+      font-size: clamp(2rem, 4.2vw, 3rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .08em;
+      word-spacing: .13em;
+      margin-top: 6px;
+      color: #075c55;
+      white-space: nowrap;
+    }
+    .hint, #expiry { font-size: .93rem; }
+    .hint { margin-top: 0; }
+    figure {
+      background: #fffefb;
+      border-radius: 24px;
+      box-shadow: 0 2px 3px #293b3009, 0 9px 30px #293b3008, 0 0 0 1px #293b3018;
+      text-align: center;
+      overflow: hidden;
+    }
+    .art { position: relative; display: grid; place-items: center; background: #1f3939; padding-block: 30px; }
+    .staff { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #qr { position: relative; background: white; width: min(72%, 260px); height: auto; border-radius: 12px; }
+    #instruments { width: min(78%, 245px); margin: 16px auto; }
+    figcaption { padding: 20px clamp(15px, 2vw, 26px) 22px; }
+    #address { overflow-wrap: anywhere; user-select: all; font-size: .93rem; }
+    #copy { margin: 14px auto 0; background: #1f3939; color: #fffefb; border-color: transparent; }
+    #copy:hover { background: #075c55; }
+    #copyStatus:not(:empty) { margin-top: 8px; font-size: .9rem; }
+    #notice p { margin-top: 20px; max-width: 44ch; font-size: 1.1rem; }
+    #devices { width: min(100%, 350px); margin: auto; }
+    footer { border-top: 1px solid #d9dbd1; padding-block: 24px; gap: 20px; }
+    .awake { align-items: flex-start; }
+    .awake svg { margin-top: 2px; }
+    button {
+      cursor: pointer;
+      justify-content: center;
+      padding: 10px 18px;
+      background: none;
+      border: 1px solid #bbc3ba;
+      color: inherit;
+      font: 700 .97rem/1.4 DM, system-ui, sans-serif;
+      border-radius: 32px;
+    }
+    button:hover { background: #e9ede6; }
+    button:focus-visible { outline: 3px solid #067269; outline-offset: 4px; }
+    button svg, .awake svg { width: 20px; height: 20px; flex: none; stroke-linejoin: round; stroke-linecap: round; }
+    .actions { flex-wrap: wrap; }
+    #stop { color: #8b3d1b; border-color: #d8bfae; }
+    #stop:hover { background: #f9e6ce; }
+    @media (max-height: 700px) and (min-width: 761px) {
+      main { margin-block: 25px; }
+      header, footer { padding-block: 15px; }
+      #qr { width: min(72%, 225px); }
+      .art, figcaption { padding-block: 16px; }
+    }
+    @media (max-width: 760px) {
+      body { width: min(90%, 490px); }
+      header, footer { align-items: flex-start; flex-direction: column; gap: 16px; }
+      .state { margin-left: 4px; }
+      #pair, #notice { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+      #devices { max-width: 230px; }
+      #code { font-size: clamp(1.35rem, 7vw, 2.25rem); }
+      li { padding-left: 41px; }
+      main { margin-block: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <strong class="brand"><img src="/studio/mark.svg" width="40" height="40" alt="">Music Practice Studio</strong>
+    <span id="state" class="state" role="status">Connecting…</span>
+  </header>
+  <main>
+    <section id="pair" hidden>
+      <div>
+        <h1>Pair your iPad</h1>
+        <ol>
+          <li>
+            <h2 id="first">Scan with your iPad camera</h2>
+            <p id="guide">Tap the link to open Studio in Safari. If ngrok asks, choose <strong>Visit Site</strong>.</p>
+          </li>
+          <li>
+            <h2>Enter this code on your iPad</h2>
+            <span id="code"></span>
+            <p class="hint">Keep this code private. <span id="codeExpiry"></span></p>
+          </li>
+        </ol>
+        <p class="hint">The pairing page is public. Music and edits travel through ngrok. Your paired iPad can change your laptop’s library.</p>
+      </div>
+      <figure>
+        <div class="art">
+          <svg class="staff" viewBox="0 0 400 280" preserveAspectRatio="none" fill="none" aria-hidden="true">
+            <g stroke="#85b3a1" stroke-width="1.2" opacity=".55">
+              <path d="M-10 110C130 -55 290 295 410 118"/>
+              <path d="M-10 124C130 -41 290 309 410 132"/>
+              <path d="M-10 138C130 -27 290 323 410 146"/>
+              <path d="M-10 152C130 -13 290 337 410 160"/>
+              <path d="M-10 166C130 1 290 351 410 174"/>
+            </g>
+            <circle cx="28" cy="97" r="6" fill="#ffc05f"/>
+            <circle cx="370" cy="194" r="6" fill="#ffc05f"/>
+          </svg>
+          <img id="qr" width="260" height="260" alt="Scan to open the Studio link on your iPad" hidden>
+          <svg id="instruments" viewBox="0 0 216 85" fill="none" stroke="#fffefb" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+            <rect x="12" y="12" width="88" height="56" rx="6" fill="#1f3939"/>
+            <path d="M3 68h106q0 9-10 9H13Q3 77 3 68Z" fill="#fffefb"/>
+            <rect x="160" y="3" width="53" height="74" rx="8" fill="#1f3939"/>
+            <path d="M181 69h11M41 37v6m7-12v18m8-25v32m8-23v14m7-10v6M174 36v5m6-10v15m6-20v25m6-18v11m6-8v5"/>
+            <path d="M115 40h31" stroke="#ffc05f" stroke-width="5" stroke-dasharray="0 10"/>
+          </svg>
+        </div>
+        <figcaption>
+          <p id="address" dir="ltr"></p>
+          <button id="copy" type="button">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v13h2"/>
+            </svg>
+            Copy link
+          </button>
+          <p id="copyStatus" role="status"></p>
+        </figcaption>
+      </figure>
+    </section>
+    <section id="notice">
+      <div>
+        <h1 id="title">Opening Studio…</h1>
+        <p id="description">Checking the connection to your laptop.</p>
+        <noscript>Enable JavaScript to see the pairing code.</noscript>
+      </div>
+      <svg id="devices" viewBox="0 0 320 206" aria-hidden="true" fill="none" stroke="#1f3939" stroke-width="4" stroke-linecap="round">
+        <circle cx="151" cy="102" r="98" fill="#e4e9fa" stroke="none"/>
+        <rect x="20" y="42" width="146" height="99" rx="9" fill="#1f3939"/>
+        <path d="M8 141h171q-2 14-15 14H23Q10 155 8 141Z" fill="#fffefb"/>
+        <rect x="219" y="28" width="92" height="130" rx="13" fill="#fffefb"/>
+        <path d="M251 145h28M74 85v10m10-21v32m10-42v51m10-36v22m10-16v10" stroke="#fff9ef" stroke-width="6"/>
+        <path d="M252 145h26M247 86v9m9-19v29m9-38v47m9-34v21m9-15v9"/>
+        <path d="M179 90h31" stroke="#bb651a" stroke-width="8" stroke-dasharray="0 14"/>
+      </svg>
+    </section>
+  </main>
+  <footer id="footer" hidden>
+    <div class="awake">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <rect x="4" y="3" width="16" height="13" rx="2"/><path d="M2 19h20"/>
+      </svg>
+      <div>Keep this laptop awake while you practice.<p id="expiry"></p></div>
+    </div>
+    <div class="actions">
+      <form method="post" action="/reset"><button id="reset" type="submit">New code</button></form>
+      <form method="post" action="/stop"><button id="stop" type="submit">Stop sharing</button></form>
+    </div>
+  </footer>
+</body>
+</html>

@@ -25,9 +25,19 @@ Both Mac downloads require macOS 13.5 or later. Check the Apple menu → **About
 - **Play your own instrument** by allowing microphone access when you choose a listening exercise. Headphones help prevent the microphone picking up the app. Calibrate for your instrument and room. Chord feedback is an estimate. You can also play on screen.
 - **Bring sheet music** through Piano → Pieces. MusicXML and MIDI are playable directly. PDF and image files can be saved for reading. For local note recognition, double-click **Set Up Scanner** once with internet access and follow the installer prompts. On Windows, keep the default installation folder. Check recognized notes against your original before practicing.
 
+## Optional iPad practice
+
+Use this if your extracted folder includes **Start iPad**, or run `npm run ipad` from the current source. Normal Studio practice works without an account. Sharing requires internet and a configured [ngrok CLI](https://ngrok.com/download) on your laptop. Install `qrencode` there for an optional QR code.
+
+1. Double-click **Start iPad** on your laptop. Keep the launch windows open and the laptop awake. If the pairing screen doesn’t open, use the local address printed in the terminal.
+2. Scan the QR with the iPad Camera or copy the link into Safari. Tap **Visit Site** if asked. Enter the eight digits shown on the laptop. Use **New code** after ten minutes or five incorrect attempts.
+3. Choose **Piano → Pieces → Sheet → Read full page** or open a listening exercise and allow microphone access. **Disconnect** on the Studio page signs out the iPad. **Stop sharing** on your laptop ends the connection. It also stops after four hours.
+
+The pairing page is public and works outside your Wi-Fi. Keep the one-time code private. One paired browser can read, change and delete music and practice records on your laptop. Files and requests pass through ngrok. Microphone audio stays on the device you play on. Backups and restores are available on the laptop only.
+
 ## Save, move and update
 
-The launcher starts a server on the loopback interface only. The library belongs to your computer’s user account. Anyone able to access this running local app can use that library. Your sheet music and microphone audio stay on your computer. The optional scanner setup downloads a separate program.
+**Start Studio** starts a server on the loopback interface only. The library belongs to your computer’s user account. Anyone able to access this running local app can use that library. With iPad sharing off, your sheet music and microphone audio stay on your computer. The optional scanner setup downloads a separate program.
 
 - Windows stores data in `%LOCALAPPDATA%\Music Practice Studio\Library`.
 - Mac stores data in `~/Library/Application Support/Music Practice Studio/Library`.

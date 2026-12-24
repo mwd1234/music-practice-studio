@@ -30,8 +30,8 @@ export function createApp(options = {}) {
 }
 
 /** @param {import('node:http').IncomingMessage} request @param {import('node:http').ServerResponse} response
- * @param {boolean} shared @param {boolean} beta */
-async function serveFile(request, response, shared, beta) {
+ * @param {boolean|'paired'} shared @param {boolean} beta */
+export async function serveFile(request, response, shared, beta) {
   try {
     const { pathname } = new URL(request.url ?? '/', 'http://localhost');
     const page = pathname === '/' ? '/studio/' : pathname;
@@ -39,8 +39,9 @@ async function serveFile(request, response, shared, beta) {
     if (!file.startsWith(root + sep)) throw new Error('outside the app');
     const bytes = await readFile(file);
     const mode = beta ? '\n  <meta name="studio-beta" content="mac">' : '';
+    const storage = shared === 'paired' ? 'paired' : 'local';
     const body = shared && extname(file) === '.html'
-      ? bytes.toString().replace('<head>', '<head>\n  <meta name="piano-library" content="local">' + mode) : bytes;
+      ? bytes.toString().replace('<head>', `<head>\n  <meta name="piano-library" content="${storage}">` + mode) : bytes;
     response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' }).end(body);
   } catch {
     response.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');

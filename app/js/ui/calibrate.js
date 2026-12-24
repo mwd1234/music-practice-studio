@@ -1,6 +1,6 @@
 // The active profile and an unsaved take are separate so a cancelled setup
 // (including a hidden tab or disconnected device) can't overwrite a good one.
-import { macBeta } from '../studio-mode.js';
+import { macBeta, paired, savedHere } from '../studio-mode.js';
 import { $, html } from './dom.js';
 import { calibrationKeys } from '../input/profile.js';
 import { createCalibrationStore } from '../input/calibration-store.js';
@@ -63,10 +63,13 @@ export function createCalibrationDialog(mic) {
   const light = diagram();
   const steps = calibrationKeys.map(() => html('span'));
   $('calibrationProgress').replaceChildren(...steps);
-  const store = createCalibrationStore(sharedCalibration);
+  const store = createCalibrationStore(sharedCalibration, paired ? null : undefined);
   let saved = store.current, draft = null, busy = false;
   if (store.shared) {
-    $('calibrationPrivacy').textContent = macBeta
+    $('profileScope').textContent = savedHere;
+    $('calibrationPrivacy').textContent = paired
+      ? 'Your laptop saves calibration measurements for all connected devices. Microphone audio stays on this device and isn’t saved.'
+      : macBeta
       ? 'The Mac beta saves only calibration measurements on this Mac. Microphone audio stays on this device and isn’t saved.'
       : 'Your local library shares these measurements across browsers on this computer. Mic audio stays in this browser and isn’t saved.';
     $('forgetDescription').textContent = macBeta

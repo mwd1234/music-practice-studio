@@ -1,6 +1,6 @@
 // One library entry holds the original page(s) and, once approved, a playable
 // draft. Merely opening a page never submits it for recognition or saves it.
-import { macBeta } from '../studio-mode.js';
+import { macBeta, paired } from '../studio-mode.js';
 import { $ } from './dom.js';
 import { createSheetView, identifySheet } from './sheet-view.js';
 import { createScoreReview } from './score-review.js';
@@ -10,17 +10,22 @@ import * as library from '../library.js';
 /** @typedef {import('../library.js').LibraryEntry} Entry */
 /** @typedef {import('../music/import.js').Imported} Music */
 
+const laptopScanner = 'Couldn’t reach the scanner on your laptop. Keep Studio open there and reconnect this device.';
+
 /** @param {Blob} file @param {string} type @param {AbortSignal} signal */
 async function recognize(file, type, signal) {
-  const offline = 'Start the updated local server with npm start to scan. You can still save the original or attach notes.';
-  if (!['localhost', '127.0.0.1'].includes(location.hostname)) throw new Error(offline);
-  const status = await fetch('/api/scan', { signal, redirect: 'error' });
+  const offline = paired ? laptopScanner : 'Start the updated local server with npm start to scan. You can still save the original or attach notes.';
+  if (!paired && !['localhost', '127.0.0.1'].includes(location.hostname)) throw new Error(offline);
+  const endpoint = new URL('/api/scan', location.origin);
+  const status = await fetch(endpoint, { signal, mode: 'same-origin', redirect: 'error', cache: 'no-store' });
   if (!status.ok || !status.headers.get('content-type')?.includes('json')) throw new Error(offline);
   if (!(await status.json()).available) {
+    if (paired) throw new Error('Set up the scanner on your laptop first, then try again. You can also save the original or attach notes.');
     throw new Error('Choose Set up scanner in the Studio window and retry. For the ZIP download, open Set Up Scanner in the extracted folder. From source, run npm run setup:scanner.');
   }
-  const result = await fetch('/api/scan', { method: 'POST', signal, redirect: 'error',
+  const result = await fetch(endpoint, { method: 'POST', signal, mode: 'same-origin', redirect: 'error',
     headers: { 'Content-Type': type }, body: file });
+  if (paired && (result.status === 401 || result.status === 403)) throw new Error(laptopScanner);
   if (!result.ok) throw new Error((await result.json()).error || 'The scan could not be completed.');
   return new File([await result.blob()], 'Scan.musicxml');
 }
@@ -149,7 +154,9 @@ export function createSheets({ audio, prepare, muted, unmute, saved, practice })
     $('saveSheet').className = playable ? 'primary' : 'secondary';
     $('saveSheet').textContent = playable ? (muted() ? 'Save & open player' : 'Save & play') : 'Save for reading only';
     const location = library.shared() ? 'Shared across browsers on this computer.' : 'Saved only in this browser.';
-    $('sheetPrivacy').textContent = macBeta
+    $('sheetPrivacy').textContent = paired
+      ? (playable ? 'Saved pieces and notes stay on your laptop.' : 'Save the pages on your laptop without playback. You can scan later.')
+      : macBeta
       ? (playable ? 'The original and notes stay together in the Mac beta library.' : 'You can attach notes later in Pieces.')
       : playable ? location : 'Pages only, without playback. You can scan later.';
     $('reviewTitle').textContent = source?.scanPage ? `Notes from page ${source.scanPage}` : 'Check the notes';
@@ -230,13 +237,15 @@ export function createSheets({ audio, prepare, muted, unmute, saved, practice })
       $('sheetReview').parentElement.scrollTop = 0;
       if (listenAfterScan && !document.hidden && !muted()) review.play();
     } catch (e) {
-      if (!controller.signal.aborted) error(!attached && e instanceof TypeError ? 'Could not reach the local scanner. Check the server and try again.' : e instanceof Error ? e.message : 'The score could not be read.');
+      const unreachable = paired ? laptopScanner : 'Could not reach the local scanner. Check the server and try again.';
+      if (!controller.signal.aborted) error(!attached && e instanceof TypeError ? unreachable : e instanceof Error ? e.message : 'The score could not be read.');
     } finally {
       if (pending === controller) { pending = null; options(); }
     }
   }
 
   if (!macBeta) {
+    if (paired) $('scanProgress').querySelector('p').textContent = 'The scanner runs on your laptop. Longer scores can take a few minutes.';
     $('scanNotes').onclick = () => draft(null, true);
     $('rescan').onclick = () => draft();
   }
@@ -311,7 +320,9 @@ export function createSheets({ audio, prepare, muted, unmute, saved, practice })
     $('sheetName').value = entry?.title ?? (file.name.replace(/\.[^.]+$/, '').trim() || 'Untitled').slice(0, 120);
     $('sheetHeading').textContent = entry?.title || 'Add sheet music';
     const format = type === 'application/pdf' ? 'PDF' : type === 'image/png' ? 'PNG' : 'JPG';
-    $('scanOptions').querySelector('p').textContent = format === 'PDF'
+    $('scanOptions').querySelector('p').textContent = paired
+      ? 'Send this ' + (format === 'PDF' ? 'PDF' : 'photo') + ' to your laptop to read the notes and check each measure before playback.'
+      : format === 'PDF'
       ? 'Scan on this computer, then automatically check each bar against the PDF before playback.'
       : 'Use an upright photo. We’ll straighten the scan and check both hands against the photo before playback.';
     $('sheetInfo').textContent = `${format} · ${pages} ${pages === 1 ? 'page' : 'pages'} · ${file.name}`;

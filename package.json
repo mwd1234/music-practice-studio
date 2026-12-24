@@ -11,6 +11,7 @@
     "setup:scanner": "node scripts/setup-scanner.mjs",
     "start": "node scripts/serve.mjs",
     "launch": "node scripts/launch.mjs",
+    "ipad": "node scripts/ipad.mjs",
     "test": "node --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "test:scanner": "node scripts/check-scanner.mjs",

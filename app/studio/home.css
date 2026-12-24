@@ -26,6 +26,18 @@ h2 { font-size: 2.3rem; }
 .caption svg { width: 48px; height: 48px; padding: 12px; border-radius: 50%; background: #e4e9fa; color: #253d78; }
 #openGuitar svg { color: #8b3d1b; background: #f9e6ce; }
 #studioBackup { padding: 9px 16px; border: 1px solid #c6ccc3; border-radius: 30px; font-size: .9rem; }
+#pairedConnection, #pairedConnection span { display: flex; align-items: center; gap: 14px; font-size: .9rem; }
+#pairedConnection span { gap: 8px; color: #075f58; font-weight: 700; }
+#pairedConnection span::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #067269; }
+#disconnect { min-height: 44px; padding: 8px 16px; background: #fffefb; border: 1px solid #c6ccc3; border-radius: 30px; }
+#disconnect:hover { background: #e9ede6; }
+@media (max-width: 690px) {
+  .masthead:has(#pairedConnection:not([hidden])) { flex-wrap: wrap; gap: 12px; }
+  #pairedConnection { width: 100%; justify-content: space-between; }
+  #pairedConnection, #pairedConnection span { font-size: .82rem; gap: 6px; }
+  #disconnect { padding-inline: 12px; }
+}
+@media print { #pairedConnection { display: none; } }
 footer { margin-top: 30px; color: #50605d; font-size: .9rem; }
 #help { padding-block: 8px; }
 #help:hover { text-decoration: underline; }

@@ -7,10 +7,12 @@ const conflict = error => error instanceof Error && 'status' in error && error.s
 /** A local server owns one calibration across pieces and browsers. A static
  * copy continues to use localStorage and makes no library requests.
  * @param {((change?:object)=>Promise<any>)|null} exchange
- * @param {()=>Pick<Storage,'getItem'|'setItem'|'removeItem'>} storage */
+ * @param {null|(()=>Pick<Storage,'getItem'|'setItem'|'removeItem'>)} storage Pass null for a paired device without legacy migration. */
 export function createCalibrationStore(exchange, storage = () => localStorage) {
   let legacy = null;
-  try { legacy = readCalibration(storage().getItem(key)); } catch { /* Browser storage blocked. */ }
+  if (storage) {
+    try { legacy = readCalibration(storage().getItem(key)); } catch { /* Browser storage blocked. */ }
+  }
   let current = exchange ? null : legacy;
   let revision = null;
 

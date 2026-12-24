@@ -1,6 +1,6 @@
 // Shared by Guitar 101, the hub and Strum Run. Static installations retain
 // their original browser keys. Never scan or send unrelated browser values.
-import { macBeta } from './studio-mode.js';
+import { macBeta, paired } from './studio-mode.js';
 import { sharedGuitar } from './library.js';
 import { mergeGuitar, readGuitar, scoreKey } from './guitar-progress.js';
 
@@ -53,6 +53,8 @@ function migrate() {
 }
 
 function cache() {
+  // A temporary tunnel address may be reused with a different library.
+  if (paired) return false;
   try {
     // A page close can interrupt a request while the next change is queued.
     // Cache both until the server acknowledges the first one.
@@ -83,11 +85,12 @@ async function sync() {
       inFlight = {};
       cache();
     } while (Object.keys(pending).length);
-    status(macBeta ? 'Progress is saved in the Mac beta library.' : 'Progress is shared across browsers on this computer.');
+    status(paired ? 'Progress is saved on your laptop.'
+      : macBeta ? 'Progress is saved in the Mac beta library.' : 'Progress is shared across browsers on this computer.');
   } finally { sending = false; }
 }
 
-if (sharedGuitar) {
+function loadBrowserProgress() {
   try {
     const saved = JSON.parse(localStorage.getItem(cacheKey));
     if (saved) {
@@ -98,12 +101,16 @@ if (sharedGuitar) {
       cache();
     }
   } catch { /* The library works even if browser storage is blocked. */ }
-  await sync();
   window.addEventListener('storage', event => {
     if (event.key !== cacheKey || !event.newValue) return;
     try { progress = mergeGuitar(progress, JSON.parse(event.newValue).progress); }
     catch { /* Ignore a malformed cache. */ }
   });
+}
+
+if (sharedGuitar) {
+  if (!paired) loadBrowserProgress();
+  await sync();
   window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 } else {
   try {
@@ -129,7 +136,7 @@ export function setGuitar(key, value) {
   const change = changeFor(key, value);
   progress = mergeGuitar(progress, change);
   pending = mergeGuitar(pending, change);
-  if (reset) {
+  if (reset && !paired) {
     try { localStorage.removeItem(keys[key]); } catch { /* Older browser copy. */ }
   }
   cache();

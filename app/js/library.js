@@ -1,6 +1,6 @@
 // The local server can share saved pieces between browsers on this computer.
 // Static copies keep using IndexedDB. Temporary pieces never enter either library.
-import { macBeta } from './studio-mode.js';
+import { macBeta, paired } from './studio-mode.js';
 import { changeFolders, readFolders, starterFolders } from './folders.js';
 import { readAttempt, readHistory, withAttempt } from './history.js';
 import { changeFinger, readChoices } from './engine/fingering.js';
@@ -87,11 +87,11 @@ async function browserRead(id) {
   return { file: new File([bytes], name, { type, lastModified }), music };
 }
 
-// Only the loopback server opts in. Resolve from the actual origin, ignore
-// document base URLs, and refuse redirects even on a same-origin request.
-const endpoint = ['localhost', '127.0.0.1'].includes(globalThis.location?.hostname)
-  && globalThis.document?.querySelector('meta[name="piano-library"][content="local"]')
-  ? new URL('/api/library', location.origin).href : null;
+// Resolve from the actual origin, ignore document base URLs and refuse redirects.
+const local = ['localhost', '127.0.0.1'].includes(globalThis.location?.hostname)
+  && globalThis.document?.querySelector('meta[name="piano-library"][content="local"]');
+const endpoint = paired || local ? new URL('/api/library', location.origin).href : null;
+const laptopUnavailable = 'Couldn’t reach your laptop’s library. Keep Studio open on your laptop and reconnect this device.';
 let browserOnly = !endpoint;
 let connected = false;
 /** @type {Error|null} */
@@ -123,15 +123,20 @@ async function request(method, id, body) {
     // Allow small practice and settings writes to finish across a
     // quick refresh without applying keepalive to file uploads.
     keepalive: (typeof id === 'object' || setting) && method === 'POST' && payload.length < 48 * 1024,
-    signal: setting ? AbortSignal.timeout(6000) : undefined,
+    // Allow file transfers more time than the catalogue on a wireless connection.
+    signal: setting ? AbortSignal.timeout(6000) : paired ? AbortSignal.timeout(id === undefined ? 15000 : 120000) : undefined,
   };
   let response;
   try {
     response = await fetch(endpoint + path, { ...options, mode: 'same-origin', redirect: 'error', cache: 'no-store' });
   } catch {
+    if (paired) throw new Error(laptopUnavailable);
     throw new Error(macBeta ? 'Could not reach the Mac beta library. Reopen Studio and try again.' : 'Could not reach the shared music library. Check that the local server is running and try again.');
   }
   const data = await response.json().catch(() => null);
+  if (paired && (!data || response.status === 401 || response.status === 403)) {
+    throw new LibraryError(laptopUnavailable, response.status);
+  }
   if (!response.ok) {
     throw new LibraryError(data?.error || 'Could not access the shared music library. Try again.', response.status);
   }
@@ -176,6 +181,7 @@ async function send(entry, file, music, update = false) {
 async function catalogue() {
   const data = await request('GET');
   if (!Array.isArray(data.entries) || !Array.isArray(data.removed)) {
+    if (paired) throw new Error(laptopUnavailable);
     throw new Error(macBeta ? 'Could not read the Mac beta library. Reopen Studio and try again.' : 'The shared music library could not be read. Check the local server and try again.');
   }
   return data;
@@ -189,13 +195,16 @@ async function listEntries() {
   catch (error) {
     // A static server may lack this route. Once connected, fail explicitly
     // rather than accidentally splitting subsequent saves across libraries.
-    if (!connected && error instanceof LibraryError && error.status === 404) {
+    if (!paired && !connected && error instanceof LibraryError && error.status === 404) {
       browserOnly = true;
       return browserList();
     }
     throw error;
   }
   connected = true;
+  // A paired device may have been connected to a different laptop in the past.
+  // Never import, display or modify browser copies during this session.
+  if (paired) return server.entries;
 
   // Never overwrite another browser's edits or revive a deleted piece. An
   // interrupted migration is safe to retry, using the original IDs and files.
@@ -376,7 +385,7 @@ export async function songEntries() {
   const server = endpoint ? await catalogue() : { entries: [], removed: [] };
   const known = new Set([...server.entries.map(e => e.id), ...server.removed]);
   const entries = server.entries.map(e => ({ ...e, open: () => readFromServer(e.id) }));
-  const browser = await browserList().catch(error => { if (!endpoint) throw error; return []; });
+  const browser = paired ? [] : await browserList().catch(error => { if (!endpoint) throw error; return []; });
   for (const entry of browser) {
     if (!known.has(entry.id)) entries.push({ ...entry, open: () => browserRead(entry.id) });
   }
@@ -402,6 +411,7 @@ export async function getFile(id) { return (await read(id)).file; }
 export async function remove(id) {
   const remote = await useServer();
   if (remote) await request('DELETE', id);
+  if (paired) return;
   const removal = run(['pieces', 'files', 'organization'], 'readwrite', tx => {
     const index = tx.objectStore('organization');
     index.delete(historyKey(id));

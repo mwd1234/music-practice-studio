@@ -15,5 +15,9 @@ Set Up Scanner once while online. Follow the prompts.
 Use Backup & restore before moving to another computer. Backups contain
 your private music. Keep them somewhere safe.
 
+Optional iPad practice requires a configured ngrok account on your laptop.
+Read the iPad section of README.md before opening Start iPad. It creates
+a public pairing page. Keep your code private and stop sharing after use.
+
 Instructions and updates
 https://github.com/mwd1234/music-practice-studio

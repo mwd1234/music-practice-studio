@@ -1,0 +1,74 @@
+@font-face { font-family: DM; src: url(/fonts/DMSans_400Regular.woff); font-display: swap; }
+@font-face { font-family: DM; src: url(/fonts/DMSans_700Bold.woff); font-weight: 700; font-display: swap; }
+@font-face { font-family: Title; src: url(/fonts/Playfair.woff); font-weight: 700; font-display: swap; }
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  font: 1rem/1.55 DM, system-ui, sans-serif;
+  background: #f9f7f1;
+  color: #192f31;
+}
+header {
+  width: min(90%, 1280px);
+  margin: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 0;
+  border-bottom: 1px solid #d9dbd1;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -.05em;
+}
+main { width: min(88%, 26rem); margin: clamp(32px, 10svh, 120px) auto 32px; text-align: center; }
+.devices { display: block; width: 11rem; margin: 0 auto 24px; }
+h1 { font: 700 clamp(2rem, 8vw, 3rem)/1.14 Title, Georgia, serif; letter-spacing: -.043em; margin: 0; }
+p { margin: 0; color: #50605d; text-wrap: pretty; }
+#instructions { margin: 16px auto 28px; max-width: 37ch; font-size: 1.0625rem; }
+form { min-width: 0; text-align: left; }
+label { font-weight: 700; }
+input, button { display: block; width: 100%; color: inherit; font: inherit; border-radius: 14px; }
+input {
+  margin-top: 7px;
+  padding: 10px .25em 10px .45em;
+  font-size: clamp(1.3rem, 6.5vw, 2rem);
+  letter-spacing: .2em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  background: #fffefb;
+  border: 1px solid #77857f;
+}
+:focus-visible { outline: 3px solid #067269; outline-offset: 3px; }
+#error { color: #952e19; margin-top: 10px; font-weight: 700; }
+#error:empty { display: none; }
+button {
+  border: none;
+  margin-top: 16px;
+  padding: 14px 20px;
+  background: #1f3939;
+  color: #fffefb;
+  font-weight: 700;
+  font-size: 1.0625rem;
+  cursor: pointer;
+}
+button span { color: #ffc05f; margin-left: 5px; }
+button:hover, button:active { background: #075e57; }
+.tip { margin: 18px auto 0; max-width: 31ch; text-align: center; font-size: .925rem; }
+@media (max-width: 620px), (max-height: 600px) {
+  header { padding: 14px 0; font-size: 1rem; }
+  header img { width: 32px; height: 32px; }
+  main { margin-top: clamp(20px, 6svh, 50px); }
+  .devices { width: 9rem; margin-bottom: 16px; }
+  #instructions { margin: 12px auto 22px; font-size: 1rem; }
+}
+@media (max-height: 600px) {
+  .devices { display: none; }
+  h1 { font-size: 2rem; }
+}
+@media (max-height: 600px) and (min-width: 560px) {
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 6%; width: min(90%, 52rem); text-align: left; }
+  input { font-size: clamp(1.2rem, 3.4vw, 1.7rem); }
+  .tip { margin-top: 10px; }
+}

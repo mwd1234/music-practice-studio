@@ -1,4 +1,4 @@
-import { macBeta, savedHere } from '../studio-mode.js';
+import { macBeta, paired, savedHere } from '../studio-mode.js';
 import { $, html, svg } from './dom.js';
 import { circle, keyDetails, neighbor, quizQuestions, quizTopics, respell, signatureName, slot, triadInPiece, voicing } from '../music/fifths.js';
 import { isBlackKey, midiOf } from '../music/pitch.js';
@@ -333,6 +333,7 @@ function studyRecord(refresh) {
   let latest = 0;
 
   function cache() {
+    if (paired) return 'Offline · this tab only';
     try {
       const stored = localStorage.getItem(key);
       if (stored) Object.assign(progress, mergeFifths(progress, readFifths(JSON.parse(stored))));

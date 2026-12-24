@@ -13,6 +13,10 @@
 <body>
   <header class="masthead">
     <div class="brand"><img src="/studio/mark.svg" width="40" height="40" alt="">Music Practice Studio</div>
+    <form id="pairedConnection" action="/disconnect" method="post" hidden>
+      <span>Connected to your laptop</span>
+      <button type="submit" id="disconnect">Disconnect</button>
+    </form>
     <button type="button" id="studioBackup" hidden aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v9h16v-9M12 3v11m-4-4 4 4 4-4"/></svg>
       Backup &amp; restore
@@ -38,7 +42,7 @@
       </a>
     </div>
     <footer>
-      <span id="storage"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10m-5 0v-4"/></svg><span data-mac-beta="Saved in the Mac beta">Saved on this computer</span></span>
+      <span id="storage"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10m-5 0v-4"/></svg><span data-paired="Saved on your laptop" data-mac-beta="Saved in the Mac beta">Saved on this computer</span></span>
       <button type="button" id="help" aria-haspopup="dialog">Getting started <span aria-hidden="true">↗</span></button>
     </footer>
   </main>
@@ -49,11 +53,11 @@
       <h3>Start small</h3>
       <p>In Piano, try First Steps from Pieces, then choose Start today’s practice. In Guitar, use Tuner first and follow Guitar 101. Return here through the Studio link to switch instruments.</p>
       <h3>Use your own instrument</h3>
-      <p>Choose the microphone in a listening exercise and allow access when prompted. Use headphones so the microphone hears only you. Sound analysis runs on this computer.</p>
+      <p data-paired="Choose the microphone in a listening exercise and allow access when prompted. Sound analysis runs on this device. Use headphones so the mic hears only you.">Choose the microphone in a listening exercise and allow access when prompted. Use headphones so the microphone hears only you. Sound analysis runs on this computer.</p>
       <h3>Bring your music</h3>
-      <p data-mac-beta="In Piano, open Pieces to add MusicXML or MIDI for playback. Save a PDF or photo to read, or attach its matching MusicXML or MIDI file to practice from the page. Keep your originals.">Open Pieces in Piano to add music. For photos and scanned PDFs, choose Set up scanner in the Studio window or open Set Up Scanner in the ZIP’s extracted folder. Setup needs internet once. Keep your original files.</p>
+      <p data-paired="Open Pieces in Piano to add music. Scans send your PDF or photo to your laptop, where the scanner runs. Set up the scanner on your laptop first. Keep your originals." data-mac-beta="In Piano, open Pieces to add MusicXML or MIDI for playback. Save a PDF or photo to read, or attach its matching MusicXML or MIDI file to practice from the page. Keep your originals.">Open Pieces in Piano to add music. For photos and scanned PDFs, choose Set up scanner in the Studio window or open Set Up Scanner in the ZIP’s extracted folder. Setup needs internet once. Keep your original files.</p>
       <h3>Keep your progress</h3>
-      <p data-mac-beta="The Mac beta keeps its own library on this Mac. Use Backup &amp; restore to move your music and progress between Studio versions or computers. Display and sound preferences stay in the app.">Leave the launch window open while practicing. Use Backup &amp; restore to move your shared library to another computer. Your browser keeps its own display and sound preferences.</p>
+      <p data-paired="Keep Studio open on your laptop while you practice. Your laptop stores saved pieces and practice history. Display and sound preferences stay in this browser. To end this session, return here and choose Disconnect." data-mac-beta="The Mac beta keeps its own library on this Mac. Use Backup &amp; restore to move your music and progress between Studio versions or computers. Display and sound preferences stay in the app.">Leave the launch window open while practicing. Use Backup &amp; restore to move your shared library to another computer. Your browser keeps its own display and sound preferences.</p>
     </form>
   </dialog>
 </body>
