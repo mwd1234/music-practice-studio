@@ -9,6 +9,7 @@
 #newFolder .icon, #songs .icon { width: 18px; height: 18px; }
 #newFolder:hover { background: #edf4ff; text-decoration: none; }
 #fileError { padding: 0 22px; }
+#libraryLoading { padding: 16px 24px; color: #354764; }
 .libraryBody { display: grid; grid-template-columns: clamp(180px, 26%, 212px) minmax(0, 1fr); }
 #folders {
   display: flex; flex-direction: column; gap: 4px; padding: 16px 12px;

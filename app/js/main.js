@@ -901,6 +901,12 @@ $('library').onclick = () => {
   lesson.stopDemo();
   mic.disconnect();
   quiet();
+  // A tap can arrive before the first catalogue request finishes over Wi-Fi.
+  // Keep the dialog open and populate it when startup finishes.
+  if (!$('libraryLoading').hidden) {
+    $('libraryDialog').showModal();
+    return;
+  }
   fileError(storageError);
   listSongs();
   $('libraryDialog').showModal();
@@ -927,7 +933,7 @@ $('libraryDialog').ondrop = event => {
   event.preventDefault();
   $('addSheet').classList.remove('drop');
   const [file] = event.dataTransfer.files;
-  if (file) viewSheet(file);
+  if (file) ready.then(() => { if ($('libraryDialog').open) viewSheet(file); });
 };
 $('file').onchange = async () => {
   const [file] = $('file').files;
@@ -1073,4 +1079,11 @@ async function start() {
     warn('The music could not be loaded. Start the app with “npm start” and reload.');
   }
 }
-start();
+const ready = start().finally(() => {
+  $('libraryLoading').hidden = true;
+  $('newFolder').hidden = $('libraryBody').hidden = false;
+  if ($('libraryDialog').open) {
+    fileError(storageError);
+    listSongs();
+  }
+});

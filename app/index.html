@@ -622,11 +622,12 @@
 <dialog id="libraryDialog" aria-labelledby="libraryTitle">
   <div class="dialogHead">
     <h2 id="libraryTitle">Pieces</h2>
-    <button id="newFolder" class="textButton" aria-haspopup="dialog"><svg class="icon"><use href="#i-plus"/></svg>New folder</button>
+    <button id="newFolder" class="textButton" aria-haspopup="dialog" hidden><svg class="icon"><use href="#i-plus"/></svg>New folder</button>
     <button class="iconBtn close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
   </div>
+  <p id="libraryLoading" role="status">Loading pieces…</p>
   <p class="error" id="fileError" role="alert" hidden></p>
-  <div class="libraryBody">
+  <div class="libraryBody" id="libraryBody" hidden>
     <nav id="folders" aria-label="Piece folders"></nav>
     <section class="folderContents" aria-labelledby="folderTitle">
       <div class="folderHead">
