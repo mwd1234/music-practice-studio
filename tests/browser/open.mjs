@@ -111,10 +111,22 @@ export function installGuitarMic(page, deny = false) {
           source.connect(gain);
           return source;
         }));
-        const end = new Promise(resolve => { sources.at(-1).onended = resolve; });
-        const start = capture.currentTime + 0.03;
-        sources.forEach((source, i) => source.start(start + i * gap, 0, 0.46));
-        await end;
+        // Completing calibration closes the context while the last pluck is
+        // still ringing. Closed contexts need not dispatch a source's ended event.
+        const clock = capture;
+        await new Promise((resolve, reject) => {
+          const listener = () => { if (clock.state === 'closed') finish(); };
+          const finish = () => {
+            clearTimeout(timeout);
+            clock.removeEventListener('statechange', listener);
+            resolve(true);
+          };
+          const timeout = setTimeout(() => reject(new Error('Guitar test input did not finish')), 5000);
+          clock.addEventListener('statechange', listener);
+          sources.at(-1).onended = finish;
+          const start = clock.currentTime + 0.03;
+          sources.forEach((source, i) => source.start(start + i * gap, 0, 0.46));
+        });
         // Leave silence so the analyser releases the previous attack.
         await new Promise(resolve => setTimeout(resolve, 200));
       },
