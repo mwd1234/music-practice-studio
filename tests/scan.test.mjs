@@ -110,13 +110,18 @@ test('cancellation and timeout release the single scanner slot after cleanup', a
   for (const timeout of [false, true]) {
     const log = new EventEmitter();
     const scan = createScanner({ command, timeoutMs: timeout ? 150 : 4000, run: async (_, input, output, cwd, signal) => {
+      // Disk setup can use up the deadline before the fake reader starts.
+      // Mirror the real reader and never wait for an already delivered event.
+      signal.throwIfAborted();
       const cancelled = once(signal, 'abort');
       log.emit('running', cwd);
       await cancelled;
     } });
     const started = once(log, 'running');
     const { response, done } = call(scan);
-    const [dir] = await started;
+    const [dir] = await Promise.race([started, done.then(() => {
+      throw new Error('Scanner finished before the fake reader started (status ' + response.status + ')');
+    })]);
     assert.equal((await request(scan)).status, 409);
     if (!timeout) {
       response.destroyed = true;

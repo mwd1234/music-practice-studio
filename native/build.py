@@ -122,7 +122,10 @@ def mac(work, options, version):
                '-derivedDataPath', derived, '-quiet', 'MARKETING_VERSION=' + version,
                'CURRENT_PROJECT_VERSION=' + str(options.build), 'PRODUCT_BUNDLE_IDENTIFIER=' + identifier]
     if archive:
-        result = work / f'Studio-{version}-{options.build}.xcarchive'
+        # Keep the archive and symbols even if a post-build check needs investigation.
+        result = work.parent / f'Studio-{version}-{options.build}.xcarchive'
+        if result.exists() or result.is_symlink():
+            raise FileExistsError(result)
         command += ['-archivePath', result, 'DEVELOPMENT_TEAM=' + options.team]
         if options.provision:
             command.append('-allowProvisioningUpdates')
@@ -172,9 +175,10 @@ def main():
         if options.action != 'test' and (git('status', '--porcelain') or git('rev-parse', 'HEAD').decode().strip() != commit):
             raise ValueError('Checkout changed during the build')
         final = output / result.name
-        if final.exists() or final.is_symlink():
-            raise FileExistsError(final)
-        result.rename(final)
+        if result != final:
+            if final.exists() or final.is_symlink():
+                raise FileExistsError(final)
+            result.rename(final)
         if final.is_file():
             print(sha256(final.read_bytes()).hexdigest(), final.name)
         print('Built', final)

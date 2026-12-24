@@ -109,11 +109,16 @@ private final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegat
             child.waitUntilExit()
             let success = child.terminationReason == .exit && child.terminationStatus == 0
             let text = String(decoding: data, as: UTF8.self)
+            if smoke {
+                DispatchQueue.main.async { self.serviceEnded(success, text) }
+                return
+            }
             // Cmd+Q can switch AppKit to a modal event loop. Deliver the
             // shutdown reply in both modes so it never waits on a blocked queue.
             RunLoop.main.perform(inModes: [.default, .modalPanel]) {
                 MainActor.assumeIsolated { self.serviceEnded(success, text) }
             }
+            CFRunLoopWakeUp(CFRunLoopGetMain())
         }
     }
 
@@ -161,11 +166,15 @@ private final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegat
         web.stopLoading()
         // EOF only reaches the helper launched by this process. Never stop a
         // previous Studio process or an unrelated listener on the default port.
+        try? input.fileHandleForWriting.write(contentsOf: Data("quit\n".utf8))
         try? input.fileHandleForWriting.close()
-        let timer = Timer(timeInterval: 6, repeats: false) { _ in
+        let timer = Timer(timeInterval: smoke ? 15 : 6, repeats: false) { _ in
             MainActor.assumeIsolated {
                 if self.service.isRunning { self.service.terminate() }
-                if smoke { exit(1) }
+                if smoke {
+                    FileHandle.standardError.write(Data("Studio helper did not finish shutdown in time.\n".utf8))
+                    exit(1)
+                }
                 NSApp.reply(toApplicationShouldTerminate: true)
             }
         }
