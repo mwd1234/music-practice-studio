@@ -1,3 +1,4 @@
+import { accountId } from '../account.js';
 // Each square shows the latest pass in the selected hand filter. A player's
 // rating covers a passage, so keep it distinct from measured note results.
 import { $, html } from './dom.js';
@@ -215,7 +216,7 @@ export function createHistory({ practice, clear }) {
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
   $('historyClear').onclick = () => {
-    $('historyDeleteDetails').textContent = 'Remove all rounds for “' + score.song.title
+    $('historyDeleteDetails').textContent = (accountId ? 'Remove all rounds from your account on every device for “' : 'Remove all rounds for “') + score.song.title
       + '”, including every hand? Your music and corrections will stay intact. This cannot be undone.';
     $('historyError').hidden = true;
     confirm.showModal();

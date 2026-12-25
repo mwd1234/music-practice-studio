@@ -5,6 +5,29 @@ import { changeFolders, readFolders, starterFolders } from './folders.js';
 import { readAttempt, readHistory, withAttempt } from './history.js';
 import { changeFinger, readChoices } from './engine/fingering.js';
 import { readFifths } from './fifths-progress.js';
+import { accountClient, accountId } from './account.js';
+import { cloudLibrary } from './cloud-library.js';
+import { guestProgress } from './guest-progress.js';
+import { pendingRounds } from './pending-rounds.js';
+
+const cloud = accountClient ? cloudLibrary(accountClient, accountId) : null;
+export const synced = !!cloud;
+const outbox = pendingRounds(accountId);
+export const stageRound = (id, attempt) => outbox.stage(id, attempt);
+export const pending = id => outbox.list(id);
+
+async function flush(id = undefined) {
+  if (!cloud) return;
+  for (const { piece, attempt } of outbox.list(id)) {
+    await cloud.addAttempt(piece, attempt);
+    outbox.drop(attempt.id);
+  }
+}
+if (cloud) {
+  const retry = () => { flush().catch(() => {}); };
+  window.addEventListener('online', retry);
+  retry();
+}
 
 /** @typedef {{id: string, title: string, composer?: string, filename: string, sheet?: "pdf"|"image", playable?: boolean, rotation?: number, scanPage?: number}} LibraryEntry */
 /** @typedef {import('./music/import.js').Imported} Music */
@@ -78,6 +101,31 @@ async function run(stores, mode, action) {
 /** @returns {Promise<LibraryEntry[]>} */
 const browserList = () => run(['pieces'], 'readonly', tx => tx.objectStore('pieces').getAll());
 
+export const guestCount = async () => (await browserList()).length;
+
+export async function copyBackup(backup) {
+  if (!cloud) throw new Error('Sign in first.');
+  return cloud.importGuest(backup);
+}
+
+// This path is entered only after a separate, explicit confirmation in
+// Studio. Originals are left untouched and the imported IDs are stable.
+export async function copyGuestLibrary() {
+  if (!cloud) throw new Error('Sign in first.');
+  const entries = await browserList();
+  const metadata = [];
+  await run(['organization'], 'readonly', tx => {
+    const cursor = tx.objectStore('organization').openCursor();
+    cursor.onsuccess = () => {
+      if (!cursor.result) return;
+      metadata.push([cursor.result.key, cursor.result.value]);
+      cursor.result.continue();
+    };
+    return cursor;
+  });
+  return cloud.importGuest({ entries, metadata, read: browserRead, ...guestProgress() });
+}
+
 /** @param {string} id @returns {Promise<{file: File, music?: Music}>} */
 async function browserRead(id) {
   const stored = await run(['files'], 'readonly', tx => tx.objectStore('files').get(id));
@@ -99,7 +147,7 @@ let migrationWarning = null;
 /** @type {Promise<LibraryEntry[]>|null} */
 let listing = null;
 
-export const shared = () => connected;
+export const shared = () => synced || connected;
 export const warning = () => migrationWarning;
 
 class LibraryError extends Error {
@@ -151,11 +199,11 @@ export const sharedCalibration = endpoint
   : null;
 
 /** @type {((change?:import('./fifths-progress.js').FifthsProgress) => Promise<import('./fifths-progress.js').FifthsProgress>)|null} */
-export const sharedFifths = endpoint
+export const sharedFifths = cloud ? cloud.fifths : endpoint
   ? async change => readFifths((await request(change ? 'POST' : 'GET', 'fifths', change)).progress)
   : null;
 
-export const sharedGuitar = endpoint
+export const sharedGuitar = cloud ? cloud.guitar : endpoint
   ? async change => (await request(change ? 'POST' : 'GET', 'guitar', change)).progress
   : null;
 
@@ -189,6 +237,7 @@ async function catalogue() {
 
 async function listEntries() {
   migrationWarning = null;
+  if (cloud) return (await cloud.list()).entries;
   if (browserOnly) return browserList();
   let server;
   try { server = await catalogue(); }
@@ -251,6 +300,7 @@ async function useServer() {
  * @param {import('./folders.js').Change} [change]
  * @returns {Promise<import('./folders.js').Folder[]>} */
 export async function folders(change) {
+  if (cloud) return cloud.folders(change);
   if (await useServer()) {
     const data = await request(change ? 'POST' : 'GET', 'folders', change);
     return readFolders(data.folders);
@@ -283,6 +333,7 @@ const historyKey = id => ['history', id];
  */
 export async function fingering(id, edit) {
   if (id.startsWith('session:')) throw new Error('Save the piece before saving finger choices.');
+  if (cloud) return cloud.fingering(id, edit);
   if (await useServer()) {
     const data = await request(edit ? 'POST' : 'GET', { fingering: id }, edit);
     return readChoices(data.choices);
@@ -309,6 +360,10 @@ export async function fingering(id, edit) {
 
 /** @param {string} id @returns {Promise<Attempt[]>} */
 export async function listHistory(id) {
+  if (cloud) {
+    await flush(id);
+    return cloud.history(id);
+  }
   if (await useServer()) return readHistory((await request('GET', { history: id })).history);
   const rounds = await run(['organization'], 'readonly', tx => tx.objectStore('organization').get(historyKey(id)));
   return readHistory(rounds ?? []);
@@ -318,6 +373,11 @@ export async function listHistory(id) {
 export async function addAttempt(id, attempt) {
   const entry = readAttempt(attempt);
   if (id.startsWith('session:')) throw new Error('Save the piece before saving practice history.');
+  if (cloud) {
+    await cloud.addAttempt(id, entry);
+    outbox.drop(entry.id);
+    return;
+  }
   if (await useServer()) {
     await request('POST', { history: id }, entry);
     return;
@@ -343,6 +403,11 @@ export async function addAttempt(id, attempt) {
 
 /** @param {string} id @returns {Promise<void>} */
 export async function clearHistory(id) {
+  if (cloud) {
+    await cloud.clearHistory(id);
+    outbox.clear(id);
+    return;
+  }
   if (await useServer()) await request('DELETE', { history: id });
   else await run(['organization'], 'readwrite', tx => tx.objectStore('organization').delete(historyKey(id)));
 }
@@ -358,6 +423,7 @@ export async function add({ id, title, composer }, file) {
  * @param {LibraryEntry} entry @param {File} file
  * @param {import('./music/import.js').Imported} [music] @param {boolean} [update] */
 export async function store(entry, file, music, update = false) {
+  if (cloud) return cloud.store(entry, file, music, update);
   if (await useServer()) {
     await send(entry, file, music, update);
     return entry;
@@ -373,8 +439,9 @@ export async function store(entry, file, music, update = false) {
   return entry;
 }
 
-/** @param {string} id @returns {Promise<{file: File, music?: import('./music/import.js').Imported}>} */
+/** @param {string} id @returns {Promise<{file: File, music?: import('./music/import.js').Imported, entry?:LibraryEntry}>} */
 export async function read(id) {
+  if (cloud) return cloud.read(id);
   if (!await useServer()) return browserRead(id);
   return readFromServer(id);
 }
@@ -382,6 +449,7 @@ export async function read(id) {
 // The guitar chart picker reads without triggering the piano migration or
 // changing an imported score. Respect server deletions in older browsers.
 export async function songEntries() {
+  if (cloud) return (await list()).map(entry => ({ ...entry, open: () => cloud.read(entry.id) }));
   const server = endpoint ? await catalogue() : { entries: [], removed: [] };
   const known = new Set([...server.entries.map(e => e.id), ...server.removed]);
   const entries = server.entries.map(e => ({ ...e, open: () => readFromServer(e.id) }));
@@ -409,6 +477,11 @@ export async function getFile(id) { return (await read(id)).file; }
 
 /** @param {string} id */
 export async function remove(id) {
+  if (cloud) {
+    await cloud.remove(id);
+    outbox.clear(id);
+    return;
+  }
   const remote = await useServer();
   if (remote) await request('DELETE', id);
   if (paired) return;

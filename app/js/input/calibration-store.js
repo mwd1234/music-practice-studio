@@ -1,14 +1,16 @@
 import { readCalibration } from './profile.js';
+import { accountKey } from '../account-key.js';
 
-const key = 'piano.micCalibration';
 const record = settings => settings && { version: 1, ...settings };
 const conflict = error => error instanceof Error && 'status' in error && error.status === 409;
 
 /** A local server owns one calibration across pieces and browsers. A static
  * copy continues to use localStorage and makes no library requests.
  * @param {((change?:object)=>Promise<any>)|null} exchange
- * @param {null|(()=>Pick<Storage,'getItem'|'setItem'|'removeItem'>)} storage Pass null for a paired device without legacy migration. */
-export function createCalibrationStore(exchange, storage = () => localStorage) {
+ * @param {null|(()=>Pick<Storage,'getItem'|'setItem'|'removeItem'>)} storage Pass null for a paired device without legacy migration.
+ * @param {string|null} [accountId] Keep personal calibration on this browser, separate from guest settings. */
+export function createCalibrationStore(exchange, storage = () => localStorage, accountId = null) {
+  const key = accountKey('piano.micCalibration', accountId);
   let legacy = null;
   if (storage) {
     try { legacy = readCalibration(storage().getItem(key)); } catch { /* Browser storage blocked. */ }

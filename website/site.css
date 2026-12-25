@@ -144,6 +144,11 @@ details p a {text-decoration:underline}
   .download-copy>p {max-width:55ch}
   .download-copy br {display:none}
 }
+@media(min-width:721px) and (max-width:945px){
+  .top:has([data-account-link]:not([hidden])) {gap:14px}
+  .top nav:has([data-account-link]:not([hidden])) {gap:14px;font-size:.88rem;white-space:nowrap}
+  .top:has([data-account-link]:not([hidden])) .nav-try {padding-inline:12px}
+}
 @media(max-width:720px){
   .wrap {width:89%}
   .top {height:72px;gap:12px}

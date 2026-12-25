@@ -1,7 +1,10 @@
 // Settings remembered between visits, in this browser only. Storage can be missing, full
 // or hold anything, so every value is checked on the way in and failures are ignored.
 
-const KEY = 'piano-practice';
+import { accountId } from './account.js';
+import { accountKey } from './account-key.js';
+
+const KEY = accountKey('piano-practice', accountId);
 const VERSION = 1;
 
 /** @type {{volume: number, metronome: boolean, countIn: number, clickVolume: number, names: boolean, sustain: boolean, fingering: boolean, fadeHints:boolean, left: boolean, right: boolean, song: string}} */

@@ -1,4 +1,4 @@
-// The static site is browser-only, including when previewed on localhost.
+// The static site never contacts the portable server, even on localhost.
 export const online = !!globalThis.document?.querySelector?.('meta[name="studio-online"][content="true"]');
 // Only the embedded Mac beta opts in. Safari on a Mac still uses the normal
 // browser experience and the desktop launcher's shared scanner and library.

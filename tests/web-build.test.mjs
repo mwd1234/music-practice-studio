@@ -70,6 +70,26 @@ test('the web builder safely repeats a build and refuses to overwrite unexpected
   assert.equal(await readFile(file, 'utf8'), 'My notes');
 });
 
+test('configured builds host their SDK and reject secret keys, incomplete configuration and arbitrary origins', async t => {
+  const output = await temporary(t);
+  const read = name => readFile(join(output, name), 'utf8');
+  const url = 'https://abcdefghijklmnopqrst.supabase.co';
+  const key = 'sb_publishable_1234567890123456789';
+  await assert.rejects(buildWeb(output, { url, key: 'sb_secret_invalid' }), /publishable/);
+  await assert.rejects(buildWeb(output, { url }), /publishable/);
+  await assert.rejects(buildWeb(output, { url: 'https://example.com', key }), /dedicated/);
+  await buildWeb(output, { url, key });
+  assert.match(await read('play/vendor/supabase.js'), /createClient/);
+  assert.match(await read('index.html'), /data-account-link>Sign in/);
+  for (const path of ['studio/', 'guitar/', 'guitar/strum/', 'guitar/coach/', '']) {
+    const page = await read('play/' + path + 'index.html');
+    assert.ok(page.includes(url) && page.includes(key));
+  }
+  await buildWeb(output);
+  assert.doesNotMatch(await read('play/studio/index.html'), /sb_publishable_|studio-project/);
+  await assert.rejects(read('play/vendor/supabase.js'), { code: 'ENOENT' });
+});
+
 test('an online preview cannot use laptop APIs even on localhost with a local server marker', async t => {
   for (const [name, value] of Object.entries({
     document: { querySelector: selector => selector.includes('studio-online') || selector.includes('piano-library') },

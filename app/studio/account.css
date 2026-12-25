@@ -1,0 +1,140 @@
+#account {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 40px;
+  background: #195a52;
+  color: white;
+  padding: 9px 18px;
+  min-height: 44px;
+  font-size: .92rem;
+  white-space: nowrap;
+}
+#account svg { width: 18px; height: 18px; }
+#account:hover { background: #104e47; }
+#accountDialog {
+  width: min(92%, 470px);
+  max-width: none;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+#accountDialog .guideTop { align-items: flex-start; }
+#accountTitle { outline: none; }
+#accountDialog :is(button, input) { touch-action: manipulation; }
+#accountDialog button:disabled { cursor: wait; opacity: .7; }
+#accountDialog :is(button, label, strong) { font-size: .93rem; }
+#accountDialog #accountClose { font-size: 1.5rem; }
+#accountIntro { margin-top: 8px; }
+#accountDialog .accountRow {
+  display: flex;
+  align-items: center;
+  gap: 5px 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+#accountDialog .textAction {
+  min-height: 40px;
+  color: #076058;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+#accountDialog .textAction:hover { text-decoration-thickness: 2px; }
+#accountForm { margin-top: 18px; }
+#accountForm label { display: block; font-weight: 700; }
+#accountForm input {
+  display: block;
+  width: 100%;
+  color: inherit;
+  border: 1px solid #abbcb3;
+  border-radius: 12px;
+  background: white;
+  padding: 10px 13px;
+  font: inherit;
+  font-size: max(16px, 1rem);
+  outline-offset: 1px;
+}
+#accountEmail { margin-top: 5px; }
+#passwordField { margin-top: 10px; }
+#passwordField .accountRow { min-height: 40px; }
+#passwordField button { font-size: .84rem; }
+.passwordEntry { position: relative; }
+#accountForm #accountPassword { padding-right: 4.2rem; }
+#showPassword { position: absolute; inset: 0 0 0 auto; padding: 0 14px; border-radius: 12px; color: #076058; }
+#showPassword:hover { color: #183330; }
+#passwordHint { display: block; margin-top: 6px; color: #54625e; }
+#accountDialog .primary { width: 100%; margin-top: 20px; }
+#accountOAuth { margin-top: 10px; width: 100%; justify-content: center; min-height: 46px; border-radius: 14px; }
+#accountActions { margin: 15px 0 -8px; }
+#accountActions #stayGuest { color: #54625e; }
+#accountIdentity {
+  margin: 18px 0;
+  padding: 14px;
+  border-radius: 14px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: #e5f2e9;
+  color: #144f48;
+  font-size: .82rem;
+}
+#accountDialog svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#accountIdentity svg { width: 36px; height: 36px; }
+#accountAddress { display: block; }
+#guestCount { color: #54625e; font-size: .9rem; }
+#accountHome { padding-block: 0 10px; border-bottom: 1px solid #d9dbd1; }
+#accountHome p { margin-top: 5px; font-size: .91rem; line-height: 1.4; }
+#backupSource { border-top: 1px solid #d9dbd1; margin-top: 8px; padding-top: 12px; }
+#importBackup { display: inline-flex; gap: 7px; align-items: center; }
+#accountBackupName { display: block; color: #54625e; font-size: .86rem; margin-top: 3px; }
+#accountBackupReview .accountRow:last-child { margin-top: 16px; gap: 8px 18px; }
+#accountDialog #confirmBackup { margin-top: 0; flex: 1 1 185px; }
+#accountStatus, #accountError { padding: 12px 14px; border-radius: 12px; font-size: .92rem; }
+#accountStatus { background: #e5f2e9; color: #134c46; }
+#accountError { background: #fff0df; color: #8a361a; }
+#accountStatus:empty, #accountError:empty { display: none; }
+@media (max-width: 710px) {
+  #webLinks:has(#account:not([hidden])) { gap: 10px; }
+  #account { font-size: .85rem; padding-inline: 13px; gap: 6px; }
+}
+@media (max-width: 530px) {
+  .masthead:has(#account:not([hidden])) { flex-wrap: wrap; gap: 10px; padding-block: 12px; }
+  #webLinks:has(#account:not([hidden])) { width: 100%; justify-content: flex-start; gap: 14px; }
+  #account { margin-left: auto; min-height: 40px; }
+}
+@media (max-width: 410px) {
+  #accountDialog .textAction, #accountDialog #syncNow { font-size: .85rem; }
+  #accountDialog #signOut { margin-left: auto; }
+}
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 600px) {
+  #accountDialog { width: min(94%, 660px); }
+  #accountDialog .guideTop { align-items: center; }
+  #accountDialog .guideTop h2 { font-size: 1.4rem; }
+  #accountDialog :is(#accountIntro, #accountHome p, #guestReview p, #accountBackupReview p) { margin-top: 4px; line-height: 1.35; }
+  #accountIdentity { margin-block: 7px; padding: 5px 12px; }
+  #accountHome { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; padding-bottom: 2px; }
+  #accountHome > div { display: flex; align-items: start; flex-direction: column; }
+  #accountHome .accountRow { width: 100%; }
+  #accountHome button { margin-top: auto; }
+  #accountHome p { font-size: .85rem; }
+  #backupSource { padding: 0 0 0 14px; margin: 0; border-top: 0; border-left: 1px solid #d9dbd1; }
+  #accountForm { display: grid; align-items: end; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin-top: 0; }
+  #accountForm #passwordField { margin-top: 0; }
+  #accountForm > div { min-width: 0; align-self: start; }
+  #accountForm:has(div[hidden]) > div { grid-column: 1 / -1; }
+  #accountForm #emailField label { display: flex; align-items: center; min-height: 40px; }
+  #accountEmail, #accountForm button, #accountDialog #accountSubmit { margin-top: 0; }
+  #accountDialog #confirmImport, #accountBackupReview .accountRow:last-child { margin-top: 8px; }
+  #accountSubmit:has(+ [hidden]) { grid-column: 1 / -1; }
+  #accountActions { margin-top: 5px; }
+}

@@ -7,6 +7,7 @@
   <title>Music Practice Studio</title>
   <link rel="icon" href="../studio/mark.svg">
   <link rel="stylesheet" href="../studio/home.css">
+  <link rel="stylesheet" href="../studio/account.css">
   <link rel="stylesheet" href="../backup.css">
   <script type="module" src="../js/studio.js"></script>
 </head>
@@ -19,6 +20,11 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v9h16v-9M12 3v11m-4-4 4 4 4-4"/></svg>
         Download
       </a>
+      <button id="account" type="button" aria-haspopup="dialog" hidden>
+        <svg id="guestIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+        <svg id="cloudIcon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 19a5 5 0 0 1-1-10 7 7 0 0 1 13.5 1A4.5 4.5 0 0 1 18 19Z"/></svg>
+        <span id="accountLabel">Sign in</span>
+      </button>
     </nav>
     <form id="pairedConnection" action="../disconnect" method="post" hidden>
       <span>Connected to your laptop</span>
@@ -65,6 +71,89 @@
       <span id="onlineNote" hidden>Keep your originals. Clearing site data removes saved copies.</span>
     </footer>
   </main>
+  <template id="accountTemplate">
+    <dialog id="accountDialog" class="guide" aria-labelledby="accountTitle" aria-describedby="accountIntro">
+      <div class="guideTop">
+        <h2 id="accountTitle" tabindex="-1">Sign in</h2>
+        <button id="accountClose" type="button" aria-label="Close" autofocus>×</button>
+      </div>
+      <p id="accountIntro"></p>
+      <div id="accountIdentity" hidden>
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M7 23a6 6 0 0 1 0-12 9 9 0 0 1 17 1 5.5 5.5 0 1 1 1 11"/>
+          <path d="M13 23V13l7-1v9m-7 2a2.5 2 0 1 1-5 0 2.5 2 0 1 1 5 0m7-2a2.5 2 0 1 1-5 0 2.5 2 0 1 1 5 0"/>
+        </svg>
+        <div>Signed in as<strong id="accountAddress"></strong></div>
+      </div>
+      <form id="accountForm" method="dialog">
+        <div id="emailField">
+          <label for="accountEmail">Email</label>
+          <input id="accountEmail" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required>
+        </div>
+        <div id="passwordField">
+          <div class="accountRow">
+            <label for="accountPassword" id="passwordLabel">Password</label>
+            <button id="forgotPassword" type="button" class="textAction">Forgot password?</button>
+          </div>
+          <div class="passwordEntry">
+            <input id="accountPassword" name="password" type="password" autocomplete="current-password" required>
+            <button id="showPassword" type="button" aria-controls="accountPassword" aria-label="Show password">Show</button>
+          </div>
+          <small id="passwordHint" hidden>Use at least 8 characters.</small>
+        </div>
+        <button id="accountSubmit" class="primary" type="submit">Sign in</button>
+        <button id="accountOAuth" class="outline" type="button" hidden></button>
+      </form>
+      <section id="accountHome" hidden>
+        <div>
+          <div class="accountRow">
+            <strong>Guest library</strong>
+            <span id="guestCount"></span>
+          </div>
+          <p id="guestCopyHint"></p>
+          <button id="importGuest" class="textAction" type="button">Review what to copy →</button>
+        </div>
+        <div id="backupSource">
+          <strong>Downloaded Studio</strong>
+          <p id="backupHint">Preview a .mpsbackup file from Backup &amp; restore on this device.</p>
+          <button id="importBackup" class="textAction" type="button" aria-describedby="backupHint">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v5h16v-5M12 15V3m-5 5 5-5 5 5"/></svg>
+            Import Studio backup
+          </button>
+          <input id="accountBackupFile" type="file" accept=".mpsbackup" aria-label="Studio backup file" hidden>
+        </div>
+      </section>
+      <section id="guestReview" hidden>
+        <p id="guestSummary"></p>
+        <p>Copy only your own music and progress. Your guest copies will stay in this browser.</p>
+        <button class="primary" id="confirmImport" type="button">Copy to my account</button>
+      </section>
+      <section id="accountBackupReview" hidden>
+        <div class="accountRow">
+          <strong id="backupCounts"></strong>
+          <bdi id="accountBackupName"></bdi>
+        </div>
+        <p>Only saved pieces, folders, fingering and progress sync. Microphone calibration stays on your device.</p>
+        <div class="accountRow">
+          <button class="primary" id="confirmBackup" type="button">Import to my account</button>
+          <button class="textAction" id="cancelBackup" type="button">Cancel</button>
+        </div>
+      </section>
+      <p id="accountStatus" role="status" aria-atomic="true"></p>
+      <p id="accountError" role="alert"></p>
+      <div id="accountActions" class="accountRow">
+        <button class="textAction" id="joinStudio" type="button">Create an account</button>
+        <button class="textAction" id="accountBack" type="button" hidden>Back to sign in</button>
+        <button class="textAction" id="stayGuest" type="button">Stay a guest</button>
+        <button class="textAction" id="cancelImport" type="button" hidden>Cancel</button>
+        <button class="outline" id="syncNow" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v6h-6m6 0a8 8 0 0 0-15-2m-1 12v-6h6m-6 0a8 8 0 0 0 15 2"/></svg>
+          Sync now
+        </button>
+        <button class="textAction" id="signOut" type="button" hidden>Sign out on this device</button>
+      </div>
+    </dialog>
+  </template>
   <dialog class="guide" id="welcome" aria-labelledby="welcomeTitle">
     <form method="dialog" class="guideTop">
       <h2 id="welcomeTitle">Your first lesson</h2>

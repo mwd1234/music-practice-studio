@@ -76,7 +76,7 @@
     <div class="headActions">
       <button class="pill" id="startToday" aria-label="Start today’s practice" title="Start today’s practice" disabled><svg class="icon"><use href="#i-day"/></svg><span>Start today’s practice</span></button>
       <button class="pill" id="learn" aria-label="Learn" aria-haspopup="dialog" disabled><svg class="icon"><use href="#i-book"/></svg><span>Learn</span></button>
-      <button class="pill" id="library" aria-haspopup="dialog" aria-label="Choose a piece"><svg class="icon"><use href="#i-library"/></svg><span>Pieces</span></button>
+      <button class="pill" id="library" disabled aria-haspopup="dialog" aria-label="Choose a piece"><svg class="icon"><use href="#i-library"/></svg><span>Pieces</span></button>
       <button class="pill" id="help" aria-haspopup="dialog" aria-label="How to play"><svg class="icon"><use href="#i-help"/></svg><span>How to play</span></button>
     </div>
   </header>
@@ -775,7 +775,7 @@
 
 <dialog id="helpDialog" aria-labelledby="helpTitle">
   <div class="dialogHead"><h2 id="helpTitle">How to play</h2><button class="iconBtn close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
-  <p><a href="/studio/">Return to Music Practice Studio</a> <span data-online="to switch instruments. Your progress stays in this browser.">to switch instruments or back up your library.</span></p>
+  <p><a href="/studio/">Return to Music Practice Studio</a> <span data-online="to switch instruments or manage your library.">to switch instruments or back up your library.</span></p>
   <p><strong>Follow the line.</strong> Press Play. As the line crosses a note, the matching piano key lights up: <span class="chip left">L</span> for the left hand, <span class="chip right">R</span> for the right.</p>
   <p><strong>Find your place on the piano.</strong> The dot marks middle C, near the middle of a real piano. The small keyboard shows which part of all 88 keys you are looking at.</p>
   <p><strong>Organize your pieces.</strong> Open Pieces and select a folder before adding music. Use Move to file an existing piece. Deleting a folder keeps the music in Unfiled.</p>
@@ -792,7 +792,7 @@
   <p><strong>Read on your own.</strong> In Note Run or Rhythm, turn on Fade hints as I improve. Two clean passes at the same tempo move you from falling notes to the score, then fewer hints. Choose any level to start. Independent saves feedback for the end.</p>
   <p><strong>Try Note Run.</strong> Choose a passage in Learn, then Note Run. Play the falling notes as they touch the green line. For chordal music, try just the highest note first.</p>
   <p><strong>Choose your fingers.</strong> In Learn, open Fingering to adjust a number. Both thumbs are 1. A badge like L3 means left middle finger.</p>
-  <p><strong>Review progress.</strong> In Learn, open History and select a measure to practice it. <span data-online="Clearing site data removes your saved rounds and music." data-mac-beta="Completed rounds are saved in the Mac beta library.">Completed rounds are shared by browsers using this computer’s server.</span></p>
+  <p><strong>Review progress.</strong> In Learn, open History and select a measure to practice it. <span data-online="Guest progress stays in this browser. Signed-in progress syncs to your account." data-mac-beta="Completed rounds are saved in the Mac beta library.">Completed rounds are shared by browsers using this computer’s server.</span></p>
   <p><strong>Play a PDF or photo.</strong> <span data-attach-only="In Pieces, choose Add sheet music. You can save a PDF or photo for reading. For playback, choose Attach MusicXML or MIDI, select the matching file, then choose Save &amp; play.">In Pieces, choose Add sheet music, then Scan &amp; listen. Select a fixed or flagged bar to see it on the page. You can restore the original scan of a bar. Choose Save &amp; play to keep your edits.</span></p>
   <p><strong data-attach-only="Correct the notes.">Correct a scan.</strong> Open Measure, enter the measure number and choose Fix notes. Add each pitch of a missing chord at the same beat and length. Hear bar plays your changes before you save them.</p>
   <p><strong>No sound?</strong> Check the speaker and hand buttons. If the keys move silently, open the BPM menu and choose Restart audio. You should hear middle C. <span data-mac-beta="If it stays silent, check the output device in System Settings → Sound.">If it stays silent, check your browser tab and speaker output.</span></p>

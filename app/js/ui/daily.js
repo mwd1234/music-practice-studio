@@ -1,10 +1,12 @@
 import { $, html } from './dom.js';
+import { accountId } from '../account.js';
+import { accountKey } from '../account-key.js';
 import { passage } from '../engine/adaptive.js';
 import { dailyPlan, reviewTask } from '../engine/daily.js';
 import { calendarDay, retention } from '../engine/retention.js';
 import { rangeName } from './guided.js';
 
-const durationKey = 'piano-practice:daily-minutes';
+const durationKey = accountKey('piano-practice:daily-minutes', accountId);
 const names = { recall: 'Memory check', warm: 'Warm up', clean: 'Find every key', link: 'Link the measures',
   both: 'Use both hands', phrase: 'Play the phrase', time: 'Keep the beat' };
 const hands = { right: 'R · Right', left: 'L · Left', both: 'L + R' };

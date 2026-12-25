@@ -5,6 +5,7 @@ import { $, html } from './dom.js';
 import { calibrationKeys } from '../input/profile.js';
 import { createCalibrationStore } from '../input/calibration-store.js';
 import { sharedCalibration } from '../library.js';
+import { accountId } from '../account.js';
 import { isBlackKey, pitchLabel, spellMidi } from '../music/pitch.js';
 
 const checkChord = [48, 60, 64, 67];
@@ -63,7 +64,7 @@ export function createCalibrationDialog(mic) {
   const light = diagram();
   const steps = calibrationKeys.map(() => html('span'));
   $('calibrationProgress').replaceChildren(...steps);
-  const store = createCalibrationStore(sharedCalibration, paired ? null : undefined);
+  const store = createCalibrationStore(sharedCalibration, paired ? null : undefined, accountId);
   let saved = store.current, draft = null, busy = false;
   if (store.shared) {
     $('profileScope').textContent = savedHere;

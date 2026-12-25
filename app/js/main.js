@@ -736,7 +736,9 @@ async function practicePieces() {
 
 /** @param {typeof catalogue[number]} entry */
 function confirmRemoval(entry) {
-  $('removeDetails').textContent = paired
+  $('removeDetails').textContent = library.synced
+    ? 'Remove “' + entry.title + '” and its practice history from your account on every device? Guest copies stay in this browser.'
+    : paired
     ? `Remove “${entry.title}” and its practice history from your laptop’s library for all devices? Your original file will stay on your device.`
     : macBeta
     ? `Remove “${entry.title}” and its practice history from the Mac beta library? Your original file will stay on your Mac.`
@@ -830,8 +832,8 @@ async function viewSheet(source, bar) {
   try {
     if (source instanceof File) await sheets.open(source);
     else {
-      const { file, music } = await library.read(source.id);
-      await sheets.open(file, source, music, bar);
+      const { file, music, entry } = await library.read(source.id);
+      await sheets.open(file, entry ?? source, music, bar);
     }
   } catch (error) { fileError(error); }
   finally { openingSheet = false; $('addSheet').disabled = false; }
@@ -888,6 +890,9 @@ async function refreshLibrary() {
   if (paired) {
     $('saveLocation').textContent = 'Save files to your laptop’s library';
     $('libraryLocation').textContent = 'Saved music and practice history are shared with your laptop. Display settings stay in this browser. Keep your originals.';
+  } else if (library.synced) {
+    $('saveLocation').textContent = 'Save files I open to my account';
+    $('libraryLocation').textContent = 'Saved music and practice history sync to your private account. Unsaved files stay in this tab. Keep your originals.';
   } else if (library.shared()) {
     $('saveLocation').textContent = macBeta ? 'Save files to the Mac beta library' : 'Save files to this computer’s library';
     $('libraryLocation').textContent = macBeta
@@ -912,6 +917,9 @@ $('library').onclick = () => {
   $('libraryDialog').showModal();
   if (library.shared() || storageError) updateOpenLibrary();
 };
+// Account initialization can outlast the first paint on a tablet. Accept
+// taps as soon as the handler is wired, even while the catalogue loads.
+$('library').disabled = false;
 async function updateOpenLibrary() {
   await refreshLibrary();
   if (!$('libraryDialog').open || $('sheetDialog').open || $('removeDialog').open || $('folderDialog').open) return;

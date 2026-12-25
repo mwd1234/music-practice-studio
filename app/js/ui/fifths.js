@@ -5,6 +5,8 @@ import { isBlackKey, midiOf } from '../music/pitch.js';
 import { renderSignature } from '../notation/render.js';
 import { mergeFifths, readFifths } from '../fifths-progress.js';
 import { sharedFifths } from '../library.js';
+import { accountId } from '../account.js';
+import { accountKey, fifthsKey } from '../account-key.js';
 import { createChordCheck } from './chord-check.js';
 
 /** @typedef {ReturnType<typeof keyDetails>} Key */
@@ -327,7 +329,7 @@ export function createFifths({ current, practice, hear, mic }) {
 }
 
 function studyRecord(refresh) {
-  const key = 'piano.fifths.v1';
+  const key = accountKey(fifthsKey, accountId);
   const progress = readFifths({ completed: [], best: [] });
   const location = html('small', { id: 'fifthsStorage', role: 'status' });
   let latest = 0;
@@ -340,6 +342,7 @@ function studyRecord(refresh) {
     } catch { /* Ignore a damaged or unavailable copy. */ }
     try {
       localStorage.setItem(key, JSON.stringify(progress));
+      if (accountId) return 'Saved here · reopen to sync';
       return macBeta ? 'Saved in this app' : 'Saved in this browser';
     } catch { return macBeta ? 'This session only' : 'This tab only'; }
   }
@@ -358,7 +361,7 @@ function studyRecord(refresh) {
       const saved = await sharedFifths(earned ? progress : undefined);
       Object.assign(progress, mergeFifths(progress, saved));
       cache();
-      if (request === latest) location.textContent = savedHere;
+      if (request === latest) location.textContent = accountId ? 'Synced to your account' : savedHere;
       refresh();
     } catch {
       if (request === latest) location.textContent = fallback;

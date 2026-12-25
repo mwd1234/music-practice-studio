@@ -1,6 +1,6 @@
 import { $, html } from './dom.js';
 import { changeFinger, fingerKey, planFingers } from '../engine/fingering.js';
-import { fingering, shared } from '../library.js';
+import { fingering, shared, synced } from '../library.js';
 import { pitchLabel, pitchWords } from '../music/pitch.js';
 import { TPQ } from '../music/song.js';
 
@@ -189,7 +189,7 @@ export function createFingering({ player, change, prefs }) {
     $('resetFinger').textContent = note.finger ? 'Restore written ' + note.finger : 'Use the suggestion';
     $('fingerStatus').classList.toggle('error', !!error);
     $('fingerStatus').textContent = error || (busy ? 'Updating…' : temporary() ? 'Choices stay in this tab for this unsaved piece.'
-      : shared() ? 'Choices save to your local library.' : 'Choices save in this browser.');
+      : synced ? 'Choices save to your account.' : shared() ? 'Choices save to your local library.' : 'Choices save in this browser.');
   }
 
   return {

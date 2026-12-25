@@ -6,7 +6,12 @@ Learn piano and guitar at home. Follow a score, play along with a lesson, or get
 
 ## Try it in a browser
 
-Open [Studio](https://musicpracticestudio.vercel.app/play/studio/) on a computer or iPad. Music and progress stay in that browser profile. Clearing site data or closing a private session can remove them. Keep your original files. The online and downloaded libraries are separate and don’t sync.
+Open [Studio](https://musicpracticestudio.vercel.app/play/studio/) on a computer or iPad. **Guest practice** keeps music and progress in that browser profile. Clearing site data or closing a private session can remove them. Keep your original files.
+
+On sites with **Sign in** enabled, use the same account on each device. Saved scores, folders, finger choices, practice history, guitar lessons and circle of fifths progress sync through Supabase. Reopen Pieces or History to fetch recent changes. If two people edit the same score, reopen the latest copy before saving. Allow a save to finish before closing the page. Sign out on shared computers. Calibration and microphone audio stay on the device.
+
+- **From a guest browser**, sign in and choose **Account → Review what to copy**. Check the destination before you confirm. The guest originals remain on that device.
+- **From a downloaded Studio**, export your library with **Backup & restore**. In your online account, select **Import Studio backup**. Review the counts before importing. The browser checks backups up to 64 MB locally. Only the selected library’s supported scores and progress are copied. This is a one-time copy. Further practice in the downloaded app stays local.
 
 Play MusicXML or MIDI, read PDFs and photos, or attach a matching score to hear a piece. The download adds automatic sheet music recognition with an optional scanner, offline practice, a library shared between browsers on your computer, and backups.
 
@@ -74,7 +79,7 @@ For development, install Chrome, run `npm ci` and then `npm run check`. Run `npm
 
 ## Website and desktop development
 
-Run `npm run preview:web` for the website and browser-only Studio at [127.0.0.1:8787](http://127.0.0.1:8787/). The static build (`npm run build:web`) writes only public assets to `web-dist/`. The local library, scanner and pairing server stay out of the build.
+Run `npm run preview:web` for the website and guest Studio at [127.0.0.1:8787](http://127.0.0.1:8787/). Follow the [Supabase account setup and testing guide](supabase/README.md) to enable sign-in. The static build (`npm run build:web`) writes only public assets to `web-dist/`. The local library, scanner and pairing server stay out of the build.
 
 Work on the [native desktop apps](native/README.md) is paused. The Mac and Windows downloads above open the web app locally in your browser.
 

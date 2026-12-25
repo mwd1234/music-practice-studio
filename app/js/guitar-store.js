@@ -3,21 +3,33 @@
 import { macBeta, paired } from './studio-mode.js';
 import { sharedGuitar } from './library.js';
 import { mergeGuitar, readGuitar, scoreKey } from './guitar-progress.js';
+import { accountId } from './account.js';
+import { accountKey } from './account-key.js';
+import { browserGuitar, guitarKeys as keys } from './guest-progress.js';
 
-const keys = {
-  course: 'guitar-practice:v1', history: 'guitar-history:v1',
-  calibration: 'strum-run:calibration:v1', corrections: 'strum-run:corrections:v1',
-};
-const cacheKey = 'guitar-library:v1';
+const cacheKey = accountKey('guitar-library:v1', accountId);
+// Guitar tone and stroke measurements are specific to this setup. They can
+// still be shared by browsers using the same portable installation.
+const browserOnly = key => !sharedGuitar || (accountId && (key === 'calibration' || key === 'corrections'));
+const browserKey = key => accountKey(keys[key] ?? key, accountId);
 let progress = {}, pending = {}, sending = false, inFlight = {};
 
-function status(text) {
-  for (const label of document.querySelectorAll('[data-guitar-storage]')) label.textContent = text;
+function syncRecord(data = {}) {
+  if (!accountId) return readGuitar(data);
+  // Even an older retry cache must not send device measurements.
+  const { calibration, corrections, ...study } = data;
+  return readGuitar(study);
 }
 
-function changeFor(key, value, migrating = false) {
+function status(text) {
+  for (const label of document.querySelectorAll('[data-guitar-storage]')) {
+    label.textContent = accountId && label.closest('#calPrivacy') ? 'Calibration stays in this browser.' : text;
+  }
+}
+
+function changeFor(key, value) {
   const old = progress[key];
-  const at = migrating ? 0 : Math.max(Date.now(), (old?.at || 0) + 1);
+  const at = Math.max(Date.now(), (old?.at || 0) + 1);
   if (key === 'course') return { course: { ...value, at: old?.lesson === value.lesson ? old.at : at } };
   if (key === 'history') {
     const updated = { ...old?.updated };
@@ -33,23 +45,6 @@ function changeFor(key, value, migrating = false) {
   }
   if (scoreKey(key)) return { scores: { [key]: value } };
   return { [key]: { value, at } };
-}
-
-function migrate() {
-  let change = {};
-  for (const [key, name] of Object.entries(keys)) {
-    try {
-      const value = JSON.parse(localStorage.getItem(name));
-      if (value) change = mergeGuitar(change, changeFor(key, value, true));
-    } catch { /* A damaged calibration must not hide course progress. */ }
-  }
-  for (let i = 0; i < localStorage.length; i++) {
-    const name = localStorage.key(i);
-    if (!name || !scoreKey(name)) continue;
-    const points = Number(localStorage.getItem(name));
-    if (Number.isSafeInteger(points) && points > 0) (change.scores ??= {})[name] = points;
-  }
-  return change;
 }
 
 function cache() {
@@ -72,11 +67,12 @@ async function sync() {
       pending = {};
       try {
         const saved = await sharedGuitar(Object.keys(update).length ? update : undefined);
-        progress = mergeGuitar(readGuitar(saved), pending);
+        progress = mergeGuitar(syncRecord(saved), pending);
       } catch {
         inFlight = {};
         pending = mergeGuitar(update, pending);
-        const retry = macBeta ? 'Library unavailable. Reopen Guitar to retry saving progress.'
+        const retry = accountId ? 'Saved in this browser. Reopen Guitar to sync to your account.'
+          : macBeta ? 'Library unavailable. Reopen Guitar to retry saving progress.'
           : 'Sharing unavailable. Saved in this browser. Reopen Guitar to retry.';
         status(cache() ? retry
           : 'Saving unavailable. Changes last until you leave this page.');
@@ -85,7 +81,7 @@ async function sync() {
       inFlight = {};
       cache();
     } while (Object.keys(pending).length);
-    status(paired ? 'Progress is saved on your laptop.'
+    status(accountId ? 'Progress is synced to your account.' : paired ? 'Progress is saved on your laptop.'
       : macBeta ? 'Progress is saved in the Mac beta library.' : 'Progress is shared across browsers on this computer.');
   } finally { sending = false; }
 }
@@ -94,16 +90,16 @@ function loadBrowserProgress() {
   try {
     const saved = JSON.parse(localStorage.getItem(cacheKey));
     if (saved) {
-      progress = readGuitar(saved.progress);
-      pending = readGuitar(saved.pending);
-    } else {
-      progress = pending = migrate();
+      progress = syncRecord(saved.progress);
+      pending = syncRecord(saved.pending);
+    } else if (!accountId) {
+      progress = pending = browserGuitar(localStorage, true);
       cache();
     }
   } catch { /* The library works even if browser storage is blocked. */ }
   window.addEventListener('storage', event => {
     if (event.key !== cacheKey || !event.newValue) return;
-    try { progress = mergeGuitar(progress, JSON.parse(event.newValue).progress); }
+    try { progress = mergeGuitar(progress, syncRecord(JSON.parse(event.newValue).progress)); }
     catch { /* Ignore a malformed cache. */ }
   });
 }
@@ -120,7 +116,7 @@ if (sharedGuitar) {
 }
 
 export function getGuitar(key) {
-  if (!sharedGuitar) return JSON.parse(localStorage.getItem(keys[key] ?? key));
+  if (browserOnly(key)) return JSON.parse(localStorage.getItem(browserKey(key)));
   if (key === 'course' || key === 'history') return structuredClone(progress[key]);
   if (scoreKey(key)) return progress.scores?.[key];
   return progress[key]?.value;
@@ -128,15 +124,15 @@ export function getGuitar(key) {
 
 export function setGuitar(key, value) {
   const reset = value === null || (key === 'corrections' && !value.length);
-  if (!sharedGuitar) {
-    if (reset) localStorage.removeItem(keys[key]);
-    else localStorage.setItem(keys[key] ?? key, JSON.stringify(value));
+  if (browserOnly(key)) {
+    if (reset) localStorage.removeItem(browserKey(key));
+    else localStorage.setItem(browserKey(key), JSON.stringify(value));
     return;
   }
   const change = changeFor(key, value);
   progress = mergeGuitar(progress, change);
   pending = mergeGuitar(pending, change);
-  if (reset && !paired) {
+  if (reset && !paired && !accountId) {
     try { localStorage.removeItem(keys[key]); } catch { /* Older browser copy. */ }
   }
   cache();

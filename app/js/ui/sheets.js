@@ -155,7 +155,8 @@ export function createSheets({ audio, prepare, muted, unmute, saved, practice })
     $('saveSheet').className = playable ? 'primary' : 'secondary';
     $('saveSheet').textContent = playable ? (muted() ? 'Save & open player' : 'Save & play') : 'Save for reading only';
     const location = library.shared() ? 'Shared across browsers on this computer.' : 'Saved only in this browser.';
-    $('sheetPrivacy').textContent = online ? 'Saved pages and notes stay in this browser. Keep your originals.'
+    $('sheetPrivacy').textContent = library.synced ? 'Saving copies the original and any attached notes to your private account.'
+      : online ? 'Saved pages and notes stay in this browser. Keep your originals.'
       : paired
       ? (playable ? 'Saved pieces and notes stay on your laptop.' : 'Save the pages on your laptop without playback. You can scan later.')
       : macBeta

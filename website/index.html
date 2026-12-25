@@ -38,6 +38,7 @@
       <a href="#tour">Inside Studio</a>
       <a href="#download">Download</a>
       <a href="#faq">FAQ</a>
+      <a href="./play/studio/#account" data-account-link hidden>Sign in</a>
     </nav>
     <a class="nav-try" href="./play/studio/">Try online <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
     <button id="menu" aria-expanded="false" aria-label="Menu" aria-controls="navigation" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
@@ -131,10 +132,11 @@
       <div><p class="kicker">FAQ</p><h2 id="faq-title">Before you play.</h2></div>
       <div>
         <details><summary>Can I try it without an instrument?</summary><p>Yes. Use the piano keys or guitar fretboard on screen. When you have an instrument nearby, you can turn on the microphone for feedback. Studio only asks for permission when you choose a listening feature.</p></details>
-        <details><summary>Where is my music saved?</summary><p>Try Online saves your music and progress in this browser. Clearing site data can remove them. The download has a separate library on your computer, with backup and restore. They don’t sync automatically. Keep your original files.</p></details>
+        <details><summary>Where is my music saved?</summary><p>As a guest, your music and progress stay in this browser. Clearing site data can remove them. The download has a separate library on your computer, with backup and restore. Keep your original files.</p></details>
+        <details data-account-link hidden><summary>How do I practice on two devices?</summary><p><a href="./play/studio/#account">Sign in</a> on both devices to use your private library. Saved sheets, folders, finger choices and practice history sync through Supabase. Reopen Pieces or History to see updates. Guest music stays separate until you choose to copy it. To bring in music from the download, export a backup and choose Account → Import Studio backup.</p></details>
         <details><summary>Can I bring my own sheet music?</summary><p>In Piano, open Pieces. MusicXML and MIDI are playable directly. Open a PDF or photo to read it, or attach a matching score to hear it. For automatic note recognition, download Studio and run Set Up Scanner once while online. Check the result against your original before playing.</p></details>
         <details><summary>How does microphone feedback work?</summary><p>Studio checks pitches on your device without saving or uploading microphone audio. Headphones help it hear you over the backing part. Chord feedback is an estimate, especially in a noisy room. For piano, try calibration to improve recognition.</p></details>
-        <details><summary>Can I use an iPad at the piano?</summary><p>Open <a href="./play/studio/">Try Online</a> in Safari for a browser-only library. To use your laptop’s library, configure ngrok on your computer and open Start iPad from the download. Scan the QR code and enter your laptop’s pairing code. The pairing page is public, scores and edits pass through ngrok, and the paired device can change your library. Stop sharing when you’re done.</p></details>
+        <details><summary>Can I use an iPad at the piano?</summary><p>Open <a href="./play/studio/">Try Online</a> in Safari. <span data-account-link hidden>Sign in for your synced music or stay a guest to practice on this iPad. </span>For a live connection to the downloaded library, configure ngrok on your computer and open Start iPad. Scan the QR code and enter your laptop’s pairing code. The pairing page is public, scores and edits pass through ngrok, and the paired device can change your library. Stop sharing when you’re done.</p></details>
       </div>
     </section>
   </main>

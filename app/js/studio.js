@@ -2,6 +2,9 @@ import { macBeta, online, paired } from './studio-mode.js';
 import { $, html } from './ui/dom.js';
 import { createBackup } from './ui/backup.js';
 import { releaseChecks } from './studio-updates.js';
+import { accountsEnabled, accountAction, accountId, accountIssue, accountUser, provider, recovery } from './account.js';
+import { accountKey } from './account-key.js';
+import { setupAccountUI } from './account-ui.js';
 
 const installed = document.querySelector('meta[name="studio-version"]')?.getAttribute('content');
 const local = !online && !!document.querySelector('meta[name="piano-library"][content="local"]');
@@ -34,7 +37,7 @@ function show(id) {
 
 // Remember only the instrument picked here. Each player restores its own
 // music and position. Do not cache personal details on a paired origin.
-const lastKey = 'studio.instrument.v1';
+const lastKey = accountKey('studio.instrument.v1', accountId);
 function remember(instrument) {
   if (paired) return;
   try { localStorage.setItem(lastKey, instrument); } catch { /* Optional shortcut. */ }
@@ -78,6 +81,66 @@ $('welcome').onchange = lessonPlan;
 $('help').onclick = () => { lessonPlan(); show('welcome'); };
 window.addEventListener('pageshow', resume);
 resume();
+
+if (accountsEnabled) {
+  let backup = null, selection = 0;
+  const state = { enabled: true, user: accountUser, provider, recovery, error: accountIssue,
+    notice: '', busy: false, guestCount: undefined };
+  const ui = setupAccountUI({
+    signIn: (email, password) => perform('signIn', email, password),
+    signUp: (email, password) => perform('signUp', email, password),
+    resetPassword: email => perform('resetPassword', email),
+    changePassword: password => perform('changePassword', '', password),
+    oauth: () => perform('oauth'),
+    signOut: () => perform('signOut'),
+    importGuest: () => perform('importGuest'),
+    async previewBackup(file) {
+      const request = ++selection;
+      backup = null;
+      const { readStudioBackup } = await import('./backup-import.js');
+      const contents = await readStudioBackup(file);
+      if (request !== selection) throw new Error('Select a backup to continue.');
+      if (!contents.entries.length && !contents.metadata.length && !contents.guitar && !contents.fifths) {
+        throw new Error('This backup has no saved pieces or practice progress to copy.');
+      }
+      backup = contents;
+      return { pieces: contents.entries.length, rounds: contents.rounds };
+    },
+    importBackup: () => perform('importBackup'),
+    discardBackup() { selection++; backup = null; },
+  });
+  const paint = () => ui.render({ ...state });
+  async function perform(action, email = '', password = '') {
+    if (state.busy) return;
+    state.busy = true;
+    state.error = state.notice = '';
+    paint();
+    try {
+      if (action === 'importGuest' || action === 'importBackup') {
+        const fromBackup = action === 'importBackup';
+        const selected = backup;
+        if (fromBackup && !selected) throw new Error('Select the backup again.');
+        const library = await import('./library.js');
+        const count = fromBackup ? await library.copyBackup(selected) : await library.copyGuestLibrary();
+        if (fromBackup) backup = null;
+        state.notice = (count === 1 ? 'Copied 1 new piece.' : 'Copied ' + count + ' new pieces.') +
+          ' Practice progress merged.' + (fromBackup ? ' The backup is unchanged.' : ' Guest originals are still on this device.');
+      } else state.notice = await accountAction(action, email, password);
+    } catch (error) {
+      state.error = (error instanceof Error ? error.message : 'Try again when online.') +
+        (action.startsWith('import') ? ' Originals are unchanged. It’s safe to retry.' : '');
+    } finally { state.busy = false; paint(); }
+  }
+  paint();
+  if (accountUser) import('./library.js').then(async library => {
+    state.guestCount = await library.guestCount();
+    if (!state.busy) paint();
+  }).catch(() => {});
+  if (location.hash === '#account' || recovery || accountIssue) {
+    history.replaceState(null, '', location.pathname);
+    ui.open();
+  }
+}
 
 function setupUpdates(version) {
   const checks = releaseChecks(version);
