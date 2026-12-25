@@ -1,6 +1,6 @@
 // Wires the parts together. Playback and lessons share a score and an audio clock.
 
-import { macBeta, paired } from './studio-mode.js';
+import { attachOnly, macBeta, online, paired } from './studio-mode.js';
 import { $, html, svg, clamp } from './ui/dom.js';
 import { compileSong, stepAt, measureAt } from './music/song.js';
 import { pitchLabel, pitchWords, spellMidi } from './music/pitch.js';
@@ -840,7 +840,7 @@ async function viewSheet(source, bar) {
 function listSongs() {
   $('songs').replaceChildren(...folders.filter(catalogue).map(entry => {
     const reference = entry.sheet && !entry.playable;
-    const detail = entry.sheet ? [entry.sheet === 'pdf' ? 'PDF' : 'Photo', reference ? (macBeta ? 'Reading only' : 'Scan to play') : 'Playable']
+    const detail = entry.sheet ? [entry.sheet === 'pdf' ? 'PDF' : 'Photo', reference ? (attachOnly ? 'Reading only' : 'Scan to play') : 'Playable']
       : [entry.composer, entry.subtitle, entry.filename || (!entry.file ? 'This session' : '')];
     const button = html('button', {
       className: `song${entry.id === score?.song.id ? ' chosen' : ''}`,
@@ -1076,7 +1076,8 @@ async function start() {
     }
   } catch (error) {
     console.error(error);
-    warn('The music could not be loaded. Start the app with “npm start” and reload.');
+    warn(online ? 'Could not load the music. Check your internet connection and reload the page.'
+      : 'The music could not be loaded. Start the app with “npm start” and reload.');
   }
 }
 const ready = start().finally(() => {
@@ -1085,5 +1086,10 @@ const ready = start().finally(() => {
   if ($('libraryDialog').open) {
     fileError(storageError);
     listSongs();
+  } else if (score && location.hash === '#learn' && !document.querySelector('dialog[open]')) {
+    // A first-lesson link opens the controls. The player chooses when to
+    // start practicing or grant microphone access.
+    history.replaceState(history.state, '', location.pathname + location.search);
+    lesson.openSetup();
   }
 });

@@ -5,36 +5,47 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f9f7f1">
   <title>Music Practice Studio</title>
-  <link rel="icon" href="/studio/mark.svg">
-  <link rel="stylesheet" href="/studio/home.css">
-  <link rel="stylesheet" href="/backup.css">
-  <script type="module" src="/js/studio.js"></script>
+  <link rel="icon" href="../studio/mark.svg">
+  <link rel="stylesheet" href="../studio/home.css">
+  <link rel="stylesheet" href="../backup.css">
+  <script type="module" src="../js/studio.js"></script>
 </head>
 <body>
   <header class="masthead">
-    <div class="brand"><img src="/studio/mark.svg" width="40" height="40" alt="">Music Practice Studio</div>
-    <form id="pairedConnection" action="/disconnect" method="post" hidden>
+    <div class="brand"><img src="../studio/mark.svg" width="40" height="40" alt="">Music Practice Studio</div>
+    <nav id="webLinks" aria-label="Studio website" hidden>
+      <a href="../../">Website</a>
+      <a class="outline" href="../../#download">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v9h16v-9M12 3v11m-4-4 4 4 4-4"/></svg>
+        Download
+      </a>
+    </nav>
+    <form id="pairedConnection" action="../disconnect" method="post" hidden>
       <span>Connected to your laptop</span>
       <button type="submit" id="disconnect">Disconnect</button>
     </form>
-    <button type="button" id="studioBackup" hidden aria-haspopup="dialog">
+    <button type="button" class="outline" id="studioBackup" hidden aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v9h16v-9M12 3v11m-4-4 4 4 4-4"/></svg>
       Backup &amp; restore
     </button>
   </header>
   <main>
     <h1>What will you play today?</h1>
-    <p class="intro">Choose an instrument to start a lesson or pick up where you left off.</p>
+    <div class="intro">
+      <p id="startHint">Play on screen or use your own instrument.</p>
+      <a id="resume" hidden></a>
+      <button type="button" id="help" aria-haspopup="dialog">Quick setup <span aria-hidden="true">↗</span></button>
+    </div>
     <div class="instruments">
-      <a href="/index.html" id="openPiano">
-        <img class="art" src="/studio/piano.svg" alt="">
+      <a href="../index.html" id="openPiano">
+        <img class="art" src="../studio/piano.svg" alt="">
         <div class="caption">
           <div><h2>Piano</h2><p>Read sheet music, learn chords and practice a piece one hand at a time.</p></div>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
         </div>
       </a>
-      <a href="/guitar/" id="openGuitar">
-        <img class="art" src="/studio/guitar.svg" alt="">
+      <a href="../guitar/" id="openGuitar">
+        <img class="art" src="../studio/guitar.svg" alt="">
         <div class="caption">
           <div><h2>Guitar</h2><p>Tune your strings, practice chord changes and strum along to a song.</p></div>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
@@ -42,23 +53,79 @@
       </a>
     </div>
     <footer>
-      <span id="storage"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10m-5 0v-4"/></svg><span data-paired="Saved on your laptop" data-mac-beta="Saved in the Mac beta">Saved on this computer</span></span>
-      <button type="button" id="help" aria-haspopup="dialog">Getting started <span aria-hidden="true">↗</span></button>
+      <span id="storage"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10m-5 0v-4"/></svg><span id="storageLabel" data-mac-beta="Saved in the Mac beta">Saved on this computer</span></span>
+      <button type="button" id="ipadHelp" hidden aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M11 19h2"/></svg>
+        Practice on iPad
+      </button>
+      <button type="button" id="updates" hidden aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 9A8 8 0 0 1 19 7l1 2M20 4v5h-5M19.6 15A8 8 0 0 1 5 17l-1-2M4 20v-5h5"/></svg>
+        <span id="updateLabel">Updates</span>
+      </button>
+      <span id="onlineNote" hidden>Keep your originals. Clearing site data removes saved copies.</span>
     </footer>
   </main>
-  <dialog id="welcome" aria-labelledby="welcomeTitle">
-    <form method="dialog">
+  <dialog class="guide" id="welcome" aria-labelledby="welcomeTitle">
+    <form method="dialog" class="guideTop">
+      <h2 id="welcomeTitle">Your first lesson</h2>
       <button aria-label="Close" autofocus>×</button>
-      <h2 id="welcomeTitle">Getting started</h2>
-      <h3>Start small</h3>
-      <p>In Piano, try First Steps from Pieces, then choose Start today’s practice. In Guitar, use Tuner first and follow Guitar 101. Return here through the Studio link to switch instruments.</p>
-      <h3>Use your own instrument</h3>
-      <p data-paired="Choose the microphone in a listening exercise and allow access when prompted. Sound analysis runs on this device. Use headphones so the mic hears only you.">Choose the microphone in a listening exercise and allow access when prompted. Use headphones so the microphone hears only you. Sound analysis runs on this computer.</p>
-      <h3>Bring your music</h3>
-      <p data-paired="Open Pieces in Piano to add music. Scans send your PDF or photo to your laptop, where the scanner runs. Set up the scanner on your laptop first. Keep your originals." data-mac-beta="In Piano, open Pieces to add MusicXML or MIDI for playback. Save a PDF or photo to read, or attach its matching MusicXML or MIDI file to practice from the page. Keep your originals.">Open Pieces in Piano to add music. For photos and scanned PDFs, choose Set up scanner in the Studio window or open Set Up Scanner in the ZIP’s extracted folder. Setup needs internet once. Keep your original files.</p>
-      <h3>Keep your progress</h3>
-      <p data-paired="Keep Studio open on your laptop while you practice. Your laptop stores saved pieces and practice history. Display and sound preferences stay in this browser. To end this session, return here and choose Disconnect." data-mac-beta="The Mac beta keeps its own library on this Mac. Use Backup &amp; restore to move your music and progress between Studio versions or computers. Display and sound preferences stay in the app.">Leave the launch window open while practicing. Use Backup &amp; restore to move your shared library to another computer. Your browser keeps its own display and sound preferences.</p>
     </form>
+    <fieldset>
+      <legend>Choose an instrument</legend>
+      <label><input type="radio" name="instrument" id="setupPiano" checked><span>Piano</span></label>
+      <label><input type="radio" name="instrument" id="setupGuitar"><span>Guitar</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>How will you play?</legend>
+      <label><input type="radio" name="input" id="setupScreen" checked><span>On screen</span></label>
+      <label><input type="radio" name="input" id="setupMic"><span>With a mic</span></label>
+    </fieldset>
+    <div id="lessonPlan" aria-live="polite" aria-atomic="true">
+      <ol id="lessonSteps"></ol>
+      <a id="startGuide" class="primary"></a>
+    </div>
+    <p id="micNote" hidden>Your microphone stays off until you choose Use mic. Audio stays on this device. Headphones help keep the lesson out of the microphone.</p>
+    <details>
+      <summary>How do I bring my own music?</summary>
+      <p>In Piano, use Pieces to open MusicXML or MIDI files for playback. Add a PDF or photo to read it or attach a matching score.</p>
+      <p id="scannerHelp">To read notes automatically, open Set Up Scanner in the extracted folder once, then use Scan &amp; listen in Piano.</p>
+      <a id="getScanner" href="../../#download" hidden>Download Studio for PDF and photo scanning ↗</a>
+    </details>
+    <details>
+      <summary>Where is my progress saved?</summary>
+      <p id="saveHelp" data-mac-beta="The Mac beta has its own library. Choose Backup &amp; restore to move music and progress between Studio versions.">Keep the launch window open while you practice. Browsers on this computer share your library. Use Backup &amp; restore to take it to another computer. Keep your originals.</p>
+    </details>
+  </dialog>
+  <dialog class="guide" id="ipadGuide" aria-labelledby="ipadTitle">
+    <form method="dialog" class="guideTop">
+      <h2 id="ipadTitle">Practice on iPad</h2>
+      <button aria-label="Close" autofocus>×</button>
+    </form>
+    <p>Use your laptop’s music and practice history in Safari. Leave Studio running and keep the laptop lid open.</p>
+    <ol>
+      <li>On this computer, <a href="https://ngrok.com/download" target="_blank" rel="noopener noreferrer">install ngrok</a> and connect your ngrok account once.</li>
+      <li>In the extracted Studio folder, double-click <strong>Start iPad</strong>. Leave both windows open.</li>
+      <li>Scan the QR code with the iPad Camera. Open in Safari, tap <strong>Visit Site</strong> if asked and enter the eight digits from your laptop.</li>
+    </ol>
+    <p>The pairing page is public. Keep the code private. Scores and edits travel through ngrok. Your iPad can change your laptop’s library.</p>
+    <p>Codes expire after ten minutes. Choose <strong>New code</strong> if needed. Choose <strong>Stop sharing</strong> on your laptop when you finish.</p>
+  </dialog>
+  <dialog class="guide" id="updateDialog" aria-labelledby="updateTitle">
+    <form method="dialog" class="guideTop">
+      <h2 id="updateTitle">Studio updates</h2>
+      <button aria-label="Close" autofocus>×</button>
+    </form>
+    <p id="currentVersion"></p>
+    <div class="updateCheck">
+      <p id="updateStatus" role="status"></p>
+      <button class="primary" id="checkUpdates" type="button">Check now</button>
+    </div>
+    <section id="updateOffer" hidden>
+      <a class="primary" id="updateLink" target="_blank" rel="noopener noreferrer"></a>
+      <p>Make a backup, quit Studio and extract the new ZIP to a fresh folder. Open it under the same computer account to keep your library.</p>
+    </section>
+    <label class="check"><input id="autoCheck" type="checkbox">Check daily when I open Studio in this browser</label>
+    <p id="updateNote">Checks ask GitHub for the latest version. Your music and progress stay private. Downloads only start when you choose one.</p>
   </dialog>
 </body>
 </html>

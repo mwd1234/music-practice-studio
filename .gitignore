@@ -15,6 +15,8 @@ __pycache__/
 .studio-releases/
 releases/
 runtime/
+.vercel/
+web-dist/
 *.mpsbackup
 *.piece
 # Local signing identities and notarization credentials

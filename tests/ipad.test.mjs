@@ -6,12 +6,41 @@ import { lstat, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createApp } from '../scripts/serve.mjs';
-import { dashboard } from '../scripts/ipad.mjs';
+import { dashboard, isStudio, pairingImage, setupHelp, studioCheck } from '../scripts/ipad.mjs';
 import { createGateway, createPairing } from '../scripts/pairing.mjs';
 
 const host = 'studio.example', origin = 'https://' + host;
 const library = '/api/library', folders = library + '/folders';
 const minute = 60_000;
+
+test('iPad setup explains how to connect ngrok without echoing account details', () => {
+  assert.match(setupHelp('ENOENT', 'darwin'), /macOS.*ngrok\.com\/download[\s\S]*Terminal/);
+  assert.match(setupHelp('ENOENT', 'win32'), /Windows.*ngrok\.com\/download[\s\S]*PowerShell/);
+  assert.match(setupHelp('ERR_NGROK_4018'), /dashboard\.ngrok\.com\/get-started/);
+  assert.match(setupHelp('ERR_NGROK_105'), /Keep your token private/);
+  for (const code of ['ERR_NGROK_334', 'ERR_NGROK_108']) assert.match(setupHelp(code), /Stop sharing/);
+  assert.doesNotMatch(setupHelp('ERR_NGROK_105 account details'), /account details/);
+});
+
+test('a wake-up rechecks Studio before serving, shares a retry, and refuses a different server', async () => {
+  let now = 0;
+  let calls = 0;
+  const check = studioCheck(async () => {
+    calls++;
+    if (calls === 2) throw new Error('Temporary timeout');
+    return calls !== 4;
+  }, () => now);
+  assert.ok(await check());
+  now = 14999;
+  assert.ok(await check());
+  assert.equal(calls, 1);
+  now = 30 * minute;
+  assert.deepEqual(await Promise.all([check(), check()]), [true, true]);
+  assert.equal(calls, 3);
+  now += 15000;
+  assert.equal(await check(), false);
+  assert.equal(calls, 4);
+});
 
 test('the Mac idle sleep hold starts only on successful pairing and follows the session lifetime', () => {
   const signals = [];
@@ -94,11 +123,12 @@ async function fixture(t) {
     assert.equal(pairing.status().code, '');
     return cookie.split(';')[0];
   }
-  return { call, pair, connect, pairing, advance(ms) { now += ms; } };
+  return { call, pair, connect, pairing, port, advance(ms) { now += ms; } };
 }
 
 test('iPad opens the pairing screen before it can read any music', async t => {
-  const { call, pair, connect, pairing } = await fixture(t);
+  const { call, pair, connect, pairing, port } = await fixture(t);
+  assert.ok(await isStudio(port));
   const { code } = pairing.status();
   const page = await call('/pair');
   assert.equal(page.status, 200);
@@ -110,7 +140,7 @@ test('iPad opens the pairing screen before it can read any music', async t => {
   assert.equal((await call(library)).status, 401);
   assert.equal((await call('/songs/index.json')).status, 401);
   const cookie = await connect();
-  for (const path of ['/status', '/qr.png', '/screen.js']) assert.equal((await call(path, cookie)).status, 404);
+  for (const path of ['/status', '/qr.svg', '/screen.js']) assert.equal((await call(path, cookie)).status, 404);
   for (const path of ['/studio/', '/index.html', '/guitar/']) {
     const response = await call(path, cookie);
     assert.equal(response.status, 200);
@@ -196,7 +226,7 @@ test('reset revokes access immediately and paired sessions expire after four hou
 test('laptop dashboard keeps the code separate from the link and manages pairing locally', async t => {
   const pairing = createPairing();
   let stopped = false;
-  const panel = dashboard(pairing, origin, null, () => { stopped = true; });
+  const panel = dashboard(pairing, origin, pairingImage(origin), () => { stopped = true; });
   t.after(() => new Promise(resolve => panel.close(resolve)));
   panel.listen(0, '127.0.0.1');
   await once(panel, 'listening');
@@ -208,7 +238,16 @@ test('laptop dashboard keeps the code separate from the link and manages pairing
   const before = await info();
   assert.equal(before.url, origin + '/pair');
   assert.equal(before.code, pairing.status().code);
-  assert.equal(before.qr, false);
+  assert.equal(before.qr, true);
+  const qr = await fetch(local + '/qr.svg');
+  assert.equal(qr.headers.get('content-type'), 'image/svg+xml');
+  assert.match(qr.headers.get('cache-control'), /no-store/);
+  const svg = await qr.text();
+  assert.equal(svg, pairingImage(origin));
+  assert.match(svg, /viewBox="0 0 37 37"/);
+  assert.ok(!svg.includes(before.code));
+  assert.throws(() => pairingImage(origin + '/pair?code=' + before.code));
+  assert.throws(() => pairingImage('http://' + host));
   assert.equal((await fetch(local + '/status', { headers: { origin } })).status, 403);
   assert.equal((await post('/stop', origin)).status, 403);
   assert.equal(stopped, false);
@@ -217,6 +256,7 @@ test('laptop dashboard keeps the code separate from the link and manages pairing
   assert.equal((await post('/reset', local)).status, 303);
   assert.equal(pairing.status().paired, false);
   assert.notEqual((await info()).code, before.code);
+  assert.equal(await (await fetch(local + '/qr.svg')).text(), svg);
   assert.equal((await post('/stop', local)).status, 200);
   assert.equal(stopped, true);
 });

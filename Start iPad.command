@@ -11,4 +11,10 @@ if ! "$runtime" -e "process.exit(parseInt(process.versions.node, 10) >= 20 ? 0 :
 fi
 # Packaging checks must never start a tunnel.
 if [ "$STUDIO_SMOKE" = 1 ]; then exec "$runtime" --check scripts/ipad.mjs; fi
-exec "$runtime" scripts/ipad.mjs --open
+if ! "$runtime" scripts/ipad.mjs --open; then
+  if [ -t 0 ]; then
+    printf '\nPress Return to close this window. '
+    read -r answer
+  fi
+  exit 1
+fi

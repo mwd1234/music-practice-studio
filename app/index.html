@@ -703,6 +703,7 @@
       <div id="attachOptions" hidden>
         <h3>Practice from the page</h3>
         <p>Save the original for reading, or attach a matching MusicXML or MIDI file to hear the notes and practice by measure.</p>
+        <p id="onlineScanner" hidden>To turn printed notes into sound automatically, <a href="../#download" target="_blank" rel="noopener">download Studio</a> and set up the scanner on your computer.</p>
       </div>
       <div id="scanOptions">
         <h3>Hear this piece</h3>
@@ -712,8 +713,8 @@
       <div id="scanProgress" hidden>
         <strong role="status" id="scanState">Reading the score…</strong>
         <progress aria-label="Reading the score"></progress>
-        <p data-mac-beta="Keep this page open while Studio reads the attached notes.">The scan runs on this computer. Longer scores can take a few minutes.</p>
-        <button class="secondary" id="stopScan" data-mac-beta="Cancel">Cancel scan</button>
+        <p data-attach-only="Keep this page open while Studio reads the attached notes.">The scan runs on this computer. Longer scores can take a few minutes.</p>
+        <button class="secondary" id="stopScan" data-attach-only="Cancel">Cancel scan</button>
       </div>
       <div id="sheetReview" hidden>
         <div class="reviewHeading">
@@ -774,7 +775,7 @@
 
 <dialog id="helpDialog" aria-labelledby="helpTitle">
   <div class="dialogHead"><h2 id="helpTitle">How to play</h2><button class="iconBtn close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
-  <p><a href="/studio/">Return to Music Practice Studio</a> to switch instruments or back up your library.</p>
+  <p><a href="/studio/">Return to Music Practice Studio</a> <span data-online="to switch instruments. Your progress stays in this browser.">to switch instruments or back up your library.</span></p>
   <p><strong>Follow the line.</strong> Press Play. As the line crosses a note, the matching piano key lights up: <span class="chip left">L</span> for the left hand, <span class="chip right">R</span> for the right.</p>
   <p><strong>Find your place on the piano.</strong> The dot marks middle C, near the middle of a real piano. The small keyboard shows which part of all 88 keys you are looking at.</p>
   <p><strong>Organize your pieces.</strong> Open Pieces and select a folder before adding music. Use Move to file an existing piece. Deleting a folder keeps the music in Unfiled.</p>
@@ -785,15 +786,15 @@
   <p><strong>Understand a key.</strong> Learn → Circle of fifths opens the signature at your current measure. Try Lessons for a guided tour, Explore to see and hear chords, or Quiz to test yourself.</p>
   <p><strong>Play the circle.</strong> In a lesson or Explore, choose Play on my piano → Use mic. Play the three pictured keys together without pedal. Release before trying again. Hide hints to test your memory or use Auto-advance to move clockwise after each match.</p>
   <p><strong>Play with expression.</strong> Choose Musicality in Rhythm or Note Run. Practice note length and articulation on screen. A MIDI keyboard can also show dynamics, chord balance and sustain pedal use.</p>
-  <p><strong>Play on your piano.</strong> Choose Learn → Use mic → Calibrate for my piano. Play the eight highlighted keys individually, then test a chord and save. <span data-mac-beta="The Mac beta keeps this calibration on your Mac.">The local library shares calibration across browsers.</span> Switch My piano off to return to standard recognition. Leaving Learn or hiding the page stops capture.</p>
+  <p><strong>Play on your piano.</strong> Choose Learn → Use mic → Calibrate for my piano. Play the eight highlighted keys individually, then test a chord and save. <span data-online="This browser saves calibration measurements for your instrument." data-mac-beta="The Mac beta keeps this calibration on your Mac.">The local library shares calibration across browsers.</span> Switch My piano off to return to standard recognition. Leaving Learn or hiding the page stops capture.</p>
   <p><strong>Check both hands.</strong> Quiet notes or overlapping octaves can sound unclear to the mic. Unclear steps keep your streak and earn no points. Retry the round to record a score. Use headphones for the click and MIDI for precise key tracking.</p>
   <p><strong>Practice a change.</strong> Open the missed or unclear notes after Note Run or Rhythm, then choose Practice change beside the beat. Listen slowly, play the indicated hand and finish with two clean passes. The previous tempo returns automatically.</p>
   <p><strong>Read on your own.</strong> In Note Run or Rhythm, turn on Fade hints as I improve. Two clean passes at the same tempo move you from falling notes to the score, then fewer hints. Choose any level to start. Independent saves feedback for the end.</p>
   <p><strong>Try Note Run.</strong> Choose a passage in Learn, then Note Run. Play the falling notes as they touch the green line. For chordal music, try just the highest note first.</p>
   <p><strong>Choose your fingers.</strong> In Learn, open Fingering to adjust a number. Both thumbs are 1. A badge like L3 means left middle finger.</p>
-  <p><strong>Review progress.</strong> In Learn, open History and select a measure to practice it. <span data-mac-beta="Completed rounds are saved in the Mac beta library.">Completed rounds are shared by browsers using this computer’s server.</span></p>
-  <p><strong>Play a PDF or photo.</strong> <span data-mac-beta="In Pieces, choose Add sheet music. You can save a PDF or photo for reading. For playback, choose Attach MusicXML or MIDI, select the matching file, then choose Save &amp; play.">In Pieces, choose Add sheet music, then Scan &amp; listen. Select a fixed or flagged bar to see it on the page. You can restore the original scan of a bar. Choose Save &amp; play to keep your edits.</span></p>
-  <p><strong data-mac-beta="Correct the notes.">Correct a scan.</strong> Open Measure, enter the measure number and choose Fix notes. Add each pitch of a missing chord at the same beat and length. Hear bar plays your changes before you save them.</p>
+  <p><strong>Review progress.</strong> In Learn, open History and select a measure to practice it. <span data-online="Clearing site data removes your saved rounds and music." data-mac-beta="Completed rounds are saved in the Mac beta library.">Completed rounds are shared by browsers using this computer’s server.</span></p>
+  <p><strong>Play a PDF or photo.</strong> <span data-attach-only="In Pieces, choose Add sheet music. You can save a PDF or photo for reading. For playback, choose Attach MusicXML or MIDI, select the matching file, then choose Save &amp; play.">In Pieces, choose Add sheet music, then Scan &amp; listen. Select a fixed or flagged bar to see it on the page. You can restore the original scan of a bar. Choose Save &amp; play to keep your edits.</span></p>
+  <p><strong data-attach-only="Correct the notes.">Correct a scan.</strong> Open Measure, enter the measure number and choose Fix notes. Add each pitch of a missing chord at the same beat and length. Hear bar plays your changes before you save them.</p>
   <p><strong>No sound?</strong> Check the speaker and hand buttons. If the keys move silently, open the BPM menu and choose Restart audio. You should hear middle C. <span data-mac-beta="If it stays silent, check the output device in System Settings → Sound.">If it stays silent, check your browser tab and speaker output.</span></p>
   <p><strong>Practice a passage.</strong> Slow it down, loop a few measures, or tap L or R to hear one hand while you play the other.</p>
   <p><strong>Learn by playing.</strong> Choose Learn to practice a loop, a section or a few measures. Listen to the rhythm, then play at your own pace. Turn off Hints to find the keys yourself. Only the pitches count toward your result.</p>

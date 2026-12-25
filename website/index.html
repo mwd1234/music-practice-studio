@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Music Practice Studio · Free piano and guitar lessons</title>
+  <meta name="description" content="Learn piano and guitar with interactive sheet music, guided lessons and live microphone feedback. Practice in your browser or download Studio for Mac and Windows.">
+  <meta name="theme-color" content="#fcf8ef">
+  <meta property="og:title" content="Music Practice Studio">
+  <meta property="og:description" content="Piano and guitar, at your pace. Try a lesson in your browser or practice offline for free.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://musicpracticestudio.vercel.app/">
+  <meta property="og:image" content="https://musicpracticestudio.vercel.app/assets/share.png">
+  <meta property="og:image:alt" content="Music Practice Studio with an illustrated grand piano and guitar">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://musicpracticestudio.vercel.app/">
+  <link rel="icon" href="./play/studio/mark.svg">
+  <link rel="preload" href="./play/fonts/Playfair.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="./site.css">
+  <script src="./site.js" type="module"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-7 7 7-7 7"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 2.5v13m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="piano" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 6v8m10-8v8" stroke-width="3.6"/><path d="M7 15v4m10-4v4m-5-5v5m0-13v8" /></symbol>
+    <symbol id="guitar" viewBox="0 0 24 24"><path d="M8.8 9c1-3 3.7-3.3 5.6-1.8l2 2c1.1 2.2.7 4.2-1.7 5.6-1.5.9.5 3-2.5 5.3-2.4 1.9-5.4 1.1-7.6-1.1-2.6-2.6-3-6.8.2-8.5C6.7 9.4 8.2 11 8.8 9ZM15 8l4-4m-1.2-.6 2.4 2.4m.8-3.5.9.9"/><circle cx="10.4" cy="13" r="1.6"/></symbol>
+    <symbol id="mac" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M15.4 1.4c.3 3-1.9 5.4-4.1 5.3-.3-2.4 1.8-5 4.1-5.3ZM20.4 17c-.6 1.9-2.7 5.9-5 5.6-1.1-.2-1.8-.8-3.4-.8s-2.4.8-3.5.8C5.3 22.6 2.2 16 2.2 12c0-3.8 2.4-6.2 5.4-6.2 1.8 0 3.4 1.1 4.4 1.1 1 0 2.7-1.2 4.7-1.1 1.3.1 3.1.6 4.1 2.2-4 2.6-3.2 7.4-.4 9Z"/></symbol>
+    <symbol id="win" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 4.5 10 3.4v7.8H2zm9.4-1.3L22 1.7v9.5H11.4zM2 12.7h8v7.9l-8-1.2zm9.4 0H22v9.6l-10.6-1.5z"/></symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="wrap top">
+    <a class="brand" href="./" aria-label="Music Practice Studio home">
+      <img src="./play/studio/mark.svg" alt="" width="43" height="43">Music Practice Studio
+    </a>
+    <nav aria-label="Main" id="navigation">
+      <a href="#tour">Inside Studio</a>
+      <a href="#download">Download</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="nav-try" href="./play/studio/">Try online <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+    <button id="menu" aria-expanded="false" aria-label="Menu" aria-controls="navigation" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
+  </header>
+
+  <main id="main">
+    <section class="wrap hero" aria-labelledby="hero-title">
+      <div class="hero-text">
+        <h1 id="hero-title">Piano &amp; guitar,<br><em>at your <span>pace.<svg viewBox="0 0 220 23" aria-hidden="true" preserveAspectRatio="none"><path fill="currentColor" d="M3 17C50 2 143-4 209 8l9 6C132 5 51 13 9 21c-5 1-8-2-6-4Z"/></svg></span></em></h1>
+        <p class="lead">Follow the notes, play along, and get real-time feedback. Use your own instrument or start right on screen.</p>
+        <div class="actions">
+          <a href="./play/studio/" class="button primary" id="try"><svg class="icon play" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3.2c0-1.5 1.3-2.2 2.7-1.4l11.6 6.7a1.7 1.7 0 0 1 0 3L5.7 18.2c-1.4.8-2.7.1-2.7-1.4Z"/></svg>Try online</a>
+          <a class="button secondary" href="#download"><svg class="icon" aria-hidden="true"><use href="#down"/></svg>Download</a>
+        </div>
+        <p class="free">Free to use <span aria-hidden="true">·</span> No account required</p>
+      </div>
+      <img class="hero-art" src="./assets/studio.webp" width="1402" height="1122" loading="eager" fetchpriority="high" alt="An open grand piano beside an acoustic guitar in the afternoon sun">
+    </section>
+    <div class="band">
+      <div class="wrap pillars">
+        <section>
+          <svg viewBox="0 0 50 50" aria-hidden="true"><path d="M3 23v6m6-11v15m6-19v24m6-28v32m6-24v15m6-11v7m6-11v15m6-10v5"/><path class="accent" d="M35 7h7m-3.5-3.5v7"/></svg>
+          <div><h2>Live feedback</h2><p>Spot missed notes as you play.</p></div>
+        </section>
+        <section>
+          <svg viewBox="0 0 50 50" aria-hidden="true"><path d="M4 11q10-3 21 3 10-6 21-3v30q-11-3-21 3-10-6-21-3zm21 3v30M10 19q4-1 9 1m-9 5q4-1 9 1m-9 5q4-1 9 1"/><path class="accent" d="M37 30V17l4 3"/><ellipse cx="34" cy="30" rx="3" ry="2.5" class="accent"/></svg>
+          <div><h2>Your own music</h2><p>Bring PDFs, MIDI, or chord charts.</p></div>
+        </section>
+        <section>
+          <svg viewBox="0 0 50 50" aria-hidden="true"><path d="M4 40h11V30h10V20h10V10h10M5 24 22 7M11 7h11v11"/><path class="accent" d="M37 27q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9Z"/></svg>
+          <div><h2>Guided practice</h2><p>Revisit the parts that need work.</p></div>
+        </section>
+      </div>
+    </div>
+
+    <section class="wrap tour" id="tour" aria-labelledby="tour-title">
+      <div class="tour-head">
+        <div><p class="kicker">Inside Studio</p><h2 id="tour-title">Find your first lesson.</h2></div>
+        <div class="switch" role="group" aria-label="Preview an instrument" id="instruments" hidden>
+          <button data-view="piano" aria-controls="tour-piano" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#piano"/></svg>Piano</button>
+          <button data-view="guitar" aria-controls="tour-guitar" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#guitar"/></svg>Guitar</button>
+        </div>
+      </div>
+      <article class="lesson" id="tour-piano">
+        <a class="shot" href="./play/index.html" aria-label="Open the piano player"><img loading="lazy" width="1120" height="760" src="./assets/piano.png" alt="The First Steps score with the matching E highlighted on the piano"></a>
+        <div class="lesson-text">
+          <h3>From middle C to both hands.</h3>
+          <p>Start with <em>First Steps</em>. Watch a note light up on the score and keyboard, then play it yourself.</p>
+          <ul><li>Slow down or repeat a tricky measure.</li><li>Learn each hand with fingering hints.</li><li>Try Note Run when you’re ready for a challenge.</li></ul>
+          <a class="text-link" href="./play/index.html#learn">Start a piano lesson <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+      </article>
+      <article class="lesson" id="tour-guitar">
+        <a class="shot" href="./play/guitar/" aria-label="Open Guitar 101"><img loading="lazy" width="1120" height="760" src="./assets/guitar.png" alt="Meet the strings lesson with a highlighted low E string and guitar tab"></a>
+        <div class="lesson-text">
+          <h3>From open strings to chord changes.</h3>
+          <p>Meet each string in <em>Guitar 101</em>. Tap the glowing note or pick it on your guitar with the microphone on.</p>
+          <ul><li>Tune your guitar before you start.</li><li>Read tabs and practice chord shapes.</li><li>Keep a steady rhythm in Strum Run.</li></ul>
+          <a class="text-link" href="./play/guitar/#open-strings">Start a guitar lesson <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+      </article>
+    </section>
+
+    <section class="download" id="download" aria-labelledby="download-title">
+      <div class="wrap download-grid">
+        <div class="download-copy">
+          <p class="kicker">Download Studio</p>
+          <h2 id="download-title">Practice anywhere,<br> even offline.</h2>
+          <p>Use Studio offline, share a library across browsers on one computer, and turn a printed score into playable notes with the optional scanner.</p>
+          <a class="text-link" href="./play/studio/">Or practice in your browser <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+        </div>
+        <div class="installer">
+          <h3>Choose your computer</h3>
+          <p id="platformHint">Download the ZIP for your computer.</p>
+          <div id="downloads">
+            <a id="silicon" href="https://github.com/mwd1234/music-practice-studio/releases/latest/download/Music-Practice-Studio-Mac-Apple-Silicon.zip"><svg class="icon" aria-hidden="true"><use href="#mac"/></svg><span>Mac <small>Apple silicon · M1 or newer</small></span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+            <a id="intel" href="https://github.com/mwd1234/music-practice-studio/releases/latest/download/Music-Practice-Studio-Mac-Intel.zip"><svg class="icon" aria-hidden="true"><use href="#mac"/></svg><span>Mac <small>Intel processor</small></span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+            <a id="windows" href="https://github.com/mwd1234/music-practice-studio/releases/latest/download/Music-Practice-Studio-Windows-x64.zip"><svg class="icon" aria-hidden="true"><use href="#win"/></svg><span>Windows <small>Windows 10 or 11 · x64</small></span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+          </div>
+          <p class="fine">Mac requires macOS 13.5 or later. For your chip type, check Apple menu → About This Mac.</p>
+          <details id="setup">
+            <summary>How to get started</summary>
+            <ol><li>Extract the entire ZIP. On Windows, choose <strong>Extract All</strong>.</li><li>Double-click <strong>Start Studio</strong> in the extracted folder. Leave the terminal open while you practice.</li><li>Choose an instrument in your browser. Use <strong>Quick setup</strong> for a guided start.</li></ol>
+            <p>The launchers are unsigned, so your computer may ask for confirmation. If your device blocks them, try the online edition.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap questions" id="faq" aria-labelledby="faq-title">
+      <div><p class="kicker">FAQ</p><h2 id="faq-title">Before you play.</h2></div>
+      <div>
+        <details><summary>Can I try it without an instrument?</summary><p>Yes. Use the piano keys or guitar fretboard on screen. When you have an instrument nearby, you can turn on the microphone for feedback. Studio only asks for permission when you choose a listening feature.</p></details>
+        <details><summary>Where is my music saved?</summary><p>Try Online saves your music and progress in this browser. Clearing site data can remove them. The download has a separate library on your computer, with backup and restore. They don’t sync automatically. Keep your original files.</p></details>
+        <details><summary>Can I bring my own sheet music?</summary><p>In Piano, open Pieces. MusicXML and MIDI are playable directly. Open a PDF or photo to read it, or attach a matching score to hear it. For automatic note recognition, download Studio and run Set Up Scanner once while online. Check the result against your original before playing.</p></details>
+        <details><summary>How does microphone feedback work?</summary><p>Studio checks pitches on your device without saving or uploading microphone audio. Headphones help it hear you over the backing part. Chord feedback is an estimate, especially in a noisy room. For piano, try calibration to improve recognition.</p></details>
+        <details><summary>Can I use an iPad at the piano?</summary><p>Open <a href="./play/studio/">Try Online</a> in Safari for a browser-only library. To use your laptop’s library, configure ngrok on your computer and open Start iPad from the download. Scan the QR code and enter your laptop’s pairing code. The pairing page is public, scores and edits pass through ngrok, and the paired device can change your library. Stop sharing when you’re done.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap bottom">
+    <a class="brand" href="#main"><img src="./play/studio/mark.svg" alt="" width="36" height="36">Music Practice Studio</a>
+    <nav aria-label="Resources">
+      <a href="./play/studio/">Try online</a><a href="#download">Download</a>
+      <a href="https://github.com/mwd1234/music-practice-studio">GitHub <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+      <a href="https://github.com/mwd1234/music-practice-studio#credits">Credits</a>
+    </nav>
+  </div></footer>
+</body>
+</html>

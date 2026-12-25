@@ -1,0 +1,10 @@
+*
+!website/
+!website/**
+!app/
+!app/**
+!scripts/
+!scripts/build-web.mjs
+!package.json
+!package-lock.json
+!vercel.json

@@ -1,4 +1,4 @@
-import { macBeta } from '../studio-mode.js';
+import { attachOnly } from '../studio-mode.js';
 import { $, html } from './dom.js';
 import * as library from '../library.js';
 import { chartChords, chartFromNotes, chartProblem, chartSymbols, playableSection, readChart } from '../music/guitar-songs.js';
@@ -155,7 +155,7 @@ export function createSongPicker({ onSelect }) {
       entries = saved.filter(e => !e.sheet || e.playable);
       pieces.replaceChildren(...entries.map(e => html('option', { value: e.id }, e.title)));
       if (!entries.length) pieces.append(html('option', { value: '' }, 'No playable pieces yet'));
-      if (entries.length < saved.length) libraryStatus.textContent = macBeta
+      if (entries.length < saved.length) libraryStatus.textContent = attachOnly
         ? 'Attach MusicXML or MIDI to reading-only sheets in Piano to use them here.'
         : 'Scan reading-only sheets in Piano Practice to use them here.';
       busy(reading);

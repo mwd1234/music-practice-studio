@@ -369,9 +369,10 @@ export function createLearning({ player, prepare, tempo, unmute, update, preview
 
   function setup(event) {
     // Keep a short drill intact when adjusting mic or MIDI settings.
-    if (event.currentTarget === $('lessonOptions')) restorePassage?.();
+    if (event?.currentTarget === $('lessonOptions')) restorePassage?.();
     stopDemo();
-    prepare();
+    // A link to the practice room has no user gesture to unlock audio.
+    if (event) prepare();
     if (mic.connected) mic.refreshCalibration();
     $('learnTitle').textContent = drill ? 'Practice inputs' : 'Practice room';
     if (drill) {
@@ -730,6 +731,7 @@ export function createLearning({ player, prepare, tempo, unmute, update, preview
 
   return {
     press, leave, showMidi, listen, stopDemo, includes, uncertain: coach.uncertain, expression: coach.expression,
+    openSetup() { setup(null); },
     micTargets(delay) {
       if (!session || demo.playing || session.done || document.querySelector('dialog[open]')) return null;
       const notes = coach.active ? coach.micTargets(delay) : session.targets;

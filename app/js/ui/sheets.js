@@ -1,6 +1,6 @@
 // One library entry holds the original page(s) and, once approved, a playable
 // draft. Merely opening a page never submits it for recognition or saves it.
-import { macBeta, paired } from '../studio-mode.js';
+import { attachOnly, macBeta, online, paired } from '../studio-mode.js';
 import { $ } from './dom.js';
 import { createSheetView, identifySheet } from './sheet-view.js';
 import { createScoreReview } from './score-review.js';
@@ -39,6 +39,7 @@ async function recognize(file, type, signal) {
  */
 export function createSheets({ audio, prepare, muted, unmute, saved, practice }) {
   const dialog = $('sheetDialog');
+  $('onlineScanner').hidden = !online;
   const view = createSheetView(error, i => {
     if (!pending && !saving) review.show(i);
   });
@@ -134,16 +135,16 @@ export function createSheets({ audio, prepare, muted, unmute, saved, practice })
     showActions();
     view.busy(!!pending || saving);
     $('sheetReview').hidden = !playable || !!pending;
-    $('scanOptions').hidden = macBeta || playable || !!pending;
-    $('attachOptions').hidden = !macBeta || playable || !!pending;
+    $('scanOptions').hidden = attachOnly || playable || !!pending;
+    $('attachOptions').hidden = !attachOnly || playable || !!pending;
     $('scanProgress').hidden = !pending;
     $('pairScore').hidden = !!pending;
-    $('rescan').hidden = macBeta || !playable || !!pending;
-    if (macBeta) $('pairScore').className = playable ? 'textButton' : 'primary';
+    $('rescan').hidden = attachOnly || !playable || !!pending;
+    if (attachOnly) $('pairScore').className = playable ? 'textButton' : 'primary';
     // Keep the page choice beside the action it affects.
     if (playable) $('sheetReview').after($('singlePage'));
     else $('scanOptions').before($('singlePage'));
-    $('singlePage').hidden = macBeta || !source || source.pages <= 1 || !!pending;
+    $('singlePage').hidden = attachOnly || !source || source.pages <= 1 || !!pending;
     $('rotateSheet').disabled = !!pending;
     $('sheetDetails').parentElement.classList.toggle('reviewing', playable && !pending);
     $('reviewPlay').hidden = !playable || !!pending;
@@ -154,7 +155,8 @@ export function createSheets({ audio, prepare, muted, unmute, saved, practice })
     $('saveSheet').className = playable ? 'primary' : 'secondary';
     $('saveSheet').textContent = playable ? (muted() ? 'Save & open player' : 'Save & play') : 'Save for reading only';
     const location = library.shared() ? 'Shared across browsers on this computer.' : 'Saved only in this browser.';
-    $('sheetPrivacy').textContent = paired
+    $('sheetPrivacy').textContent = online ? 'Saved pages and notes stay in this browser. Keep your originals.'
+      : paired
       ? (playable ? 'Saved pieces and notes stay on your laptop.' : 'Save the pages on your laptop without playback. You can scan later.')
       : macBeta
       ? (playable ? 'The original and notes stay together in the Mac beta library.' : 'You can attach notes later in Pieces.')
@@ -192,7 +194,7 @@ export function createSheets({ audio, prepare, muted, unmute, saved, practice })
   }
 
   async function draft(attached = null, listen = false) {
-    if (!source || pending || saving || (macBeta && !attached)) return;
+    if (!source || pending || saving || (attachOnly && !attached)) return;
     error();
     stop();
     // Unlock audio in the button gesture. Recognition can take several minutes.
@@ -244,7 +246,7 @@ export function createSheets({ audio, prepare, muted, unmute, saved, practice })
     }
   }
 
-  if (!macBeta) {
+  if (!attachOnly) {
     if (paired) $('scanProgress').querySelector('p').textContent = 'The scanner runs on your laptop. Longer scores can take a few minutes.';
     $('scanNotes').onclick = () => draft(null, true);
     $('rescan').onclick = () => draft();

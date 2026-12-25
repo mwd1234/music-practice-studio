@@ -1,6 +1,14 @@
 # Music Practice Studio
 
-Learn piano and guitar at home. Follow a score, play along with a lesson, or let your microphone listen to your instrument. The app runs on your computer. No account, subscription or separate server required.
+[Visit Music Practice Studio](https://musicpracticestudio.vercel.app/) · [Try online](https://musicpracticestudio.vercel.app/play/studio/) · [Download for Mac or Windows](#download-and-play)
+
+Learn piano and guitar at home. Follow a score, play along with a lesson, or get microphone feedback on your own instrument. Open **Quick setup** to choose your first lesson. No account or subscription required.
+
+## Try it in a browser
+
+Open [Studio](https://musicpracticestudio.vercel.app/play/studio/) on a computer or iPad. Music and progress stay in that browser profile. Clearing site data or closing a private session can remove them. Keep your original files. The online and downloaded libraries are separate and don’t sync.
+
+Play MusicXML or MIDI, read PDFs and photos, or attach a matching score to hear a piece. The download adds automatic sheet music recognition with an optional scanner, offline practice, a library shared between browsers on your computer, and backups.
 
 ## Download and play
 
@@ -27,7 +35,7 @@ Both Mac downloads require macOS 13.5 or later. Check the Apple menu → **About
 
 ## Optional iPad practice
 
-Use this if your extracted folder includes **Start iPad**, or run `npm run ipad` from the current source. Normal Studio practice works without an account. Sharing requires internet and a configured [ngrok CLI](https://ngrok.com/download) on your laptop. Install `qrencode` there for an optional QR code.
+To practice with a separate iPad library, simply open [Try online](https://musicpracticestudio.vercel.app/play/studio/) in Safari. To reach the library on your laptop, choose **Practice on iPad** in the downloaded Studio for instructions. Sharing requires internet and a configured [ngrok CLI](https://ngrok.com/download) on your laptop. The QR code generator is built in.
 
 1. Double-click **Start iPad** on your laptop. Keep the launch windows open and the laptop awake. If the pairing screen doesn’t open, use the local address printed in the terminal.
 2. Scan the QR with the iPad Camera or copy the link into Safari. Tap **Visit Site** if asked. Enter the eight digits shown on the laptop. Use **New code** after ten minutes or five incorrect attempts.
@@ -48,6 +56,8 @@ Browsers connecting to the same local Studio share saved music, folders, practic
 
 **Backup & restore** on the Studio home screen downloads a private, unencrypted `.mpsbackup` file. Close other Studio tabs before restoring. Review the preview carefully. Confirming replaces the shared library and keeps a recovery copy of the previous data when available. A restore leaves browser settings alone. Older browser progress may merge again when that browser next opens Studio.
 
+Choose **Updates → Check now** on the downloaded Studio home screen. You can opt into a daily check when you open Studio in that browser. Checks contact GitHub for the latest version. They don’t send your music or progress, or install anything.
+
 To update, make a backup, quit the old copy and extract the new download to a fresh folder. Launch the new copy from the same computer account. Your library stays in its original location.
 
 ## If something gets in the way
@@ -62,11 +72,15 @@ With [Node.js](https://nodejs.org/) 24 installed, run `npm run launch` in this f
 
 For development, install Chrome, run `npm ci` and then `npm run check`. Run `npm run test:scanner` with Audiveris installed. To package a committed checkout use `python3 scripts/pack.py all` with Python 3.10+, Git and curl. The script verifies the official runtime checksums and writes ZIPs to `releases/`. The CI workflow builds and runs each target’s launchers in smoke mode on its native OS.
 
-## Desktop versions
+## Website and desktop development
 
-The Mac TestFlight beta runs piano and guitar in its own window. Windows Setup adds a Start menu app. These are in development. The table above lists currently available downloads. See [desktop setup, migration and verification](native/README.md) for beta details and build instructions.
+Run `npm run preview:web` for the website and browser-only Studio at [127.0.0.1:8787](http://127.0.0.1:8787/). The static build (`npm run build:web`) writes only public assets to `web-dist/`. The local library, scanner and pairing server stay out of the build.
+
+Work on the [native desktop apps](native/README.md) is paused. The Mac and Windows downloads above open the web app locally in your browser.
 
 ## Credits
+
+- iPad pairing uses [Kazuhiko Arase’s QR code generator](scripts/ipad-qr/LICENSE) from qrcode-terminal.
 
 - The grand piano uses edited [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) recordings by Alexander Holm under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The classical guitar uses [FreePats](https://github.com/freepats/spanish-classical-guitar) recordings by Roberto under CC0. See [sample sources, modifications and credits](app/sound/CREDITS.txt).
 - DM Sans, Playfair Display and Noto Music use the [SIL Open Font License](app/fonts). The viewer includes [PDF.js and third-party notices](app/vendor/pdfjs/README.md).

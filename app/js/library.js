@@ -1,6 +1,6 @@
 // The local server can share saved pieces between browsers on this computer.
 // Static copies keep using IndexedDB. Temporary pieces never enter either library.
-import { macBeta, paired } from './studio-mode.js';
+import { macBeta, online, paired } from './studio-mode.js';
 import { changeFolders, readFolders, starterFolders } from './folders.js';
 import { readAttempt, readHistory, withAttempt } from './history.js';
 import { changeFinger, readChoices } from './engine/fingering.js';
@@ -88,7 +88,7 @@ async function browserRead(id) {
 }
 
 // Resolve from the actual origin, ignore document base URLs and refuse redirects.
-const local = ['localhost', '127.0.0.1'].includes(globalThis.location?.hostname)
+const local = !online && ['localhost', '127.0.0.1'].includes(globalThis.location?.hostname)
   && globalThis.document?.querySelector('meta[name="piano-library"][content="local"]');
 const endpoint = paired || local ? new URL('/api/library', location.origin).href : null;
 const laptopUnavailable = 'Couldn’t reach your laptop’s library. Keep Studio open on your laptop and reconnect this device.';

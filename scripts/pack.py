@@ -23,6 +23,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = {'backup', 'launch', 'launcher-paths', 'library', 'scan', 'serve', 'setup-scanner'}
 # native/build.py imports SCRIPTS. Keep the optional companion exclusive to ZIPs.
 IPAD_FILES = {'scripts/ipad.mjs', 'scripts/pairing.mjs', 'scripts/ipad-screen.html', 'scripts/ipad-screen.js'}
+IPAD_FILES.update('scripts/ipad-qr/' + name for name in (
+    'LICENSE', 'package.json', 'index.js', 'QR8bitByte.js', 'QRBitBuffer.js', 'QRErrorCorrectLevel.js',
+    'QRMaskPattern.js', 'QRMath.js', 'QRMode.js', 'QRPolynomial.js', 'QRRSBlock.js', 'QRUtil.js',
+))
 
 
 def git(*args):
@@ -62,11 +66,13 @@ def check_native(folder, archive, ext):
             package.extractall(folder)
     else:
         subprocess.run(['unzip', '-q', archive, '-d', folder], check=True)
-    # Parse companion code with the bundled runtime. Never launch ngrok in CI.
+    # Exercise the bundled QR encoder with a reserved address. Importing the
+    # companion as a module leaves ngrok and the local library untouched.
     node = folder / NAME / 'runtime' / ('node.exe' if ext == '.cmd' else 'node')
-    for script in sorted(IPAD_FILES):
-        if script.endswith(('.js', '.mjs')):
-            subprocess.run([node, '--check', script], cwd=folder / NAME, check=True, timeout=15)
+    subprocess.run([node, '--check', 'scripts/ipad-screen.js'], cwd=folder / NAME, check=True, timeout=15)
+    script = ("import { pairingImage } from './scripts/ipad.mjs';"
+              "if (!pairingImage('https://studio.example').startsWith('<svg')) process.exit(1)")
+    subprocess.run([node, '--input-type=module', '-e', script], cwd=folder / NAME, check=True, timeout=15)
     for action in ['Start Studio', 'Set Up Scanner']:
         command = action + ext
         args = ['cmd.exe', '/d', '/c', 'call', command] if ext == '.cmd' else ['./' + command]

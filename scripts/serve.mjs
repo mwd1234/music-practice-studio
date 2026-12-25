@@ -9,6 +9,13 @@ import { defaultPort, libraryPath } from './launcher-paths.mjs';
 // The sandboxed Mac app deliberately ships without the external scanner.
 const createScanner = process.env.STUDIO_BETA === '1' ? null : (await import('./scan.mjs')).createScanner;
 const root = fileURLToPath(new URL('../app', import.meta.url));
+const marker = await readFile(new URL('../studio-release.json', import.meta.url), 'utf8').catch(() => null);
+const version = marker && JSON.parse(marker).version;
+
+export function markLocalPage(html) {
+  const info = /^\d+\.\d+\.\d+$/.test(version) ? `\n  <meta name="studio-version" content="${version}">` : '';
+  return html.replace('<head>', '<head>\n  <meta name="piano-library" content="local">' + info);
+}
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff': 'font/woff',
@@ -40,8 +47,12 @@ export async function serveFile(request, response, shared, beta) {
     const bytes = await readFile(file);
     const mode = beta ? '\n  <meta name="studio-beta" content="mac">' : '';
     const storage = shared === 'paired' ? 'paired' : 'local';
-    const body = shared && extname(file) === '.html'
-      ? bytes.toString().replace('<head>', `<head>\n  <meta name="piano-library" content="${storage}">` + mode) : bytes;
+    let body = bytes;
+    if (shared && extname(file) === '.html') {
+      const html = bytes.toString();
+      body = Buffer.from(!beta && shared === true ? markLocalPage(html)
+        : html.replace('<head>', `<head>\n  <meta name="piano-library" content="${storage}">` + mode));
+    }
     response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' }).end(body);
   } catch {
     response.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');

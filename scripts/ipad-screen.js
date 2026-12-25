@@ -17,7 +17,7 @@ function useQR(show) {
   element('instruments').toggleAttribute('hidden', show);
   qr.hidden = !show;
   text('first', show ? 'Scan with your iPad camera' : 'Open the link in Safari on your iPad');
-  if (show && !qr.hasAttribute('src')) qr.setAttribute('src', '/qr.png');
+  if (show && !qr.hasAttribute('src')) qr.setAttribute('src', '/qr.svg');
   if (!show) qr.removeAttribute('src');
 }
 

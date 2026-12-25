@@ -3,7 +3,8 @@ MUSIC PRACTICE STUDIO
 1. Extract the entire ZIP. Keep the files together.
 2. Double-click Start Studio in the extracted folder.
    On Windows it ends in .cmd. On Mac it ends in .command.
-3. Choose Piano or Guitar in your browser. Leave the terminal open.
+3. Choose Piano or Guitar in your browser, or try Quick setup for a
+   guided first lesson. Leave the terminal open.
    If your browser stays closed, use the address in the terminal.
 
 To stop Studio, press Ctrl+C in the terminal. Double-click Start Studio
@@ -15,9 +16,16 @@ Set Up Scanner once while online. Follow the prompts.
 Use Backup & restore before moving to another computer. Backups contain
 your private music. Keep them somewhere safe.
 
-Optional iPad practice requires a configured ngrok account on your laptop.
-Read the iPad section of README.md before opening Start iPad. It creates
-a public pairing page. Keep your code private and stop sharing after use.
+For updates, choose Updates > Check now. You can opt into daily checks
+with GitHub. Back up, quit Studio, and extract updates to a new folder.
+
+On iPad, open https://musicpracticestudio.vercel.app/play/studio/ for a
+separate browser library. It won't sync with this computer.
+
+To use this computer's library on your iPad, choose Practice on iPad.
+Start iPad requires ngrok and creates a public pairing page. Keep your
+code private. Files pass through ngrok and a paired iPad can edit your
+library. Stop sharing when you're done.
 
 Instructions and updates
-https://github.com/mwd1234/music-practice-studio
+https://musicpracticestudio.vercel.app/

@@ -1,9 +1,15 @@
-import { macBeta } from '../studio-mode.js';
+import { attachOnly, macBeta, online } from '../studio-mode.js';
 
 // These are text-only labels in the bundled pages. Apply them before the
 // instrument controllers create their dynamic labels and event handlers.
 if (macBeta) {
   for (const node of document.querySelectorAll('[data-mac-beta]')) node.textContent = node.getAttribute('data-mac-beta');
+}
+if (online) {
+  for (const node of document.querySelectorAll('[data-online]')) node.textContent = node.getAttribute('data-online');
+}
+if (attachOnly) {
+  for (const node of document.querySelectorAll('[data-attach-only]')) node.textContent = node.getAttribute('data-attach-only');
 }
 
 /** @param {string} id @returns {any} */
