@@ -153,7 +153,7 @@ export function createSheets({ audio, prepare, muted, unmute, saved, practice })
     $('sheetUnmute').lastChild.textContent = playable && !pending ? 'Unmute & listen' : 'Unmute piano';
     $('saveSheet').disabled = !!pending || saving;
     $('saveSheet').className = playable ? 'primary' : 'secondary';
-    $('saveSheet').textContent = playable ? (muted() ? 'Save & open player' : 'Save & play') : 'Save for reading only';
+    $('saveSheet').textContent = saving ? 'Saving…' : playable ? (muted() ? 'Save & open player' : 'Save & play') : 'Save for reading only';
     const location = library.shared() ? 'Shared across browsers on this computer.' : 'Saved only in this browser.';
     $('sheetPrivacy').textContent = library.synced ? 'Saving copies the original and any attached notes to your private account.'
       : online ? 'Saved pages and notes stay in this browser. Keep your originals.'

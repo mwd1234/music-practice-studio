@@ -693,11 +693,18 @@ function savePlace() {
   if (score) prefs.setSong(score.song.id, { position: transport.ended ? 0 : transport.position() });
 }
 
+// Distinguish a failed read from a score we fetched but couldn't parse.
+class PieceUnavailable extends Error {}
+/** @returns {never} */
+function unavailable(error) {
+  throw new PieceUnavailable(error instanceof Error ? error.message : String(error), { cause: error });
+}
+
 /** @param {typeof catalogue[number]} entry */
 async function loadEntry(entry) {
   if (!entry.song && entry.filename) {
-    const { importFile } = await import('./music/import.js');
-    const { file, music } = await library.read(entry.id);
+    const { importFile } = await import('./music/import.js').catch(unavailable);
+    const { file, music } = await library.read(entry.id).catch(unavailable);
     const { song, warnings } = music ?? await importFile(file);
     entry.song = { ...song, id: entry.id };
     entry.warnings = warnings;
@@ -710,11 +717,11 @@ async function loadEntry(entry) {
 }
 
 /** @param {typeof catalogue[number]} entry */
-async function openEntry(entry) {
+async function openEntry(entry, { remember = true } = {}) {
   await loadEntry(entry);
   savePlace();
   openSong(entry.song);
-  if (entry.file || entry.filename) prefs.set({ song: entry.id });
+  if (remember && (entry.file || entry.filename)) prefs.set({ song: entry.id });
   warn(entry.warnings?.join(' ') ?? '');
 }
 
@@ -751,7 +758,7 @@ function confirmRemoval(entry) {
       await library.remove(entry.id);
       lesson.forget(entry.id);
       catalogue = catalogue.filter(e => e.id !== entry.id);
-      if (entry.id === score.song.id) await openEntry(catalogue.find(other => other.file));
+      if (entry.id === score?.song.id) await openEntry(catalogue.find(other => other.file));
       if (prefs.get().song === entry.id) prefs.set({ song: catalogue.find(other => other.file).id });
       prefs.forget(entry.id);
       listSongs();
@@ -822,21 +829,58 @@ const sheets = createSheets({
   },
 });
 
-let openingSheet = false;
-/** @param {File|import('./library.js').LibraryEntry} source @param {number} [bar] */
-async function viewSheet(source, bar) {
-  if (openingSheet) return;
-  openingSheet = true;
-  $('addSheet').disabled = true;
+// An open takes precedence over background checks. Track each wait separately
+// so finishing one check cannot clear another's status.
+/** @type {Set<{note: HTMLElement, text: string, list?: HTMLElement}>} */
+const waits = new Set();
+/** @param {HTMLElement} note @param {string} text @param {HTMLElement} [list] */
+function slowNote(note, text, list) {
+  const wait = { note, text, list };
+  function update() {
+    const active = [...waits].filter(item => item.note === note);
+    const current = active.find(item => item.list) ?? active[0];
+    const message = current?.text ?? '';
+    if (note.textContent !== message) note.textContent = message;
+    note.hidden = !current;
+  }
+  const timer = setTimeout(() => {
+    waits.add(wait);
+    list?.setAttribute('aria-busy', 'true');
+    update();
+  }, 500);
+  return () => {
+    clearTimeout(timer);
+    if (!waits.delete(wait)) return;
+    list?.removeAttribute('aria-busy');
+    update();
+  };
+}
+
+// Block conflicting taps, key presses and drops immediately. Delay only the
+// message so fast local reads do not flash a loading state.
+async function openFromLibrary(title, action) {
+  const songs = $('songs');
+  if (songs.inert) return;
+  songs.inert = $('addSheet').disabled = $('file').disabled = true;
   fileError(null);
-  try {
+  const settle = slowNote($('libraryStatus'), `Opening “${title}”…`, songs);
+  try { await action(); }
+  catch (error) { fileError(error); }
+  finally {
+    settle();
+    songs.inert = $('addSheet').disabled = $('file').disabled = false;
+  }
+}
+
+/** @param {File|import('./library.js').LibraryEntry} source @param {number} [bar] */
+function viewSheet(source, bar) {
+  return openFromLibrary(source instanceof File ? source.name : source.title, async () => {
     if (source instanceof File) await sheets.open(source);
     else {
       const { file, music, entry } = await library.read(source.id);
       await sheets.open(file, entry ?? source, music, bar);
     }
-  } catch (error) { fileError(error); }
-  finally { openingSheet = false; $('addSheet').disabled = false; }
+  });
 }
 
 function listSongs() {
@@ -846,10 +890,8 @@ function listSongs() {
       : [entry.composer, entry.subtitle, entry.filename || (!entry.file ? 'This session' : '')];
     const button = html('button', {
       className: `song${entry.id === score?.song.id ? ' chosen' : ''}`,
-      onclick: async () => {
-        if (reference) { await viewSheet(/** @type {import('./library.js').LibraryEntry} */ (entry)); return; }
-        try { await choosePiece(entry); } catch (error) { fileError(error); }
-      },
+      onclick: () => reference ? viewSheet(/** @type {import('./library.js').LibraryEntry} */ (entry))
+        : openFromLibrary(entry.title, () => choosePiece(entry)),
     }, html('strong', {}, entry.title), html('span', {}, detail.filter(Boolean).join(' · ')));
     if (entry.id === score?.song.id) button.setAttribute('aria-current', 'true');
     if (!entry.filename && !entry.file) return button;
@@ -921,7 +963,8 @@ $('library').onclick = () => {
 // taps as soon as the handler is wired, even while the catalogue loads.
 $('library').disabled = false;
 async function updateOpenLibrary() {
-  await refreshLibrary();
+  const settle = slowNote($('libraryStatus'), 'Checking for changes…');
+  try { await refreshLibrary(); } finally { settle(); }
   if (!$('libraryDialog').open || $('sheetDialog').open || $('removeDialog').open || $('folderDialog').open) return;
   fileError(storageError);
   listSongs();
@@ -952,9 +995,7 @@ $('file').onchange = async () => {
     return;
   }
   const keep = $('keepFile').checked;
-  $('file').disabled = true;
-  fileError(null);
-  try {
+  await openFromLibrary(file.name, async () => {
     const { importFile } = await import('./music/import.js');
     const { song, warnings } = await importFile(file);
     compileSong(song);
@@ -974,9 +1015,7 @@ $('file').onchange = async () => {
     const entry = { id: song.id, title: song.title, composer: song.composer, song, filename, warnings };
     catalogue.push(entry);
     await choosePiece(entry);
-  } catch (error) {
-    fileError(error);
-  } finally { $('file').disabled = false; }
+  });
 };
 
 // ---- Dialogs, keys, lifecycle ----------------------------------------------
@@ -1065,6 +1104,14 @@ new ResizeObserver(() => {
   refresh();
 }).observe($('scroll').parentElement);
 
+// A first-lesson link opens the controls once, when its piece appears. The
+// player chooses when to start practicing or grant microphone access.
+function firstLesson() {
+  if (!score || location.hash !== '#learn') return;
+  history.replaceState(history.state, '', location.pathname + location.search);
+  if (!document.querySelector('dialog[open]')) lesson.openSetup();
+}
+
 async function start() {
   const { volume, names, sustain, song } = prefs.get();
   setVolume(volume);
@@ -1074,14 +1121,34 @@ async function start() {
     const response = await fetch('songs/index.json');
     if (!response.ok) throw new Error(`songs/index.json: ${response.status}`);
     catalogue = await response.json();
-    await refreshLibrary();
-    const selected = catalogue.find(e => e.id === song) ?? catalogue[0];
-    try { await openEntry(selected); }
-    catch (error) {
-      if (!selected.filename) throw error;
-      await openEntry(catalogue[0]);
-      warn(`Could not reopen ${selected.title}. ${error instanceof Error ? error.message : String(error)}`);
+    // A bundled piece never waits for saved pieces. Even if that score
+    // fails to load, leave the player's own library available.
+    const listing = refreshLibrary();
+    if (!song.startsWith('local:')) {
+      try {
+        await openEntry(catalogue.find(e => e.id === song) ?? catalogue[0]);
+        firstLesson();
+      } finally { await listing; }
+      return;
     }
+
+    // A failed list or read says nothing about whether the piece still
+    // exists. Only remember the fallback for a missing or invalid score.
+    const settle = slowNote($('opening'), 'Opening your saved piece…');
+    try {
+      await listing;
+      const selected = catalogue.find(e => e.id === song);
+      if (!selected) {
+        await openEntry(catalogue[0], { remember: !storageError });
+        if (storageError) warn(`Could not reopen your saved piece. ${storageError.message}`);
+        return;
+      }
+      try { await openEntry(selected); }
+      catch (error) {
+        await openEntry(catalogue[0], { remember: !(error instanceof PieceUnavailable) });
+        warn(`Could not reopen ${selected.title}. ${error instanceof Error ? error.message : String(error)}`);
+      }
+    } finally { settle(); }
   } catch (error) {
     console.error(error);
     warn(online ? 'Could not load the music. Check your internet connection and reload the page.'
@@ -1094,10 +1161,5 @@ const ready = start().finally(() => {
   if ($('libraryDialog').open) {
     fileError(storageError);
     listSongs();
-  } else if (score && location.hash === '#learn' && !document.querySelector('dialog[open]')) {
-    // A first-lesson link opens the controls. The player chooses when to
-    // start practicing or grant microphone access.
-    history.replaceState(history.state, '', location.pathname + location.search);
-    lesson.openSetup();
-  }
+  } else firstLesson();
 });

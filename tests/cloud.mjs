@@ -215,7 +215,11 @@ test('guest opt-in, cross-device practice, account isolation, edits, deletion an
   await sibling.goto(home);
   await sibling.waitForSelector('#accountLabel:has-text("Account")');
   await a.click('#account');
+  // Leaving a shared device never waits for the account service.
+  await a.route(url + '/**', route => route.abort());
   await a.click('#signOut');
+  await a.waitForSelector('#accountLabel:has-text("Sign in")');
+  assert.equal(await a.textContent('#accountError'), '');
   await sibling.waitForSelector('#accountLabel:has-text("Sign in")');
   assert.equal((await list(sibling))[0].title, 'Guest duet');
   assert.deepEqual(errors, []);

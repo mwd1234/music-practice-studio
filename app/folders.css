@@ -10,6 +10,9 @@
 #newFolder:hover { background: #edf4ff; text-decoration: none; }
 #fileError { padding: 0 22px; }
 #libraryLoading { padding: 16px 24px; color: #354764; }
+#libraryStatus { padding: 0 24px 12px; color: #354764; }
+#songs[aria-busy] { cursor: wait; opacity: .62; }
+#songs[aria-busy] button { pointer-events: none; }
 .libraryBody { display: grid; grid-template-columns: clamp(180px, 26%, 212px) minmax(0, 1fr); }
 #folders {
   display: flex; flex-direction: column; gap: 4px; padding: 16px 12px;
