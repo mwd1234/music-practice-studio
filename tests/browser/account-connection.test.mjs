@@ -31,11 +31,12 @@ const saved = Buffer.concat([length, header, Buffer.from(xml)]);
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*',
   'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
 
-function issue() {
+function issue(sessionId) {
   const part = data => Buffer.from(JSON.stringify(data)).toString('base64url');
   const expires = Math.floor(Date.now() / 1000) + 3600;
+  const claims = { sub: owner, session_id: sessionId, email, role: 'authenticated', exp: expires };
   return {
-    access_token: [part({ alg: 'HS256', typ: 'JWT' }), part({ sub: owner, email, role: 'authenticated', exp: expires }), 'unsigned'].join('.'),
+    access_token: [part({ alg: 'HS256', typ: 'JWT' }), part(claims), 'unsigned'].join('.'),
     token_type: 'bearer', expires_in: 3600, expires_at: expires, refresh_token: crypto.randomUUID(),
     user: { id: owner, aud: 'authenticated', role: 'authenticated', email, app_metadata: {}, user_metadata: {},
       created_at: new Date().toISOString() },
@@ -77,6 +78,8 @@ async function studio(t) {
   t.after(() => context.close());
   await context.clock.install();
   const service = { state: 'up', /** @type {string[]} */ requests: [] };
+  // Concurrent renewals rotate tokens but keep the original session ID.
+  const renewals = new Map();
   const delays = new Map();
   function hold(path) {
     let release;
@@ -95,7 +98,13 @@ async function studio(t) {
     }
     const json = (body, status = 200) => route.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
     if (request.method() === 'OPTIONS' || address.pathname === '/auth/v1/logout') return route.fulfill({ status: 204, headers: cors });
-    if (address.pathname === '/auth/v1/token') return json(issue());
+    if (address.pathname === '/auth/v1/token') {
+      const previous = request.postDataJSON()?.refresh_token;
+      const id = previous ? renewals.get(previous) : crypto.randomUUID();
+      const session = issue(id);
+      renewals.set(session.refresh_token, id);
+      return json(session);
+    }
     if (address.pathname === '/storage/v1/object/studio-scores/' + rows[1].data.path) {
       return route.fulfill({ status: 200, headers: cors, contentType: 'application/octet-stream', body: saved });
     }
@@ -293,6 +302,73 @@ test('sign-out completes if the expired session renews during the action', async
   assert.deepEqual(errors, []);
 });
 
+for (const replace of [false, true]) {
+  test(replace ? 'sign-out preserves a new sign-in during renewal, even for the same user'
+    : 'sign-out completes when another tab renews the same session first', async t => {
+    const { page, signIn, sessions, expire, errors, hold } = await studio(t);
+    await signIn();
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
+    await expire();
+    const sibling = await page.context().newPage();
+    const renewal = hold('/auth/v1/token');
+    try {
+      await page.click('#signOut');
+      await renewal.sent;
+      const observed = await page.evaluateHandle(() => {
+        let changed = false;
+        window.addEventListener('storage', e => { if (e.key?.startsWith('studio.session.')) changed = true; });
+        return () => changed;
+      });
+      await sibling.goto(home);
+      await sibling.waitForSelector('#accountLabel:has-text("Account")');
+      await page.waitForFunction(changed => changed(), observed);
+      if (replace) {
+        await sibling.click('#account');
+        await sibling.click('#signOut');
+        await sibling.waitForSelector('#accountLabel:has-text("Sign in")');
+        await signIn(sibling);
+      }
+    } finally { renewal.release(); }
+    await page.waitForSelector('#accountDialog:not([open]), #accountError:not(:empty)', { state: 'attached' });
+    assert.equal(await page.textContent('#accountError'), '');
+    const expected = replace ? 'Account' : 'Sign in';
+    for (const tab of [page, sibling]) await tab.waitForSelector('#accountLabel:has-text("' + expected + '")');
+    assert.equal(await sessions(), replace ? 1 : 0);
+    assert.deepEqual(errors, []);
+  });
+}
+
+test('a stalled logout error body still respects the four-second sign-out deadline', async t => {
+  const { page, signIn, sessions, errors } = await studio(t);
+  await signIn();
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
+  // A fulfilled Playwright route always sends a complete body. Return a
+  // stream that has sent its first byte and never finishes until aborted.
+  const started = await page.evaluateHandle(() => {
+    const original = window.fetch;
+    let sent = false;
+    window.fetch = async (input, init) => {
+      if (!String(input).includes('/auth/v1/logout')) return original(input, init);
+      const body = new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('{'));
+          init.signal.addEventListener('abort', () => controller.error(init.signal.reason), { once: true });
+        },
+      });
+      sent = true;
+      return new Response(body, { status: 503, headers: { 'content-type': 'application/json' } });
+    };
+    return () => sent;
+  });
+  await page.click('#signOut');
+  await page.waitForFunction(sent => sent(), started);
+  assert.equal(await sessions(), 0);
+  await page.clock.runFor(4000);
+  await page.waitForSelector('#accountLabel:has-text("Sign in")');
+  assert.equal(await page.textContent('#accountError'), '');
+  assert.deepEqual(errors, []);
+});
+
 test('a delayed logout cannot erase another tab’s new sign-in, even for the same user', async t => {
   const { page, signIn, sessions, errors, hold } = await studio(t);
   await signIn();
@@ -432,5 +508,124 @@ test('a large practice history can take more than 15 seconds to upload as JSON',
   }, { path: base + 'js/library.js', attempt });
   assert.ok(bytes > 64 * 1024);
   assert.equal(pending, 0);
+  assert.deepEqual(errors, []);
+});
+
+test('opening a piece far down the phone list keeps progress in view', async t => {
+  const { page, signIn, hold, advance, errors } = await studio(t);
+  await signIn();
+  await page.setViewportSize({ width: 375, height: 812 });
+  const title = tune.title + ' ' + 'x'.repeat(80);
+  const last = { ...rows[1], data: { ...rows[1].data, entry: { ...tune, title } } };
+  const studies = Array.from({ length: 30 }, (_, i) => {
+    const entry = { ...tune, id: 'local:2-3-4-' + i, title: 'A study ' + (i + 1) };
+    return { record_id: entry.id, revision: 1, data: { entry, path: owner + '/' + crypto.randomUUID() } };
+  });
+  await page.route(project + '/rest/v1/studio_records**', route => {
+    const params = new URL(route.request().url()).searchParams;
+    if (params.get('kind') !== 'eq.piece' || params.has('record_id')) return route.fallback();
+    return route.fulfill({ headers: cors, json: [...studies, last] });
+  });
+  await page.goto(base);
+  await page.click('#library');
+  const target = page.locator('.savedSong .song', { hasText: tune.title });
+  await target.waitFor();
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
+  await target.scrollIntoViewIfNeeded();
+  assert.ok(await page.locator('#libraryDialog').evaluate(node => node.scrollTop > 0));
+  const download = hold('/storage/v1/object/studio-scores/' + rows[1].data.path);
+  try {
+    await target.click();
+    await download.sent;
+    await advance('#songs[aria-busy]', 2);
+    assert.equal(await page.textContent('#libraryStatus'), 'Opening “' + title + '”…');
+    assert.ok(await page.locator('#libraryDialog').evaluate(node => node.scrollWidth <= node.clientWidth));
+    const dialog = await page.locator('#libraryDialog').boundingBox();
+    const status = await page.locator('#libraryStatus').boundingBox();
+    assert.ok(status && status.y >= dialog.y && status.y + status.height <= dialog.y + dialog.height,
+      'The opening message must be visible without scrolling back up');
+  } finally { download.release(); }
+  await page.waitForSelector('#title:text("Account tune")');
+  assert.deepEqual(errors, []);
+});
+
+test('Pieces unlocks after a selection even while the piano is loading for playback', async t => {
+  const { page, errors } = await studio(t);
+  await page.route('**/sound/piano.json', () => undefined);
+  await page.goto(base, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.bar');
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
+  await page.click('#play');
+  await page.waitForSelector('#play.waiting');
+  await page.click('#library');
+  await page.locator('#songs .song', { hasText: 'First Steps' }).click();
+  await page.waitForSelector('#libraryDialog', { state: 'hidden' });
+  await page.waitForSelector('#play.waiting');
+  await page.click('#library');
+  await page.clock.runFor(1000);
+  assert.equal(await page.getAttribute('#songs', 'inert'), null);
+  assert.equal(await page.getAttribute('#songs', 'aria-busy'), null);
+  assert.equal(await page.isEnabled('#addSheet'), true);
+  assert.equal(await page.isEnabled('#file'), true);
+  assert.equal(await page.isHidden('#libraryStatus'), true);
+
+  // A second choice gets its own five seconds. Neither the original Play
+  // tap nor the first selection can start it on their earlier deadline.
+  await page.locator('#songs .song', { hasText: 'First Steps' }).click();
+  await page.waitForSelector('#libraryDialog', { state: 'hidden' });
+  await page.waitForSelector('#play.waiting');
+  await page.clock.runFor(4000);
+  assert.equal(await page.getAttribute('#play', 'aria-label'), 'Loading the piano');
+  await page.clock.runFor(1000);
+  assert.equal(await page.getAttribute('#play', 'aria-label'), 'Pause');
+  assert.deepEqual(errors, []);
+});
+
+test('a folder error cannot revive a deleted selection after a successful catalogue read', async t => {
+  const { page, signIn, errors } = await studio(t);
+  await signIn();
+  await page.goto(base);
+  await page.click('#library');
+  await page.locator('.savedSong .song', { hasText: tune.title }).click();
+  await page.waitForSelector('#title:text("Account tune")');
+  await page.route(project + '/rest/v1/studio_records**', route => {
+    const kind = new URL(route.request().url()).searchParams.get('kind');
+    if (kind === 'eq.folders') return route.abort('connectionrefused');
+    if (kind !== 'eq.piece') return route.fallback();
+    return route.fulfill({ headers: cors, json: [rows[0], { ...rows[1], data: { deleted: true } }] });
+  });
+  await page.reload();
+  await page.waitForSelector('#title:text("First Steps")');
+  const selection = await page.evaluate(async path => (await import(path)).createPrefs().get().song, base + 'js/prefs.js');
+  assert.equal(selection, 'first-steps');
+  assert.doesNotMatch(await page.textContent('#warning'), /Could not reopen your saved piece/);
+  await page.click('#library');
+  await page.waitForSelector('#fileError:not([hidden])');
+  assert.match(await page.textContent('#fileError'), /Couldn’t sync your account/);
+  assert.deepEqual(errors, []);
+});
+
+test('a successful catalogue refresh preserves a concurrent download error', async t => {
+  const { page, signIn, hold, errors } = await studio(t);
+  await signIn();
+  await page.goto(base);
+  await page.waitForSelector('.bar');
+  await page.waitForSelector('#libraryLoading[hidden]', { state: 'attached' });
+  await page.route(project + '/storage/**', route => route.abort('connectionrefused'), { times: 1 });
+  const refresh = hold('/rest/v1/studio_records');
+  let row;
+  try {
+    await page.click('#library');
+    await refresh.sent;
+    await page.locator('.savedSong .song', { hasText: tune.title }).click();
+    await page.waitForSelector('#fileError:not([hidden])');
+    row = await page.waitForSelector('#songs .savedSong');
+  } finally { refresh.release(); }
+  await row.waitForElementState('hidden'); // The successful refresh replaced the old rows.
+  assert.equal(await page.isVisible('#fileError'), true);
+  assert.match(await page.textContent('#fileError'), /Couldn’t sync your account/);
+  await page.locator('.savedSong .song', { hasText: tune.title }).click();
+  await page.waitForSelector('#title:text("Account tune")');
+  assert.equal(await page.textContent('#fileError'), '');
   assert.deepEqual(errors, []);
 });

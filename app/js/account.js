@@ -40,11 +40,12 @@ async function request(input, init = {}, session = false) {
   else init.signal?.addEventListener('abort', cancel, { once: true });
   const started = Date.now();
   const logout = session && new URL(input instanceof Request ? input.url : input).pathname.endsWith('/logout');
-  const waiting = setTimeout(cancel, logout ? limits.leave : upload(init.body) ? limits.transfer : limits.reply);
+  const total = logout ? limits.leave : limits.transfer;
+  const waiting = setTimeout(cancel, logout || upload(init.body) ? total : limits.reply);
   try {
     const response = await fetch(input, { ...init, redirect: 'error', cache: 'no-store', signal: control.signal });
-    // The answer has begun, but its body may still be on the way.
-    if (response.body) setTimeout(cancel, Math.max(0, limits.transfer - (Date.now() - started)));
+    // The SDK reads error bodies even on logout. Keep the original deadline.
+    if (response.body) setTimeout(cancel, Math.max(0, total - (Date.now() - started)));
     return response;
   } catch (error) {
     if (session && !init.signal?.aborted) for (const stop of [...unanswered]) stop();
@@ -178,29 +179,48 @@ export const accountClient = connection?.client ?? null;
 export const accountIssue = message;
 export const recovery = recovering;
 
+// Supabase keeps session_id across renewals and changes it on a new sign-in.
+// Compare local snapshots only. Authentication stays with the SDK.
+function sessionId(session) {
+  try {
+    const payload = session.access_token.split('.')[1].replaceAll('-', '+').replaceAll('_', '/');
+    const { session_id: id, sub } = JSON.parse(atob(payload));
+    return sub === session.user.id && typeof id === 'string' && id ? id : null;
+  } catch { return null; }
+}
+
+function signOutState(before, version) {
+  const active = localStorage.getItem(storageKey);
+  if (active === null) return 'gone';
+  const stored = JSON.parse(active);
+  if (!stored?.user?.id) return 'unknown';
+  if (stored.user.id !== accountId) return 'gone';
+  if (active === before && version === externalChanges) return 'same';
+  const original = sessionId(JSON.parse(before)), current = sessionId(stored);
+  if (!original || !current) return 'unknown';
+  return original === current ? 'same' : 'gone';
+}
+
 /** Only sign out the session that initiated this action. If renewal is
  * stalled, avoid queuing a signOut that could run after another sign-in. */
 async function forget(auth) {
   try {
     const version = externalChanges;
     const before = localStorage.getItem(storageKey);
+    if (before === null) return true;
     const { session } = (await current(auth, limits.leave)).data;
-    const active = localStorage.getItem(storageKey);
-    if (active === null) return true;
-    // This tab may have just renewed its own session. Only another tab's
-    // writes trigger storage events. Leave any replacement alone.
-    if (version !== externalChanges || JSON.parse(active)?.user?.id !== accountId) return false;
+    const state = signOutState(before, version);
+    if (state !== 'same') return state === 'gone';
     if (session) {
       // Local scope removes the session before the best-effort logout
       // request. Never clear the shared key a second time after that wait.
       await auth.signOut({ scope: 'local' }).catch(() => {});
     } else {
-      if (active !== before) return false;
       localStorage.removeItem(storageKey);
     }
     // An inaccessible store cannot confirm deletion. A new session belongs
     // to another sign-in and will be picked up by the reloaded page.
-    return localStorage.getItem(storageKey) !== active;
+    return signOutState(before, version) === 'gone';
   } catch { return false; }
 }
 

@@ -139,7 +139,7 @@ function release(id) {
 }
 
 function quiet() {
-  if (waiting) { waiting = false; showPlayState(); }
+  if (waiting) { waiting = null; showPlayState(); }
   transport.pause();
   midiInput.silence();
   held.clear();
@@ -298,7 +298,7 @@ const label = (button, text) => { button.title = text; button.setAttribute('aria
 function showPlayState() {
   const button = $('play');
   setIcon(button, transport.playing ? 'pause' : 'play');
-  button.classList.toggle('waiting', waiting);
+  button.classList.toggle('waiting', !!waiting);
   label(button, waiting ? 'Loading the piano' : transport.playing ? 'Pause' : transport.ended ? 'Play again' : 'Play');
   if (!transport.playing) savePlace();
   keepAwake(transport.playing || lesson.active);
@@ -381,10 +381,11 @@ function move(direction, byMeasure = false) {
   goToStep(index);
 }
 
-let waiting = false;
+/** @type {Promise<unknown> | null} */
+let waiting = null;
 function togglePlay() {
   if (transport.playing) { transport.pause(); return; }
-  if (waiting) { waiting = false; showPlayState(); return; }
+  if (waiting) { waiting = null; showPlayState(); return; }
   return startPlayback();
 }
 
@@ -394,11 +395,13 @@ async function startPlayback(options = {}) {
   piano.hush();
   if (document.documentElement.dataset.sound === 'loading') {
     // Better to start a moment late than to change instrument after the first bar.
-    waiting = true;
+    // A cancelled play must not consume a later selection's wait.
+    const load = Promise.race([piano.loaded, new Promise(resolve => setTimeout(resolve, 5000))]);
+    waiting = load;
     showPlayState();
-    await Promise.race([piano.loaded, new Promise(resolve => setTimeout(resolve, 5000))]);
-    if (!waiting) return;
-    waiting = false;
+    await load;
+    if (waiting !== load) return;
+    waiting = null;
   }
   transport.play(options);
 }
@@ -786,7 +789,11 @@ async function choosePiece(entry, playFromStart = false, editedBar = 0) {
     const first = score.steps.findIndex(s => s.measure >= editedBar);
     goToStep(Math.max(0, first), { hear: false, instant: true });
   }
-  if (resume && !document.hidden) await startPlayback(playFromStart ? { countIn: 0 } : {});
+  // Selection is complete. Loading the piano belongs to the player and
+  // must not keep Pieces locked if the player opens it again.
+  if (resume && !document.hidden) {
+    startPlayback(playFromStart ? { countIn: 0 } : {}).catch(() => warn('Could not start playback. Press Play to try again.'));
+  }
 }
 
 async function registerSheet(item, music) {
@@ -912,7 +919,15 @@ function listSongs() {
     return row;
   }));
 }
+// A background refresh owns only the catalogue notice. Keep a failed open,
+// import or removal visible until the next action or a fresh visit to Pieces.
+let actionError = null;
 function fileError(error) {
+  actionError = error;
+  showLibraryError(error);
+}
+
+function showLibraryError(error) {
   $('fileError').textContent = error ? error.message : '';
   $('fileError').hidden = !error;
   if (error) $('libraryDialog').scrollTop = 0;
@@ -922,11 +937,14 @@ function fileError(error) {
 // session-only pieces, and leave any currently open music undisturbed.
 async function refreshLibrary() {
   const previous = catalogue;
+  let complete = false;
   try {
     const entries = await library.list();
-    if (catalogue !== previous) return;
+    if (catalogue !== previous) return false;
     catalogue = [...catalogue.filter(item => !item.filename), ...entries];
     storageError = library.warning();
+    // An incomplete migration can hide a piece. A folder failure cannot.
+    complete = !storageError;
     await folders.refresh();
   } catch (error) { storageError = error; }
   if (paired) {
@@ -941,10 +959,12 @@ async function refreshLibrary() {
       ? 'The Mac beta keeps its own library. Use Backup & restore in Studio to move your music and practice history. Keep your originals.'
       : 'Saved pieces are shared across browsers on this computer. Practice settings stay in this browser. Keep your originals.';
   }
+  return complete;
 }
 
 $('library').onclick = () => {
-  continuePlaying = transport.playing || waiting;
+  actionError = null;
+  continuePlaying = transport.playing || !!waiting;
   lesson.stopDemo();
   mic.disconnect();
   quiet();
@@ -954,7 +974,7 @@ $('library').onclick = () => {
     $('libraryDialog').showModal();
     return;
   }
-  fileError(storageError);
+  showLibraryError(storageError);
   listSongs();
   $('libraryDialog').showModal();
   if (library.shared() || storageError) updateOpenLibrary();
@@ -966,7 +986,7 @@ async function updateOpenLibrary() {
   const settle = slowNote($('libraryStatus'), 'Checking for changes…');
   try { await refreshLibrary(); } finally { settle(); }
   if (!$('libraryDialog').open || $('sheetDialog').open || $('removeDialog').open || $('folderDialog').open) return;
-  fileError(storageError);
+  if (!actionError) showLibraryError(storageError);
   listSongs();
 }
 $('addSheet').onclick = () => $('sheetFile').click();
@@ -1136,11 +1156,11 @@ async function start() {
     // exists. Only remember the fallback for a missing or invalid score.
     const settle = slowNote($('opening'), 'Opening your saved piece…');
     try {
-      await listing;
+      const complete = await listing;
       const selected = catalogue.find(e => e.id === song);
       if (!selected) {
-        await openEntry(catalogue[0], { remember: !storageError });
-        if (storageError) warn(`Could not reopen your saved piece. ${storageError.message}`);
+        await openEntry(catalogue[0], { remember: complete });
+        if (!complete && storageError) warn(`Could not reopen your saved piece. ${storageError.message}`);
         return;
       }
       try { await openEntry(selected); }
@@ -1159,7 +1179,7 @@ const ready = start().finally(() => {
   $('libraryLoading').hidden = true;
   $('newFolder').hidden = $('libraryBody').hidden = false;
   if ($('libraryDialog').open) {
-    fileError(storageError);
+    showLibraryError(storageError);
     listSongs();
   } else firstLesson();
 });
