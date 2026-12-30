@@ -61,8 +61,11 @@ function pianoInput(page) {
     return {
       requests: () => requests,
       ended: () => sink.stream.getTracks().every(track => track.readyState === 'ended'),
-      play(omitThird = false) {
-        if (!sink.stream.active || bus?.context.state !== 'running') throw new Error('Piano test mic is disconnected.');
+      play(omitThird = false, duration = full.duration) {
+        const [track] = sink.stream.getAudioTracks();
+        if (!track?.enabled || track.readyState !== 'live' || bus?.context.state !== 'running') {
+          throw new Error('Piano test mic is disabled or disconnected.');
+        }
         return new Promise((resolve, reject) => {
           const source = bus.context.createBufferSource();
           source.buffer = omitThird ? partial : full;
@@ -70,7 +73,7 @@ function pianoInput(page) {
           const timeout = setTimeout(() => reject(new Error('Piano test input did not finish')), 5000);
           source.onended = () => { clearTimeout(timeout); resolve(true); };
           // Leave silence for the recognizer to arm, measured in captured audio.
-          source.start(bus.context.currentTime + 0.25);
+          source.start(bus.context.currentTime + 0.25, 0, duration);
         });
       },
     };
@@ -184,6 +187,52 @@ test('a fifths lesson opens chord practice and leaves the lesson usable after pe
   assert.deepEqual(errors, []);
 });
 
+test('a late shared calibration reply preserves a short first chord', async t => {
+  const shared = await sharedApp(t);
+  const { page, errors } = await shared.open();
+  page.setDefaultTimeout(6500);
+  const mic = await pianoInput(page);
+  await page.click('#learn');
+  await page.click('#openFifths');
+  await page.click('#fifthsWheel [aria-label^="C major"]');
+  await page.click('#fifthsTryPiano');
+  await page.waitForSelector('#calibrateMic:enabled', { state: 'attached' });
+  // Hold the parsed library reply in the page. Release it on the first
+  // meter rise, without a network or Playwright round trip during the chord.
+  const reply = await page.evaluateHandle(() => {
+    const json = Response.prototype.json;
+    let phase = 'loading';
+    Response.prototype.json = async function () {
+      const data = await json.call(this);
+      if (!this.url.endsWith('/api/library/calibration')) return data;
+      Response.prototype.json = json;
+      const meter = document.getElementById('chordMic').querySelector('b');
+      await new Promise(resolve => {
+        const observer = new MutationObserver(() => {
+          if (!(parseFloat(meter.style.transform.slice(7)) > 0.1)) return;
+          observer.disconnect();
+          phase = document.getElementById('chordFeedback').dataset.state;
+          resolve(true);
+        });
+        observer.observe(meter, { attributeFilter: ['style'] });
+        phase = 'held';
+      });
+      return data;
+    };
+    return () => phase;
+  });
+  await page.click('#chordMic');
+  await page.waitForSelector('#chordFeedback[data-state=listening]');
+  await page.waitForFunction(status => status() === 'held', reply);
+  // Enough for one recognition window, too short to restart after a reset.
+  await mic.evaluate(m => m.play(false, 0.235));
+  await page.waitForSelector('#calibrateMic:enabled', { state: 'attached' });
+  assert.equal(await reply.evaluate(status => status()), 'listening');
+  assert.equal(await page.textContent('#profileNotice'), '');
+  await page.waitForSelector('#chordFeedback[data-state=correct]');
+  assert.deepEqual(errors, []);
+});
+
 test('hands-free practice advances once, returns a borrowed mic and shares the played mark', async t => {
   const shared = await sharedApp(t);
   const { page, errors } = await shared.open();
@@ -193,8 +242,6 @@ test('hands-free practice advances once, returns a borrowed mic and shares the p
   await page.click('#learn');
   await page.click('#connectMic');
   await page.waitForSelector('#micTest:visible');
-  // The shared calibration read resets the detector when it finishes.
-  await page.waitForSelector('#calibrateMic:enabled');
   await page.click('#openFifths');
   await page.locator('.fifthsTabs button', { hasText: 'Lessons' }).click();
   await page.click('#fifthsLessonPlay');

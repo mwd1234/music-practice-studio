@@ -3,11 +3,17 @@ import assert from 'node:assert/strict';
 import { createMicrophone } from '../app/js/input/microphone.js';
 import { createRecognizer } from '../app/js/input/recognizer.js';
 import { createChordRecognizer } from '../app/js/input/chords.js';
+import { calibrationKeys } from '../app/js/input/profile.js';
+
+const profile = {
+  cents: 12, noise: 0.001,
+  keys: calibrationKeys.map(m => [m, 1000, 400, 200, 100, 50, 0, 0, 0, 0, 0]),
+};
 
 function rig() {
-  const statuses = [], requests = [], streams = [], contexts = [];
+  const statuses = [], requests = [], streams = [], contexts = [], readings = [];
   const handlers = {
-    onPress: assert.fail, onRelease: assert.fail, onReading() {},
+    onPress: assert.fail, onRelease: assert.fail, onReading: reading => readings.push(reading),
     onChange: state => statuses.push(state.status),
   };
   const devices = {
@@ -32,8 +38,51 @@ function rig() {
     },
   });
   const mic = createMicrophone(handlers, /** @type {any} */ (source));
-  return { mic, source, handlers, requests, streams, contexts, statuses };
+  return { mic, source, handlers, requests, streams, contexts, statuses, readings };
 }
+
+test('refreshing calibration only resets recognition when the active measurements change', async t => {
+  const { mic, readings } = rig();
+  t.after(mic.disconnect);
+  await mic.connect();
+  mic.setProfile();
+  assert.equal(readings.length, 0, 'no saved calibration');
+  mic.setProfile(profile);
+  assert.equal(readings.length, 1);
+  mic.setProfile(structuredClone(profile));
+  assert.equal(readings.length, 1, 'same profile from another read');
+  const changed = structuredClone(profile);
+  changed.keys[0][2]++;
+  mic.setProfile(changed);
+  assert.equal(readings.length, 2, 'new key measurements');
+  mic.setProfile({ ...changed, cents: 5 });
+  assert.equal(readings.length, 3, 'new tuning');
+  mic.setProfile({ ...changed, cents: 5, noise: 0.002 });
+  assert.equal(readings.length, 4, 'new noise floor');
+  mic.setProfile();
+  assert.equal(readings.length, 5, 'disabled calibration');
+  mic.setProfile();
+  assert.equal(readings.length, 5, 'still disabled');
+});
+
+test('restoring the same profile ends both calibration and comparison and resumes practice', async t => {
+  let poll;
+  t.mock.method(globalThis, 'setInterval', fn => { poll = fn; });
+  const { mic, contexts, readings } = rig();
+  t.after(mic.disconnect);
+  mic.setProfile(profile);
+  await mic.connect();
+  function resume() {
+    mic.setProfile(profile);
+    contexts[0].currentTime += 0.2;
+    poll();
+    assert.deepEqual(readings.at(-1)?.pitches, []);
+  }
+  mic.calibrate(assert.fail);
+  resume();
+  mic.compare(profile, [60, 64, 67], assert.fail, assert.fail);
+  resume();
+});
 
 test('only opt-in listening requests the microphone, never video, and leaving the page closes every track', async t => {
   const { mic, requests, streams, contexts, statuses, source } = rig();
