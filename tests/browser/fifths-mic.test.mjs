@@ -10,9 +10,10 @@ after(() => app?.close());
 
 /** Pre-render the app's isolated piano samples with and without the middle
  * note. The simulated input stream never connects to the speakers.
- * @param {import('playwright-core').Page} page */
-function pianoInput(page) {
-  return page.evaluateHandle(async () => {
+ * @param {import('playwright-core').Page} page
+ * @param {{onsetMs:number, durationMs:number}} [timedChord] One strike on Playwright's clock. */
+function pianoInput(page, timedChord) {
+  return page.evaluateHandle(async timedChord => {
     const input = new AudioContext();
     const sink = input.createMediaStreamDestination();
     let requests = 0, bus;
@@ -30,6 +31,13 @@ function pianoInput(page) {
       if (stream !== sink.stream) return source;
       bus = this.createGain();
       source.connect(bus);
+      if (timedChord) {
+        const connect = bus.connect.bind(bus);
+        bus.connect = meter => {
+          useCaptureClock(meter);
+          return connect(meter);
+        };
+      }
       return bus;
     };
     const { files } = (await (await fetch('/sound/piano.json')).json()).samples;
@@ -58,14 +66,37 @@ function pianoInput(page) {
       return ctx.startRendering();
     }
     const full = await render(false), partial = await render(true);
+    function checkInput() {
+      const [track] = sink.stream.getAudioTracks();
+      if (!track?.enabled || track.readyState !== 'live' || bus?.context.state !== 'running') {
+        throw new Error('Piano test mic is disabled or disconnected.');
+      }
+    }
+    // Playwright advances setInterval, but Web Audio has its own clock.
+    // Give this analyser the matching window of the recorded piano samples,
+    // padded with silence before and after the single strike.
+    /** @param {AnalyserNode} meter */
+    function useCaptureClock(meter) {
+      const { context, fftSize } = meter;
+      const rate = context.sampleRate;
+      const onset = fftSize + Math.round(rate * timedChord.onsetMs / 1000);
+      const strike = full.getChannelData(0).subarray(0, Math.round(rate * timedChord.durationMs / 1000));
+      const signal = new Float32Array(onset + strike.length);
+      signal.set(strike, onset);
+      const start = performance.now();
+      Object.defineProperty(context, 'currentTime', { get: () => (performance.now() - start) / 1000 });
+      meter.getFloatTimeDomainData = samples => {
+        checkInput();
+        const offset = Math.round(context.currentTime * rate);
+        samples.fill(0);
+        samples.set(signal.subarray(offset, offset + samples.length));
+      };
+    }
     return {
       requests: () => requests,
       ended: () => sink.stream.getTracks().every(track => track.readyState === 'ended'),
       play(omitThird = false) {
-        const [track] = sink.stream.getAudioTracks();
-        if (!track?.enabled || track.readyState !== 'live' || bus?.context.state !== 'running') {
-          throw new Error('Piano test mic is disabled or disconnected.');
-        }
+        checkInput();
         return new Promise((resolve, reject) => {
           const source = bus.context.createBufferSource();
           source.buffer = omitThird ? partial : full;
@@ -77,7 +108,7 @@ function pianoInput(page) {
         });
       },
     };
-  });
+  }, timedChord);
 }
 
 test('fifths ignores its own preview, reports a missing third and hears a fresh C-major chord', async t => {
@@ -194,8 +225,7 @@ test('hands-free practice advances once, returns a borrowed mic and shares the p
   for (const tab of [page, second]) tab.setDefaultTimeout(9000);
   const mic = await pianoInput(page);
   await page.click('#learn');
-  // Check the real connection refresh here. The microphone unit test
-  // controls the exact instant the reply arrives during a short strike.
+  // The borrowed mic connects in Learn, before the lesson opens.
   await page.waitForSelector('#calibrateMic:enabled', { state: 'attached' });
   await Promise.all([
     page.waitForResponse('**/api/library/calibration'),
@@ -233,4 +263,58 @@ test('hands-free practice advances once, returns a borrowed mic and shares the p
   await second.locator('#fifthsLessonPlay', { hasText: 'Played on piano' }).waitFor();
   assert.equal(await second.isVisible('#fifthsNext'), false);
   assert.deepEqual([...errors, ...other], []);
+
+  // Reuse the phone's loaded lesson. This time connect from the chord dialog.
+  await t.test('the Fifths meter follows a short first chord through a late calibration reply', async () => {
+    const chord = { onsetMs: 240, durationMs: 235 };
+    const input = await pianoInput(second, chord);
+    await second.tap('#fifthsLessonPlay');
+    await second.waitForSelector('#chordDialog[open]');
+    await second.waitForSelector('#calibrateMic:enabled', { state: 'attached' });
+
+    // Hold the real reply after parsing so the request's timeout can't
+    // interrupt the strike while the browser clock is paused.
+    const reply = await second.evaluateHandle(() => {
+      const json = Response.prototype.json;
+      let release;
+      Response.prototype.json = async function () {
+        const data = await json.call(this);
+        if (!this.url.endsWith('/api/library/calibration')) return data;
+        Response.prototype.json = json;
+        await new Promise(resolve => { release = resolve; });
+        return data;
+      };
+      return { held: () => !!release, release: () => release(true) };
+    });
+    const level = () => second.locator('#chordMic b').evaluate(bar =>
+      bar.getBoundingClientRect().width / bar.parentElement.clientWidth);
+    await second.clock.pauseAt(new Date());
+    await second.tap('#chordMic');
+    await second.waitForSelector('#chordFeedback[data-state=listening]');
+    await second.waitForFunction(r => r.held(), reply);
+    try {
+      await second.clock.runFor(chord.onsetMs);
+      assert.equal(await level(), 0, 'the meter starts silent');
+      await second.clock.runFor(60);
+      assert.ok(await level() > 0.1, 'the Fifths meter rises during the attack');
+      assert.equal(await second.isVisible('#chordMic b'), true);
+      assert.equal(await second.isDisabled('#calibrateMic'), true);
+      assert.equal(await second.getAttribute('#chordFeedback', 'data-state'), 'listening');
+    } finally {
+      await reply.evaluate(r => r.release());
+    }
+    await second.waitForSelector('#calibrateMic:enabled', { state: 'attached' });
+    assert.equal(await second.textContent('#profileNotice'), '');
+    const levelAfterReply = await level();
+    // Finish the same strike and let it decay. A reset at 60 ms would
+    // leave too little of the chord for the detector to recognize it.
+    await second.clock.runFor(chord.durationMs + 120);
+    assert.equal(await second.getAttribute('#chordFeedback', 'data-state'), 'correct');
+    assert.equal(await second.locator('#chordNotes [data-note=heard]').count(), 3);
+    assert.ok(levelAfterReply > 0.1, 'the reply leaves the meter active');
+    assert.equal(await level(), 0, 'the meter falls back to silence');
+    await second.tap('#chordMic');
+    assert.equal(await input.evaluate(m => m.ended()), true);
+    assert.deepEqual(other, []);
+  });
 });
