@@ -15,12 +15,23 @@ function pianoInput(page) {
   return page.evaluateHandle(async () => {
     const input = new AudioContext();
     const sink = input.createMediaStreamDestination();
-    let requests = 0;
+    let requests = 0, bus;
     Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => {
       requests++;
       await input.resume();
       return sink.stream;
     } });
+    // Keep the real stream and track lifetime, but play the chord on the
+    // analyser's clock. Passing the attack between two AudioContexts can
+    // repeat or drop a block of samples and add a phantom note.
+    const createSource = AudioContext.prototype.createMediaStreamSource;
+    AudioContext.prototype.createMediaStreamSource = function (stream) {
+      const source = createSource.call(this, stream);
+      if (stream !== sink.stream) return source;
+      bus = this.createGain();
+      source.connect(bus);
+      return bus;
+    };
     const { files } = (await (await fetch('/sound/piano.json')).json()).samples;
     const available = Object.keys(files).map(Number);
     const notes = await Promise.all([60, 64, 67].map(async midi => {
@@ -51,12 +62,15 @@ function pianoInput(page) {
       requests: () => requests,
       ended: () => sink.stream.getTracks().every(track => track.readyState === 'ended'),
       play(omitThird = false) {
-        return new Promise(resolve => {
-          const source = input.createBufferSource();
+        if (!sink.stream.active || bus?.context.state !== 'running') throw new Error('Piano test mic is disconnected.');
+        return new Promise((resolve, reject) => {
+          const source = bus.context.createBufferSource();
           source.buffer = omitThird ? partial : full;
-          source.connect(sink);
-          source.onended = () => resolve(true);
-          source.start();
+          source.connect(bus);
+          const timeout = setTimeout(() => reject(new Error('Piano test input did not finish')), 5000);
+          source.onended = () => { clearTimeout(timeout); resolve(true); };
+          // Leave silence for the recognizer to arm, measured in captured audio.
+          source.start(bus.context.currentTime + 0.25);
         });
       },
     };
@@ -85,8 +99,6 @@ test('fifths ignores its own preview, reports a missing third and hears a fresh 
   await page.tap('#chordMic');
   await state('listening');
   assert.equal(await mic.evaluate(m => m.requests()), 1);
-  await page.waitForTimeout(250);
-
   // Simulate the laptop microphone picking up the preview itself.
   await page.tap('#chordHear');
   await state('preview');
@@ -96,12 +108,15 @@ test('fifths ignores its own preview, reports a missing third and hears a fresh 
   await page.waitForTimeout(250);
   assert.equal(await page.getAttribute('#chordFeedback', 'data-state'), 'listening');
 
-  await mic.evaluate(m => m.play(true));
-  await state('retry');
+  await Promise.all([
+    mic.evaluate(m => m.play(true)),
+    state('retry').then(async () => {
+      assert.equal(await output.evaluate(playing => playing()), false, 'input is never monitored');
+    }),
+  ]);
   assert.match(await page.textContent('#chordFeedback'), /\bE4\b/);
   assert.deepEqual(await page.locator('#chordNotes [data-note]').evaluateAll(chips => chips.map(chip => chip.getAttribute('data-note'))),
     ['heard', 'missing', 'heard']);
-  assert.equal(await output.evaluate(playing => playing()), false, 'input is never monitored');
   await mic.evaluate(m => m.play());
   await state('correct');
   assert.equal(await page.locator('#chordNotes [data-note=heard]').count(), 3);
@@ -132,7 +147,6 @@ test('a played chord earns a lesson mark independent of the written check', asyn
   await page.click('#fifthsLessonPlay');
   await page.click('#chordMic');
   await page.waitForSelector('#chordFeedback[data-state="listening"]');
-  await page.waitForTimeout(250);
   await mic.evaluate(m => m.play());
   await page.waitForSelector('#chordFeedback[data-state="correct"]');
   await page.keyboard.press('Escape');
@@ -179,6 +193,8 @@ test('hands-free practice advances once, returns a borrowed mic and shares the p
   await page.click('#learn');
   await page.click('#connectMic');
   await page.waitForSelector('#micTest:visible');
+  // The shared calibration read resets the detector when it finishes.
+  await page.waitForSelector('#calibrateMic:enabled');
   await page.click('#openFifths');
   await page.locator('.fifthsTabs button', { hasText: 'Lessons' }).click();
   await page.click('#fifthsLessonPlay');
@@ -186,8 +202,12 @@ test('hands-free practice advances once, returns a borrowed mic and shares the p
   await page.click('#chordHints');
   assert.doesNotMatch(await page.textContent('#chordNotes'), /C4/);
   await page.check('#chordAuto');
-  await page.waitForTimeout(250);
-  await mic.evaluate(m => m.play());
+  await Promise.all([
+    mic.evaluate(m => m.play()),
+    page.waitForSelector('#chordFeedback:not([data-state=listening])').then(async feedback => {
+      assert.equal(await feedback.getAttribute('data-state'), 'correct', await feedback.innerText());
+    }),
+  ]);
   await page.waitForSelector('#chordTarget:text("G major")');
   assert.match(await page.textContent('#chordCount'), /2 of 12 · 1 matched/);
   assert.equal(await mic.evaluate(m => m.requests()), 1);
