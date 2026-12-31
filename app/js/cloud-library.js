@@ -61,6 +61,11 @@ export async function unpackScore(blob, name) {
 export function cloudLibrary(client, owner) {
   const bucket = client.storage.from('studio-scores');
   const seen = new Map();
+  // Files sent by saves whose reply never came. If the account points at one of these,
+  // the save did arrive, and it was this device's.
+  /** @type {Map<string, Set<string>>} */
+  const unanswered = new Map();
+  const ours = (id, path) => seen.get(id) === path || !!unanswered.get(id)?.has(path);
   const table = () => client.from('studio_records');
   const owned = (query, kind) => query.eq('owner_id', owner).eq('kind', kind);
 
@@ -159,20 +164,24 @@ export function cloudLibrary(client, owner) {
   async function store(entry, file, music, update = false) {
     const id = entry.id;
     if (!/^local:\d{1,10}(?:-\d{1,10}){3}$/.test(id)) throw new Error('Save this piece before syncing.');
-    const previous = update ? await requirePiece(id) : null;
-    if (previous && seen.get(id) !== previous.data.path) throw new Error(changed);
+    const sent = unanswered.get(id) ?? new Set();
+    const previous = update ? await requirePiece(id) : sent.size ? await get('piece', id) : null;
+    if (previous && !ours(id, previous.data.path)) throw new Error(changed);
     const path = owner + '/' + crypto.randomUUID();
     const result = await bucket.upload(path, scoreBlob(file, music), {
       contentType: 'application/octet-stream', cacheControl: '0', upsert: false,
     });
     if (result.error) throw new SyncError('Your account couldn’t save this file. Check your connection and available space.');
-    const next = { entry, path, retired: previous ? [...(previous.data.retired ?? []), previous.data.path] : [] };
+    const next = { entry, path, retired: [...new Set([...(previous?.data.retired ?? []), ...(previous ? [previous.data.path] : []), ...sent])] };
+    unanswered.set(id, new Set([...sent, path]));
     if (!await write('piece', id, previous, next) && (await get('piece', id))?.data.path !== path) {
+      unanswered.set(id, sent);
       await bucket.remove([path]);
       throw new Error(changed);
     }
+    unanswered.delete(id);
     seen.set(id, path);
-    if (previous) await removeRetired(id, next).catch(() => {}); // retried by list
+    if (next.retired.length) await removeRetired(id, next).catch(() => {}); // retried by list
     return entry;
   }
 
@@ -181,8 +190,8 @@ export function cloudLibrary(client, owner) {
     if (!row) throw new Error(missing);
     let data = row.data;
     if (!data.deleted) {
-      if (seen.get(id) !== data.path) throw new Error(changed);
-      const removal = { deleted: true, pending: [...(data.retired ?? []), data.path] };
+      if (!ours(id, data.path)) throw new Error(changed);
+      const removal = { deleted: true, pending: [...new Set([...(data.retired ?? []), data.path, ...(unanswered.get(id) ?? [])])] };
       data = await write('piece', id, row, removal) ? removal : (await get('piece', id))?.data;
       if (!data?.deleted) throw new Error(changed);
     }
@@ -200,6 +209,7 @@ export function cloudLibrary(client, owner) {
       await edit('piece', id, () => ({ deleted: true }));
     }
     seen.delete(id);
+    unanswered.delete(id);
   }
 
   const folders = async change => change

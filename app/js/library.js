@@ -37,7 +37,8 @@ if (cloud) {
 export const newId = () => `local:${crypto.getRandomValues(new Uint32Array(4)).join('-')}`;
 
 // The version of each score this window last opened or saved. Another window may
-// have corrected its notes since, and an older copy must not replace them.
+// have corrected its notes since, and an older copy must not replace them. Browser
+// copies saved before versions existed count as version ''.
 /** @type {Map<string, string>} */
 const revisions = new Map();
 
@@ -135,9 +136,9 @@ export async function copyGuestLibrary() {
 async function browserRead(id) {
   const stored = await run(['files'], 'readonly', tx => tx.objectStore('files').get(id));
   if (!stored) throw new Error('This piece is no longer saved here. Open the original file again.');
+  revisions.set(id, stored.revision ?? '');
   if (stored instanceof File) return { file: stored };
-  const { bytes, name, type, lastModified, music, revision } = stored;
-  if (revision) revisions.set(id, revision);
+  const { bytes, name, type, lastModified, music } = stored;
   return { file: new File([bytes], name, { type, lastModified }), music };
 }
 
@@ -228,9 +229,36 @@ async function encode(file) {
 /** @param {LibraryEntry} entry @param {File} file @param {Music} [music] @param {boolean} [update] */
 async function send(entry, file, music, update = false) {
   if (!entry.id.startsWith('local:')) throw new Error('Only saved pieces can be shared.');
-  const revision = update ? revisions.get(entry.id) : undefined;
+  const revision = update && revisions.get(entry.id) || undefined;
   const saved = await request('POST', entry.id, { entry, file: await encode(file), ...(music && { music }), update, revision });
   if (typeof saved.revision === 'string') revisions.set(entry.id, saved.revision);
+}
+
+/** Saves whose reply never came. The library may or may not have them.
+ * @type {Map<string, {entry: LibraryEntry, file: File, music?: Music, update: boolean}>} */
+const unanswered = new Map();
+
+/** @param {LibraryEntry} entry @param {File} file @param {Music} [music] @param {boolean} [update] */
+async function save(entry, file, music, update = false) {
+  const attempt = async change => {
+    try { await send(change.entry, change.file, change.music, change.update); }
+    catch (error) {
+      if (error instanceof LibraryError && error.status >= 400 && error.status < 500) unanswered.delete(entry.id);
+      else unanswered.set(entry.id, change);
+      throw error;
+    }
+    unanswered.delete(entry.id);
+  };
+  const change = { ...structuredClone({ entry, music }), file, update };
+  const earlier = unanswered.get(entry.id);
+  if (earlier?.update) {
+    // Offer the earlier change again. It is accepted whether or not it arrived the first
+    // time, unless another window has saved since, and this one can then build on it.
+    await attempt(earlier);
+    if (earlier.file === file && JSON.stringify([earlier.entry, earlier.music]) === JSON.stringify([entry, music])) return;
+  }
+  // Only this window knows the ID of a new piece, so trying again can replace the first try.
+  await attempt(earlier && !earlier.update ? { ...change, update: true } : change);
 }
 
 /** @returns {Promise<{entries: LibraryEntry[], removed: string[], damaged?: string[]}>} */
@@ -438,7 +466,7 @@ export async function add({ id, title, composer }, file) {
 export async function store(entry, file, music, update = false) {
   if (cloud) return cloud.store(entry, file, music, update);
   if (await useServer()) {
-    await send(entry, file, music, update);
+    await save(entry, file, music, update);
     return entry;
   }
   // WebKit can reject a File in a private window even when IndexedDB opens.
@@ -450,7 +478,7 @@ export async function store(entry, file, music, update = false) {
     const files = tx.objectStore('files');
     const get = files.get(entry.id);
     get.onsuccess = () => {
-      stale = !!(update && opened && get.result?.revision && get.result.revision !== opened);
+      stale = update && opened !== undefined && !!get.result && (get.result.revision ?? '') !== opened;
       if (stale) return;
       const write = update ? 'put' : 'add';
       tx.objectStore('pieces')[write](entry);
@@ -490,6 +518,7 @@ async function readFromServer(id) {
     throw new Error('The shared copy of this piece could not be read.');
   }
   if (typeof revision === 'string') revisions.set(id, revision);
+  unanswered.delete(id);
   const { name, type, lastModified } = file;
   const raw = atob(file.base64);
   const bytes = new Uint8Array(raw.length);

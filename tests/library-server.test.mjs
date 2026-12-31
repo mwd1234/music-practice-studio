@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { Readable } from 'node:stream';
@@ -140,6 +140,39 @@ test('an older window cannot replace notes that were corrected after it opened t
   assert.equal((await save('Again', corrected.data.revision)).status, 200);
   assert.equal((await save('Reopened', (await call(server, 'GET', url)).data.revision)).status, 200);
   assert.equal((await save('Bad', 'abc')).status, 400);
+});
+
+test('saving again after a lost reply is accepted, because the first try had arrived', async t => {
+  const { server } = await fixture(t);
+  const save = (title, revision) => call(server, 'POST', url, { entry: { ...entry, title }, file, update: true, revision });
+  const { revision } = (await call(server, 'POST', url, { entry, file })).data;
+  const first = await save('Corrected', revision), again = await save('Corrected', revision);
+  assert.equal(again.status, 200, JSON.stringify(again.data));
+  assert.equal(again.data.revision, first.data.revision);
+  assert.equal((await save('Different', revision)).status, 409);
+});
+
+test('an open copy of Studio undoes a restore that another copy left unfinished before it saves', async t => {
+  const { server, libraryDir } = await fixture(t);
+  const path = api + '/history/first-steps';
+  const round = n => ({ id: 'local:9-9-9-' + n, at: 1000 + n, from: 0, to: 0, hand: 'both', mode: 'manual', bpm: 75, hints: false,
+    seconds: 30, total: 1, correct: 1, hardest: null, bars: [], rating: 'clean' });
+  await call(server, 'POST', url, { entry, file });
+  await call(server, 'POST', path, round(1));
+  const before = (await readdir(libraryDir)).sort(), stage = join(libraryDir, '.studio-Ab12Cd');
+  assert.equal(before.length, 2);
+  async function cutOff() {
+    await mkdir(join(stage, 'prior'), { recursive: true });
+    await writeFile(join(stage, 'plan.json'), JSON.stringify({ before, incoming: ['folders.json'] }));
+    await writeFile(join(stage, 'folders.json'), '[]');
+    for (const name of before) await rename(join(libraryDir, name), join(stage, 'prior', name));
+  }
+  await cutOff();
+  assert.equal((await call(server, 'POST', path, round(2))).status, 200);
+  assert.deepEqual((await call(server, 'GET', path)).data.history.map(r => r.id).sort(), [round(1).id, round(2).id]);
+  await cutOff();
+  assert.deepEqual((await call(server)).data.entries, [entry]);
+  assert.deepEqual((await readdir(libraryDir)).sort(), before);
 });
 
 test('one damaged file is reported without hiding the other pieces', async t => {

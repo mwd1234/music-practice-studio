@@ -4,10 +4,11 @@ const stored = value => Array.isArray(value) ? value.map(stored) : value && type
   ? Object.fromEntries(Object.keys(value).filter(key => value[key] !== undefined)
     .sort((a, b) => a.length - b.length || (a < b ? -1 : 1)).map(key => [key, stored(value[key])])) : value;
 
-/** `twice(row)` makes the service receive a write a second time, as when a browser resends it. */
+/** `twice(kind)` makes the service receive a write a second time, as when a browser resends it.
+ * `lost(kind)` saves a write but loses the reply. */
 export function fakeAccount() {
   const rows = new Map(), files = new Map();
-  /** @type {{twice?: (kind: string) => boolean, refuse?: (action: 'upload'|'remove', blob?: Blob) => boolean}} */
+  /** @type {{twice?: (kind: string) => boolean, lost?: (kind: string) => boolean, refuse?: (action: 'upload'|'remove', blob?: Blob) => boolean}} */
   const faults = {};
   function from() {
     let action = 'select', body, range, one = false;
@@ -37,8 +38,9 @@ export function fakeAccount() {
       range(start, end) { range = [start, end]; return query; },
       maybeSingle() { one = true; return query; },
       async then(resolve) {
-        const result = run();
-        resolve(action !== 'select' && faults.twice?.(body.kind ?? filters.kind) ? run() : result);
+        const result = run(), kind = body?.kind ?? filters.kind;
+        if (action !== 'select' && faults.lost?.(kind)) return resolve({ data: null, error: { message: 'Failed to fetch' } });
+        resolve(action !== 'select' && faults.twice?.(kind) ? run() : result);
       },
     };
     return query;

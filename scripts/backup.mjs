@@ -257,7 +257,9 @@ async function temporary(dir, work) {
   try { return await work(path); }
   finally {
     const current = await lstat(path);
-    if (current.isDirectory() && current.ino === owner.ino && current.dev === owner.dev && await realpath(path) === path) {
+    // A plan is only still here if files could not be put back. They are inside, so keep them.
+    if (current.isDirectory() && current.ino === owner.ino && current.dev === owner.dev && await realpath(path) === path
+      && !await exists(join(path, PLAN))) {
       await rm(path, { recursive: true });
     }
   }
@@ -268,7 +270,7 @@ async function temporary(dir, work) {
 async function replace(dir, stage, before, incoming) {
   const prior = join(stage, 'prior');
   await mkdir(prior, { mode: 0o700 });
-  // Closing Studio partway through leaves enough to undo it. See finishRestore.
+  // Closing Studio partway through leaves enough to undo it. See undoRestore.
   await writeNew(join(stage, PLAN), file => file.writeFile(JSON.stringify({ before, incoming: [...incoming] })));
   const moved = [], installed = [];
   try {
@@ -287,8 +289,10 @@ async function replace(dir, stage, before, incoming) {
   } catch (error) {
     for (const name of installed) await rename(join(dir, name), join(stage, name));
     for (const name of moved) await rename(join(prior, name), join(dir, name));
+    await rm(join(stage, PLAN)).catch(() => {}); // Otherwise the next change finds nothing to undo.
     throw error;
   }
+  await rm(join(stage, PLAN)).catch(() => {});
 }
 
 const exists = path => lstat(path).then(() => true, error => {
@@ -296,37 +300,45 @@ const exists = path => lstat(path).then(() => true, error => {
   throw error;
 });
 
-/** Put the library back as it was if the last restore was cut off, for example by a
- * power cut. Its recovery copy is also still in the folder.
- * @param {string} dir @param {(action: () => Promise<void>) => Promise<void>} change */
-export async function finishRestore(dir, change) {
-  const stages = async () => {
-    const found = [];
-    for (const name of await readdir(dir)) {
-      if (/^\.studio-[A-Za-z0-9]{6}$/.test(name) && await exists(join(dir, name, PLAN))) found.push(join(dir, name));
+/** Restores that were cut off, for example by a power cut. @param {string} dir */
+export async function unfinishedRestores(dir) {
+  const found = [];
+  for (const name of await readdir(dir)) {
+    if (/^\.studio-[A-Za-z0-9]{6}$/.test(name) && await exists(join(dir, name, PLAN))) found.push(join(dir, name));
+  }
+  return found;
+}
+
+/** Put the library back as it was before such a restore. Only call this with the library
+ * locked, and before any other change, so that nothing newer can be in the way.
+ * @param {string} dir */
+export async function undoRestore(dir) {
+  for (const stage of await unfinishedRestores(dir)) {
+    const plan = join(stage, PLAN);
+    let names;
+    try { names = JSON.parse(await readFile(plan, 'utf8')); }
+    catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      await rm(plan); // Files only move once the plan is complete.
+      continue;
     }
-    return found;
-  };
-  if (!(await stages()).length) return;
-  await change(async () => {
-    for (const stage of await stages()) {
-      let plan;
-      // Nothing has moved until the plan is complete.
-      try { plan = JSON.parse(await readFile(join(stage, PLAN), 'utf8')); } catch { continue; }
-      const { before, incoming } = plan;
-      if (![before, incoming].every(names => Array.isArray(names) && names.every(schema))) continue;
-      const waiting = [];
-      for (const name of incoming) if (await exists(join(stage, name))) waiting.push(name);
-      if (!waiting.length) continue; // Every file was already in place.
+    const { before, incoming } = names;
+    if (![before, incoming].every(list => Array.isArray(list) && list.every(schema))) continue;
+    const waiting = new Set(), saved = new Set();
+    for (const name of incoming) if (await exists(join(stage, name))) waiting.add(name);
+    for (const name of before) if (await exists(join(stage, 'prior', name))) saved.add(name);
+    // With every new file in place, all that was left was tidying up.
+    if (waiting.size) {
       for (const name of incoming) {
-        if (!waiting.includes(name) && await exists(join(dir, name))) await rename(join(dir, name), join(stage, name));
+        const original = before.includes(name) && !saved.has(name);
+        if (!waiting.has(name) && !original && await exists(join(dir, name))) await rename(join(dir, name), join(stage, name));
       }
-      for (const name of before) {
-        if (await exists(join(stage, 'prior', name))) await rename(join(stage, 'prior', name), join(dir, name));
-      }
-      await rm(stage, { recursive: true });
+      for (const name of saved) await rename(join(stage, 'prior', name), join(dir, name));
     }
-  });
+    // Without the plan, a half-deleted folder can't be mistaken for a half-finished restore.
+    await rm(plan);
+    await rm(stage, { recursive: true });
+  }
 }
 
 const token = (incoming, current) => sha().update(incoming.hash + current.hash).digest('hex');

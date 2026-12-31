@@ -40,6 +40,31 @@ test('a save still loses to a change from another device, without leaving its fi
   assert.equal(await (await two.read(piece(1).id)).file.text(), 'second');
 });
 
+test('after a lost reply, this device can save again, with or without more edits, and delete', async () => {
+  const account = fakeAccount(), library = cloudLibrary(account.client, owner);
+  const lose = async action => {
+    account.faults.lost = kind => kind === 'piece';
+    await assert.rejects(action, /connection|account/i);
+    account.faults.lost = undefined;
+  };
+  await lose(library.store(piece(1), file('first')));
+  await library.store(piece(1), file('first, edited'));
+  await lose(library.store(piece(1), file('second'), undefined, true));
+  await library.store(piece(1), file('second, edited'), undefined, true);
+  assert.equal(await (await library.read(piece(1).id)).file.text(), 'second, edited');
+  assert.equal(account.files.size, 1, 'no copies are left behind');
+  await lose(library.store(piece(1), file('third'), undefined, true));
+  await library.remove(piece(1).id);
+  assert.equal(account.files.size, 0);
+  // Another device's change still wins over this one's.
+  const other = cloudLibrary(account.client, owner);
+  await library.store(piece(2), file('first'));
+  await lose(library.store(piece(2), file('second'), undefined, true));
+  await other.read(piece(2).id);
+  await other.store(piece(2), file('theirs'), undefined, true);
+  await assert.rejects(library.store(piece(2), file('mine'), undefined, true), /changed on another device/);
+});
+
 test('an unfinished deletion does not hide the other pieces', async () => {
   const account = fakeAccount(), library = cloudLibrary(account.client, owner);
   await library.store(piece(1), file());

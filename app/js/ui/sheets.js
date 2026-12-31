@@ -52,7 +52,7 @@ export function createSheets({ audio, prepare, muted, unmute, saved, practice })
     view.highlight(i);
     showActions();
   } });
-  /** @type {{file: File, type: string, pages: number, scanPage?: number, entry?: Entry, replaced?: boolean, warnings: string[], check?: Music['check']}} */
+  /** @type {{file: File, type: string, pages: number, scanPage?: number, entry?: Entry, id?: string, replaced?: boolean, warnings: string[], check?: Music['check']}} */
   let source;
   /** @type {AbortController|null} */
   let pending = null;
@@ -274,7 +274,8 @@ export function createSheets({ audio, prepare, muted, unmute, saved, practice })
     error();
     options();
     const { file, type, entry, warnings } = source;
-    const id = entry?.id ?? library.newId();
+    // Trying again after a failed save must not leave two copies.
+    const id = entry?.id ?? (source.id ??= library.newId());
     const music = review.song && { song: { ...review.song, title, id }, warnings, check: source.check };
     /** @type {Entry} */
     const item = { id, title, filename: file.name, sheet: type === 'application/pdf' ? 'pdf' : 'image',

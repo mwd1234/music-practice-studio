@@ -12,7 +12,7 @@ import { changeFinger, FingeringError, readChoices } from '../app/js/engine/fing
 import { readCalibration } from '../app/js/input/profile.js';
 import { FifthsError, mergeFifths, readFifths } from '../app/js/fifths-progress.js';
 import { GuitarError, mergeGuitar, readGuitar } from '../app/js/guitar-progress.js';
-import { finishRestore, handleBackup } from './backup.mjs';
+import { handleBackup, undoRestore, unfinishedRestores } from './backup.mjs';
 import { LockError, withLibraryLock } from './library-lock.mjs';
 
 const WEB_ROOT = resolve(fileURLToPath(new URL('../app/', import.meta.url)));
@@ -147,8 +147,13 @@ async function replace(dir, id, record) {
     throw new LibraryError(410, 'This piece was removed from the shared library.');
   }
   if (previous && record && !record.update) throw new LibraryError(409, 'This piece is already saved.');
-  if (previous && record?.revision && (await read(dir, id, true)).revision !== record.revision) {
-    throw new LibraryError(409, 'This score changed in another window. Reopen it before saving.');
+  const header = JSON.stringify(record?.entry ?? { removed: id }) + '\n';
+  const payload = record ? JSON.stringify(record.payload) : '';
+  const revision = fingerprint(header + payload);
+  if (previous && record?.revision) {
+    const current = (await read(dir, id, true)).revision;
+    if (current === revision) return revision; // The same change again, after its first reply was lost.
+    if (current !== record.revision) throw new LibraryError(409, 'This score changed in another window. Reopen it before saving.');
   }
   if (!record) {
     const folders = await loadFolders(dir);
@@ -156,11 +161,9 @@ async function replace(dir, id, record) {
       await saveFolders(dir, changeFolders(folders, { type: 'move', folder: '', piece: id }));
     }
   }
-  const header = JSON.stringify(record?.entry ?? { removed: id }) + '\n';
-  const payload = record ? JSON.stringify(record.payload) : '';
   await atomicWrite(dir, pathFor(dir, id), header, payload);
   if (!record) await removePracticeData(dir, id);
-  return fingerprint(header + payload);
+  return revision;
 }
 
 async function atomicWrite(dir, path, header, payload = '') {
@@ -327,11 +330,12 @@ export function createLibrary(directory) {
   const dir = resolve(directory);
   if (dir === WEB_ROOT || dir.startsWith(WEB_ROOT + sep)) throw new Error('Keep the library outside the web root.');
 
-  /** Another copy of Studio may have the same library open.
+  /** Another copy of Studio may have the same library open, or have closed while restoring it.
    * @template T @param {() => Promise<T>} action */
-  const change = action => serialize(() => withLibraryLock(dir, action));
-  /** @type {Promise<void>|undefined} */
-  let ready;
+  const change = action => serialize(() => withLibraryLock(dir, async () => {
+    await undoRestore(dir);
+    return action();
+  }));
 
   /** @param {import('node:http').IncomingMessage} request @param {import('node:http').ServerResponse} response */
   return async function library(request, response) {
@@ -365,8 +369,7 @@ export function createLibrary(directory) {
       await mkdir(dir, { mode: 0o700, recursive: true });
       const actual = await realpath(dir);
       if (!(await lstat(dir)).isDirectory() || actual === WEB_ROOT || actual.startsWith(WEB_ROOT + sep)) invalid();
-      ready ??= finishRestore(actual, change).catch(error => { ready = undefined; throw error; });
-      await ready;
+      if ((await unfinishedRestores(actual)).length) await change(async () => {});
       if (backup) return await handleBackup(request, response, actual, { serialize, change, calibrationRecord, pieceRecord });
       if (guitar) {
         if (!['GET', 'POST'].includes(method)) return json(405, { error: 'Unsupported guitar operation.' });

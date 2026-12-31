@@ -2,12 +2,14 @@
 // download. Every change reads a file, edits it and replaces it, so only one process
 // may be doing that at a time. The lock is a file that lasts as long as the change.
 import { randomUUID } from 'node:crypto';
-import { readFile, rename, stat, unlink, utimes, writeFile } from 'node:fs/promises';
+import { open, readFile, rename, stat, unlink, utimes } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 
 const NAME = '.studio-lock';
 const REFRESH = 3000, ABANDONED = 60_000;
+const EMPTY = 5000; // Its owner stopped before writing a name in it.
+const REFUSED = 2000;
 
 export class LockError extends Error {
   status = 503;
@@ -26,7 +28,7 @@ async function clearAbandoned(path) {
   try {
     const owner = await readFile(path, 'utf8');
     const age = Date.now() - (await stat(path)).mtimeMs;
-    if (running(parseInt(owner, 10)) && age < ABANDONED) return false;
+    if (running(parseInt(owner, 10)) && age < (owner ? ABANDONED : EMPTY)) return false;
     // Take it away under another name first, in case someone else has just done the same.
     const taken = path + '-' + randomUUID();
     await rename(path, taken);
@@ -39,19 +41,36 @@ async function clearAbandoned(path) {
   }
 }
 
+/** @returns {Promise<boolean>} Whether the lock is ours. A slow start can lose an empty one. */
+async function take(path, owner) {
+  const file = await open(path, 'wx', 0o600);
+  try { await file.writeFile(owner); }
+  catch (error) { await unlink(path).catch(() => {}); throw error; }
+  finally { await file.close(); }
+  return await readFile(path, 'utf8').catch(() => '') === owner;
+}
+
 /** @template T
  * @param {string} dir @param {() => Promise<T>} action @returns {Promise<T>} */
 export async function withLibraryLock(dir, action, wait = 15_000) {
   const path = join(dir, NAME), owner = process.pid + ' ' + randomUUID();
+  const windows = process.platform === 'win32';
+  let refused = 0;
   for (const deadline = Date.now() + wait; ;) {
-    try { await writeFile(path, owner, { flag: 'wx', mode: 0o600 }); break; }
+    let exists = false;
+    try { if (await take(path, owner)) break; }
     catch (error) {
-      // Windows can briefly refuse a name that is being deleted.
-      const busy = code(error) === 'EEXIST' || (process.platform === 'win32' && ['EPERM', 'EACCES', 'EBUSY'].includes(code(error)));
-      if (!busy) throw error;
+      exists = code(error) === 'EEXIST';
+      if (exists) refused = 0;
+      else if (['EACCES', 'EPERM', 'EROFS'].includes(code(error))) {
+        // Nobody can change a library that can't be written to, so there is nothing to
+        // guard. Windows can also briefly refuse a name that is being deleted.
+        refused ||= Date.now();
+        if (!windows || Date.now() - refused > REFUSED) return action();
+      } else if (!windows || code(error) !== 'EBUSY') throw error;
       if (Date.now() > deadline) throw new LockError('Another copy of Studio is using this library. Close it and try again.');
     }
-    if (!await clearAbandoned(path)) await pause(5 + Math.random() * 20);
+    if (!exists || !await clearAbandoned(path)) await pause(5 + Math.random() * 20);
   }
   const refresh = setInterval(() => {
     const now = new Date();

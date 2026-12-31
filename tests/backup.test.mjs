@@ -198,7 +198,7 @@ test('a restore cut off partway is undone the next time Studio opens the library
   await writeFile(join(stage, 'folders.json'), '[]');
   await writeFile(join(dir, 'guitar.json'), JSON.stringify(guitar));
   await writeFile(join(stage, 'plan.json'), JSON.stringify({ before, incoming }));
-  // One that had finished, and one that never started moving files, are left alone.
+  // One had already finished, and another had never started moving files.
   const done = join(dir, '.studio-Ef34Gh');
   await mkdir(join(done, 'prior'), { recursive: true });
   await writeFile(join(done, 'prior', 'folders.json'), '[]');
@@ -206,7 +206,23 @@ test('a restore cut off partway is undone the next time Studio opens the library
   await mkdir(join(dir, '.studio-Ij56Kl'));
   const result = await call(createApp({ libraryDir: dir }), { extra: { 'x-studio-backup': 'status' } });
   assert.equal(result.status, 200, JSON.stringify(result.data));
-  assert.deepEqual((await readdir(dir)).sort(), ['.studio-Ef34Gh', '.studio-Ij56Kl', 'fifths.json', 'folders.json']);
+  assert.deepEqual((await readdir(dir)).sort(), ['.studio-Ij56Kl', 'fifths.json', 'folders.json']);
+  assert.equal(await readFile(join(dir, 'folders.json'), 'utf8'), JSON.stringify(folders));
+  assert.equal(await readFile(join(dir, 'fifths.json'), 'utf8'), JSON.stringify(fifths.data));
+});
+
+test('files put back after a failed restore survive a crash while tidying up', async t => {
+  const { dir } = await fixture(t);
+  const stage = join(dir, '.studio-Ab12Cd');
+  await mkdir(join(stage, 'prior'), { recursive: true });
+  // Both originals are back in place, and one of the two staged files has been deleted.
+  await writeFile(join(dir, 'folders.json'), JSON.stringify(folders));
+  await writeFile(join(dir, 'fifths.json'), JSON.stringify(fifths.data));
+  await writeFile(join(stage, 'fifths.json'), '{}');
+  const names = ['fifths.json', 'folders.json'];
+  await writeFile(join(stage, 'plan.json'), JSON.stringify({ before: names, incoming: names }));
+  assert.equal((await call(createApp({ libraryDir: dir }), { extra: { 'x-studio-backup': 'status' } })).status, 200);
+  assert.deepEqual((await readdir(dir)).sort(), names);
   assert.equal(await readFile(join(dir, 'folders.json'), 'utf8'), JSON.stringify(folders));
   assert.equal(await readFile(join(dir, 'fifths.json'), 'utf8'), JSON.stringify(fifths.data));
 });
