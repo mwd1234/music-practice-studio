@@ -531,7 +531,9 @@ test('opening a piece far down the phone list keeps progress in view', async t =
   const target = page.locator('.savedSong .song', { hasText: tune.title });
   await target.waitFor();
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
-  await target.scrollIntoViewIfNeeded();
+  // Pieces lists its rows again when the check for changes returns. A trial
+  // click scrolls like a real one and finds the row again if it was replaced.
+  await target.click({ trial: true });
   assert.ok(await page.locator('#libraryDialog').evaluate(node => node.scrollTop > 0));
   const download = hold('/storage/v1/object/studio-scores/' + rows[1].data.path);
   try {
