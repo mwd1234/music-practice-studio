@@ -14,8 +14,9 @@ after(() => app?.close());
  * @param {{onsetMs:number, durationMs:number}} [timedChord] One strike on Playwright's clock. */
 function pianoInput(page, timedChord) {
   return page.evaluateHandle(async timedChord => {
-    const input = new AudioContext();
-    const sink = input.createMediaStreamDestination();
+    const NativeContext = window.AudioContext;
+    const input = new NativeContext();
+    let sink = input.createMediaStreamDestination();
     let requests = 0, bus;
     Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => {
       requests++;
@@ -47,9 +48,9 @@ function pianoInput(page, timedChord) {
       const bytes = await (await fetch('/sound/' + files[key])).arrayBuffer();
       return { midi, buffer: await input.decodeAudioData(bytes), rate: 2 ** ((midi - key) / 12) };
     }));
-    function render(omitThird) {
+    function render(omitThird, sampleRate = input.sampleRate) {
       // Half a second of silence at the end lets the recognizer release.
-      const ctx = new OfflineAudioContext(1, input.sampleRate, input.sampleRate);
+      const ctx = new OfflineAudioContext(1, sampleRate, sampleRate);
       const gain = ctx.createGain();
       gain.gain.value = 1 / 3;
       gain.gain.setValueAtTime(1 / 3, 0.4);
@@ -65,7 +66,8 @@ function pianoInput(page, timedChord) {
       }
       return ctx.startRendering();
     }
-    const full = await render(false), partial = await render(true);
+    let full = await render(false);
+    const partial = await render(true);
     function checkInput() {
       const [track] = sink.stream.getAudioTracks();
       if (!track?.enabled || track.readyState !== 'live' || bus?.context.state !== 'running') {
@@ -80,9 +82,17 @@ function pianoInput(page, timedChord) {
       const { context, fftSize } = meter;
       const rate = context.sampleRate;
       const onset = fftSize + Math.round(rate * timedChord.onsetMs / 1000);
-      const strike = full.getChannelData(0).subarray(0, Math.round(rate * timedChord.durationMs / 1000));
-      const signal = new Float32Array(onset + strike.length);
-      signal.set(strike, onset);
+      const length = Math.round(rate * Math.min(full.duration, timedChord.durationMs / 1000));
+      const signal = new Float32Array(onset + length);
+      // Reading PCM directly bypasses Web Audio's resampling. Interpolate
+      // the rendered chord at each capture time to keep its pitch and length.
+      const pcm = full.getChannelData(0);
+      for (let i = 0; i < length; i++) {
+        const position = i * full.sampleRate / rate;
+        const left = Math.floor(position);
+        const right = pcm[left + 1] ?? pcm[left];
+        signal[onset + i] = pcm[left] + (position - left) * (right - pcm[left]);
+      }
       const start = performance.now();
       Object.defineProperty(context, 'currentTime', { get: () => (performance.now() - start) / 1000 });
       meter.getFloatTimeDomainData = samples => {
@@ -95,6 +105,18 @@ function pianoInput(page, timedChord) {
     return {
       requests: () => requests,
       ended: () => sink.stream.getTracks().every(track => track.readyState === 'ended'),
+      rates: () => [full.sampleRate, bus.context.sampleRate],
+      async nextStrike(renderRate, captureRate) {
+        full = await render(false, renderRate);
+        sink = input.createMediaStreamDestination();
+        // Only the next mic connection should use the requested device rate.
+        window.AudioContext = class extends NativeContext {
+          constructor(options = {}) {
+            window.AudioContext = NativeContext;
+            super({ ...options, sampleRate: captureRate });
+          }
+        };
+      },
       play(omitThird = false) {
         checkInput();
         return new Promise((resolve, reject) => {
@@ -264,35 +286,44 @@ test('hands-free practice advances once, returns a borrowed mic and shares the p
   assert.equal(await second.isVisible('#fifthsNext'), false);
   assert.deepEqual([...errors, ...other], []);
 
-  // Reuse the phone's loaded lesson. This time connect from the chord dialog.
-  await t.test('the Fifths meter follows a short first chord through a late calibration reply', async () => {
-    const chord = { onsetMs: 240, durationMs: 235 };
-    const input = await pianoInput(second, chord);
+  // Reuse the phone's loaded lesson and one paused clock across fresh connections.
+  const chord = { onsetMs: 240, durationMs: 235 };
+  const input = await pianoInput(second, chord);
+  await second.clock.pauseAt(new Date());
+  /** @param {import('node:test').TestContext} trial
+   * @param {number[]} [rates] Render and capture rates, respectively. */
+  async function checkFirstChord(trial, rates) {
     await second.tap('#fifthsLessonPlay');
     await second.waitForSelector('#chordDialog[open]');
+    trial.after(() => second.tap('#chordDialog .close'));
     await second.waitForSelector('#calibrateMic:enabled', { state: 'attached' });
+    if (rates) await input.evaluate((m, [from, to]) => m.nextStrike(from, to), rates);
 
     // Hold the real reply after parsing so the request's timeout can't
     // interrupt the strike while the browser clock is paused.
     const reply = await second.evaluateHandle(() => {
       const json = Response.prototype.json;
-      let release;
+      let held = false, resume;
+      const gate = new Promise(resolve => { resume = resolve; });
       Response.prototype.json = async function () {
         const data = await json.call(this);
         if (!this.url.endsWith('/api/library/calibration')) return data;
-        Response.prototype.json = json;
-        await new Promise(resolve => { release = resolve; });
+        held = true;
+        await gate;
         return data;
       };
-      return { held: () => !!release, release: () => release(true) };
+      return {
+        held: () => held,
+        release() { Response.prototype.json = json; resume(true); },
+      };
     });
     const level = () => second.locator('#chordMic b').evaluate(bar =>
       bar.getBoundingClientRect().width / bar.parentElement.clientWidth);
-    await second.clock.pauseAt(new Date());
-    await second.tap('#chordMic');
-    await second.waitForSelector('#chordFeedback[data-state=listening]');
-    await second.waitForFunction(r => r.held(), reply);
     try {
+      await second.tap('#chordMic');
+      await second.waitForSelector('#chordFeedback[data-state=listening]');
+      await second.waitForFunction(r => r.held(), reply);
+      if (rates) assert.deepEqual(await input.evaluate(m => m.rates()), rates);
       await second.clock.runFor(chord.onsetMs);
       assert.equal(await level(), 0, 'the meter starts silent');
       await second.clock.runFor(60);
@@ -316,5 +347,11 @@ test('hands-free practice advances once, returns a borrowed mic and shares the p
     await second.tap('#chordMic');
     assert.equal(await input.evaluate(m => m.ended()), true);
     assert.deepEqual(other, []);
-  });
+  }
+  await t.test('the Fifths meter follows a short first chord through a late calibration reply',
+    trial => checkFirstChord(trial));
+  for (const rates of [[44100, 48000], [48000, 44100]]) {
+    await t.test(`Fifths recognizes a ${rates[0]} Hz chord captured at ${rates[1]} Hz`,
+      trial => checkFirstChord(trial, rates));
+  }
 });
