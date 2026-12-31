@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { once } from 'node:events';
 import { link, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -184,4 +185,44 @@ test('linked records, unreadable local data and fake recovery files are never ex
     assert.doesNotMatch(JSON.stringify(result.data), /private notes|Études/);
   }
   assert.equal(await readFile(target, 'utf8'), JSON.stringify(folders));
+});
+
+test('a restore cut off partway is undone the next time Studio opens the library', async t => {
+  const { dir } = await fixture(t);
+  const stage = join(dir, '.studio-Ab12Cd');
+  await mkdir(join(stage, 'prior'), { recursive: true });
+  // It had moved both old files away and put one of two new ones in place.
+  const before = ['fifths.json', 'folders.json'], incoming = ['guitar.json', 'folders.json'];
+  await writeFile(join(stage, 'prior', 'fifths.json'), JSON.stringify(fifths.data));
+  await writeFile(join(stage, 'prior', 'folders.json'), JSON.stringify(folders));
+  await writeFile(join(stage, 'folders.json'), '[]');
+  await writeFile(join(dir, 'guitar.json'), JSON.stringify(guitar));
+  await writeFile(join(stage, 'plan.json'), JSON.stringify({ before, incoming }));
+  // One that had finished, and one that never started moving files, are left alone.
+  const done = join(dir, '.studio-Ef34Gh');
+  await mkdir(join(done, 'prior'), { recursive: true });
+  await writeFile(join(done, 'prior', 'folders.json'), '[]');
+  await writeFile(join(done, 'plan.json'), JSON.stringify({ before: ['folders.json'], incoming: ['fifths.json'] }));
+  await mkdir(join(dir, '.studio-Ij56Kl'));
+  const result = await call(createApp({ libraryDir: dir }), { extra: { 'x-studio-backup': 'status' } });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.deepEqual((await readdir(dir)).sort(), ['.studio-Ef34Gh', '.studio-Ij56Kl', 'fifths.json', 'folders.json']);
+  assert.equal(await readFile(join(dir, 'folders.json'), 'utf8'), JSON.stringify(folders));
+  assert.equal(await readFile(join(dir, 'fifths.json'), 'utf8'), JSON.stringify(fifths.data));
+});
+
+test('a damaged saved file is named, and choosing the wrong large file gets an answer', async t => {
+  const { server, dir } = await fixture(t);
+  await writeFile(join(dir, 'guitar.json'), '{');
+  const refused = await call(server);
+  assert.equal(refused.status, 409);
+  assert.ok(refused.data.error.startsWith('“guitar.json” is damaged. Move it out of ' + dir));
+  server.listen(0, '127.0.0.1');
+  t.after(() => { server.close(); server.closeAllConnections(); });
+  await once(server, 'listening');
+  const base = 'http://127.0.0.1:' + /** @type {import('node:net').AddressInfo} */ (server.address()).port;
+  const response = await fetch(base + endpoint, { method: 'POST', body: Buffer.alloc(12 * 1024 * 1024, 65), signal: AbortSignal.timeout(4000),
+    headers: { origin: base, 'x-piano-library': '1', 'content-type': 'application/octet-stream', 'x-studio-restore': 'preview' } });
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /incomplete or damaged|supported Music Practice Studio backup/);
 });

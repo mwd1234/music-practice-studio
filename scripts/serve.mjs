@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createLibrary } from './library.mjs';
-import { defaultPort, libraryPath } from './launcher-paths.mjs';
+import { defaultPort, identify, libraryPath } from './launcher-paths.mjs';
 
 // The sandboxed Mac app deliberately ships without the external scanner.
 const createScanner = process.env.STUDIO_BETA === '1' ? null : (await import('./scan.mjs')).createScanner;
@@ -36,6 +36,13 @@ export function createApp(options = {}) {
   });
 }
 
+/** Let requests in progress finish, but don't wait for a browser that keeps a connection open.
+ * @param {import('node:http').Server} server */
+export function closeServer(server, grace = 2000) {
+  server.close();
+  setTimeout(() => server.closeAllConnections(), grace).unref();
+}
+
 /** @param {import('node:http').IncomingMessage} request @param {import('node:http').ServerResponse} response
  * @param {boolean|'paired'} shared @param {boolean} beta */
 export async function serveFile(request, response, shared, beta) {
@@ -53,7 +60,8 @@ export async function serveFile(request, response, shared, beta) {
       body = Buffer.from(!beta && shared === true ? markLocalPage(html)
         : html.replace('<head>', `<head>\n  <meta name="piano-library" content="${storage}">` + mode));
     }
-    response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' }).end(body);
+    response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY' }).end(body);
   } catch {
     response.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');
   }
@@ -64,7 +72,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const controller = new AbortController();
   const libraryDir = libraryPath();
   const server = createApp({ shutdown: controller.signal, libraryDir });
-  const stop = () => { controller.abort(); server.close(); };
+  identify(server);
+  const stop = () => { controller.abort(); closeServer(server); };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
   server.listen(port, '127.0.0.1', () => console.log(`Music Practice Studio: http://localhost:${port}`));

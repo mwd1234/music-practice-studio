@@ -1,4 +1,6 @@
 // Listen to one MIDI keyboard. Only connect() requests access, after a user gesture.
+// A computer can list ports that never play, such as a virtual cable or a control port,
+// so listen to every one until the first note shows which is the piano.
 import { FIRST_KEY, LAST_KEY } from '../music/pitch.js';
 
 /** @typedef {'off'|'unsupported'|'connecting'|'denied'|'error'|'waiting'|'connected'} MidiStatus */
@@ -19,8 +21,10 @@ export function createMidiInput({ onPress, onRelease, onChange, onLift, onPedal 
   let state = { status: supported ? 'off' : 'unsupported', name: '' };
   /** @type {MIDIAccess|null} */
   let access = null;
-  /** @type {MIDIInput|null} */
+  /** The keyboard being played. @type {MIDIInput|null} */
   let input = null;
+  /** Every port in use until then. @type {Map<MIDIInput, 'opening'|'open'|'failed'>} */
+  const ports = new Map();
   let attempt = 0;
 
   /** @param {MidiStatus} status */
@@ -42,11 +46,17 @@ export function createMidiInput({ onPress, onRelease, onChange, onLift, onPedal 
     for (const id of keys.keys()) release(id);
   }
 
-  /** @param {MIDIMessageEvent} event */
-  function message({ data }) {
+  /** @param {MIDIInput} port @param {MIDIMessageEvent} event */
+  function message(port, { data }) {
     if (data?.length !== 3) return;
     const [status, number, value] = data;
     const kind = status & 0xf0, channel = status & 0x0f;
+    if (!input && ports.size > 1 && (kind !== 0x90 || !value)) return;
+    if (!input) {
+      input = port;
+      for (const other of ports.keys()) if (other !== port) close(other);
+      update();
+    }
     if (kind === 0xb0) {
       // Sustain holds released notes on this channel until the damper pedal lifts.
       if (number === 64 && value >= 64) {
@@ -73,10 +83,12 @@ export function createMidiInput({ onPress, onRelease, onChange, onLift, onPedal 
     }
   }
 
-  function detach() {
-    if (!input) return;
-    input.onmidimessage = null;
-    input.close().catch(() => {}); // The device may already be gone.
+  /** @param {MIDIInput} port */
+  function close(port) {
+    ports.delete(port);
+    port.onmidimessage = null;
+    port.close().catch(() => {}); // The device may already be gone.
+    if (port !== input) return;
     input = null;
     silence();
   }
@@ -85,29 +97,37 @@ export function createMidiInput({ onPress, onRelease, onChange, onLift, onPedal 
     attempt++;
     if (access) access.onstatechange = null;
     access = null;
-    detach();
+    for (const port of [...ports.keys()]) close(port);
   }
 
-  // Opening a port also fires statechange. Keep this keyboard until unplugged.
+  function update() {
+    const open = [...ports.keys()].filter(port => ports.get(port) === 'open');
+    if (open.length) report('connected', open[0].name || 'MIDI keyboard');
+    else if ([...ports.values()].includes('opening')) report('connecting');
+    else if (!ports.size) report('waiting');
+    else { stop(); report('error'); }
+  }
+
+  /** @param {MIDIInput} port */
+  async function listen(port) {
+    ports.set(port, 'opening');
+    let result = /** @type {'open'|'failed'} */ ('open');
+    try { await port.open(); } catch { result = 'failed'; } // Another app may be using it.
+    if (ports.get(port) !== 'opening') return;
+    ports.set(port, result);
+    if (result === 'open') port.onmidimessage = event => message(port, event);
+    update();
+  }
+
+  // Opening a port also fires statechange. Once a keyboard is played, keep it until unplugged.
   async function select() {
     if (!access) return;
     const devices = [...access.inputs.values()].filter(port => port.state === 'connected');
-    if (devices.includes(input)) return;
-    detach();
-    const port = devices[0];
-    if (!port) { report('waiting'); return; }
-    const current = ++attempt;
-    input = port;
-    report('connecting');
-    try {
-      await port.open();
-    } catch {
-      if (current === attempt && input === port) { stop(); report('error'); }
-      return;
-    }
-    if (current !== attempt || input !== port) return;
-    port.onmidimessage = message;
-    report('connected', port.name || 'MIDI keyboard');
+    for (const port of [...ports.keys()]) if (!devices.includes(port)) close(port);
+    const added = input ? [] : devices.filter(port => !ports.has(port));
+    const opening = added.map(listen);
+    update();
+    await Promise.all(opening);
   }
 
   async function connect() {

@@ -4,6 +4,7 @@ import { createRecognizer } from './recognizer.js';
 import { createChordRecognizer, microphoneFrameSize, micPollMs, missedMicFrames } from './chords.js';
 import { createCalibration } from './calibration.js';
 import { calibrationKeys } from './profile.js';
+import { useMicrophone } from '../audio/session.js';
 
 /** @typedef {import('./profile.js').PianoProfile} PianoProfile */
 /** @typedef {'off'|'unsupported'|'connecting'|'connected'|'denied'|'error'} MicrophoneStatus */
@@ -86,6 +87,7 @@ export function createMicrophone({ onPress, onRelease, onChange, onReading, onUn
     if (context) context.close().catch(() => {});
     stream = null;
     context = null;
+    useMicrophone(false, source.navigator);
     setup = null;
     muted = false;
     readyAt = 0;
@@ -203,6 +205,7 @@ export function createMicrophone({ onPress, onRelease, onChange, onReading, onUn
     source.addEventListener('pagehide', disconnect);
     source.document.addEventListener('visibilitychange', checkPage);
     try {
+      useMicrophone(true, source.navigator);
       const audio = new source.AudioContext({ latencyHint: 'interactive' });
       context = audio;
       since = 0;

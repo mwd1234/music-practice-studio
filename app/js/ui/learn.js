@@ -13,7 +13,7 @@ import { createFingering } from './fingering.js';
 import { createPracticeLog } from '../practice-log.js';
 import { advancePlan, around, focusFor, makePlan, passage, practiceTempo, resumePlan } from '../engine/adaptive.js';
 import { createPractice } from '../engine/practice.js';
-import { createTransport } from '../engine/transport.js';
+import { createTransport, TAIL } from '../engine/transport.js';
 import { pitchLabel, spellMidi, MIDDLE_C } from '../music/pitch.js';
 import { TPQ } from '../music/song.js';
 
@@ -756,6 +756,7 @@ export function createLearning({ player, prepare, tempo, unmute, update, preview
     get range() { return session && range; },
     get playing() { return demo.playing || coach.active; },
     get listening() { return demo.playing; },
+    get ringing() { return demo.ended && prefs.get().sustain ? TAIL : 0.25; },
     get timing() { return coach.active; },
     get beat() { return coach.active ? coach.beat : demo.beat; },
     get position() { return coach.active ? coach.position : demo.playing ? demo.position() : session ? lastPosition : undefined; },

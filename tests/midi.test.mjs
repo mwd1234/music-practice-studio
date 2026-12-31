@@ -129,3 +129,30 @@ test('disconnect while waiting for a permission or a port never reconnects later
   assert.equal(port.opened, false);
   assert.equal(midi.state.status, 'off');
 });
+
+test('with several MIDI ports, the first one played is the piano and the rest are let go', async () => {
+  const { midi, access, events, statuses } = rig();
+  const cable = keyboard('Virtual cable'), piano = keyboard('Piano'), busy = keyboard('Busy');
+  busy.open = async () => { throw new Error('In use'); };
+  access.inputs.set('1', busy);
+  access.inputs.set('2', cable);
+  await midi.connect();
+  assert.equal(midi.state.status, 'connected');
+  access.inputs.set('3', piano); // plugged in later
+  await access.onstatechange();
+  cable.send(0xb0, 64, 127); // chatter from a port that never plays
+  piano.send(0x90, 60, 127);
+  assert.deepEqual(midi.state, { status: 'connected', name: 'Piano' });
+  assert.equal(cable.opened, false);
+  await access.onstatechange();
+  assert.equal(cable.opened, false);
+  cable.send(0x90, 62, 127);
+  piano.send(0x80, 60, 0);
+  assert.deepEqual(events, [['press', 'midi:0:60', 60, 1], ['release', 'midi:0:60']]);
+  piano.state = 'disconnected';
+  await access.onstatechange();
+  assert.deepEqual(midi.state, { status: 'connected', name: 'Virtual cable' });
+  midi.disconnect();
+  assert.equal(cable.opened, false);
+  assert.ok(!statuses.includes('error'));
+});

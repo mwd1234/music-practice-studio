@@ -22,7 +22,7 @@ TARGETS = {
     'Windows-x64': ('win-x64', '97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc'),
 }
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = {'backup', 'launch', 'launcher-paths', 'library', 'scan', 'serve', 'setup-scanner'}
+SCRIPTS = {'backup', 'launch', 'launcher-paths', 'library', 'library-lock', 'scan', 'serve', 'setup-scanner'}
 # native/build.py imports SCRIPTS. Keep the optional companion exclusive to ZIPs.
 IPAD_FILES = {'scripts/ipad.mjs', 'scripts/pairing.mjs', 'scripts/ipad-screen.html', 'scripts/ipad-screen.js'}
 IPAD_FILES.update('scripts/ipad-qr/' + name for name in (
@@ -94,7 +94,7 @@ def check_native(folder, archive, ext):
     script = ("import { pairingImage } from './scripts/ipad.mjs';"
               "if (!pairingImage('https://studio.example').startsWith('<svg')) process.exit(1)")
     subprocess.run([node, '--input-type=module', '-e', script], cwd=folder / NAME, check=True, timeout=15)
-    for action in ['Start Studio', 'Set Up Scanner']:
+    for action in ['Start Studio', 'Set Up Scanner', 'Start iPad']:
         command = action + ext
         args = ['cmd.exe', '/d', '/c', 'call', command] if ext == '.cmd' else ['./' + command]
         subprocess.run(args, cwd=folder / NAME, env={**os.environ, 'STUDIO_SMOKE': '1'}, check=True, timeout=35)

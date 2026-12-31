@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { compileSong } from '../app/js/music/song.js';
 import { dailyPlan } from '../app/js/engine/daily.js';
 import { passage, playable } from '../app/js/engine/adaptive.js';
+import { createSkillCounter } from '../app/js/engine/weakness.js';
 
 const score = compileSong(JSON.parse(readFileSync(new URL('../app/songs/first-steps.json', import.meta.url), 'utf8')));
 const morning = new Date(2026, 2, 8, 9).getTime();
@@ -84,4 +85,46 @@ test('skip rests and impractical hands, including the no-playable-material case'
   for (const task of tasks) assert.deepEqual(passage(task.plan), { from: 4, to: 4, hand: 'left' });
   sparse.notes = [];
   assert.equal(dailyPlan(sparse, [], 30, morning).tasks.length, 0);
+});
+
+test('a difficulty returns without holding up the rest of the piece or slowing it to a crawl', () => {
+  const piece = compileSong(JSON.parse(readFileSync(new URL('../app/songs/fur-elise.json', import.meta.url), 'utf8')));
+  // Every key is right, but every fourth beat in time is late, whatever the tempo.
+  let rounds = [], beat = 0;
+  function practice({ plan, goal }, at) {
+    const { from, to, hand } = passage(plan), timed = plan.mode === 'rhythm';
+    const bars = [], counter = createSkillCounter();
+    for (let measure = from; measure <= to; measure++) {
+      const bar = { measure, total: 0, correct: 0, wrong: 0 };
+      for (const step of piece.steps.filter(s => s.measure === measure)) {
+        const notes = step.notes.filter(n => hand === 'both' || n.hand === hand);
+        if (!notes.length) continue;
+        const late = timed && ++beat % 4 === 0;
+        counter.observe(notes, false, timed ? late ? 'late' : 'onTime' : undefined);
+        bar.total++;
+        if (!late) bar.correct++;
+      }
+      bars.push(bar);
+    }
+    const total = bars.reduce((n, b) => n + b.total, 0), correct = bars.reduce((n, b) => n + b.correct, 0);
+    return round({ at, from, to, hand, mode: plan.mode, bpm: plan.bpm, bars, total, correct, skills: counter.summary(),
+      hardest: bars.find(b => b.correct < b.total)?.measure ?? null, ...(goal === 'recall' && { review: true, hints: false }) });
+  }
+  const focuses = [], tempos = [], seen = new Set();
+  for (let day = 0; day < 24; day++) {
+    let at = new Date(2026, 2, 2 + day, 18).getTime();
+    for (let i = 0; i < 12; i++) {
+      const plan = dailyPlan(piece, rounds, 15, at);
+      if (!i) { focuses.push(plan.focus); tempos.push(plan.tasks.at(-1).plan.bpm); }
+      const task = plan.tasks.find(t => t.count < t.target);
+      if (!task) break;
+      const next = practice(task, at += 90_000);
+      for (const bar of next.bars) seen.add(bar.measure);
+      rounds = [next, ...rounds].slice(0, 200);
+    }
+  }
+  for (let i = 2; i < focuses.length; i++) assert.ok(new Set(focuses.slice(i - 2, i + 1)).size > 1, 'day ' + i + ' of ' + focuses);
+  assert.ok(new Set(focuses).size < focuses.length, 'difficult measures come back');
+  assert.ok(seen.size >= 16, seen.size + ' measures seen');
+  assert.ok(Math.min(...tempos) >= Math.floor(piece.bpm / 2), tempos.join());
 });

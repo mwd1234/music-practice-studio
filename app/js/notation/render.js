@@ -5,13 +5,12 @@ import { svg } from '../ui/dom.js';
 import { TPQ } from '../music/song.js';
 import { midiOf, pitchLabel, pitchWords } from '../music/pitch.js';
 import { glyphs } from './glyphs.js';
-import { SPACE, staffStep, stemFor, headKey, accidentalsIn, beamGroups, tupletGroups, beamCount, fingerColumns } from './layout.js';
+import { SPACE, HEAD_WIDTH, staffStep, stemFor, headKey, accidentalsIn, accidentalColumns, voiceNudges, beamGroups, beamRoom, tupletMarks, beamCount, fingerColumns } from './layout.js';
 
 /** @typedef {import('./layout.js').Layout} Layout @typedef {import('../music/song.js').Score} Score */
 
 const STAFF = 4 * SPACE;
 const STEM_X = 7.18;
-const HEAD_WIDTH = 14.6;
 const BEAM = 5.4;
 const STAFF_INK = '#303b4f';
 const KEY_STEPS = { sharp: [8, 5, 9, 6, 3, 7, 4], flat: [4, 7, 3, 6, 2, 5, 1] };
@@ -105,17 +104,17 @@ export function renderMeasure(score, layout, index, fingering) {
   }
   if (signs.time !== null) node.append(...timeSignature(layout, measure.time, signs.time));
 
-  const accidentals = accidentalsIn(measure);
+  const accidentals = accidentalsIn(measure), columns = accidentalColumns(measure, accidentals), nudges = voiceNudges(measure);
   const beams = new Map();
   for (const group of beamGroups(measure)) {
-    const plan = planBeam(group, measure, layout, xOf);
+    const plan = planBeam(group, measure, layout, xOf, nudges);
     group.forEach((event, i) => beams.set(event, { ...plan, index: i }));
   }
-  for (const group of tupletGroups(measure)) node.append(renderTupletNumber(group, measure, layout, xOf, beams.get(group[0])));
+  for (const mark of tupletMarks(measure, fingering)) node.append(...renderTuplet(mark, layout, xOf, beams.get(mark.first)));
   for (const event of measure.events) {
     if (event.source.hidden) continue;
     node.append(...(event.heads.length
-      ? renderChord(event, measure, layout, xOf(event.tick), accidentals, beams.get(event))
+      ? renderChord(event, measure, layout, xOf(event.tick), nudges.get(event) ?? 0, accidentals, columns, beams.get(event))
       : [renderRest(event, layout, event.source.type === 'measure' ? (width + (signs.time ?? 0) + (signs.time ? 20 : 0)) / 2 : xOf(event.tick))]));
   }
   node.append(...renderTies(score, layout, index), ...renderNames(measure, layout, xOf), ...renderDirections(measure, layout, xOf));
@@ -134,7 +133,8 @@ function timeSignature(layout, time, x) {
     svg('text', { x, y: top + SPACE * 2 * (i + 1) - 0.4, 'text-anchor': 'middle', 'font-family': '"Times New Roman", Times, serif', 'font-size': 37, 'font-weight': 700, fill: 'currentColor' }, String(number))));
 }
 
-function renderChord(event, measure, layout, x, accidentals, beam) {
+function renderChord(event, measure, layout, column, nudge, accidentals, columns, beam) {
+  const x = column + nudge;
   const type = event.source.type;
   const base = layout.top[event.staff] + STAFF;
   const yOf = step => base - step * SPACE / 2;
@@ -144,9 +144,9 @@ function renderChord(event, measure, layout, x, accidentals, beam) {
   const dir = stem.down ? 1 : -1;
   const stemX = x - dir * STEM_X;
 
-  // Notes a step apart sit on opposite sides of the stem.
+  // Notes a step apart, or on the same line, sit on opposite sides of the stem.
   const order = stem.down ? [...heads].reverse() : heads;
-  order.forEach((h, i) => { if (i && Math.abs(h.step - order[i - 1].step) === 1 && !order[i - 1].shift) h.shift = -dir * HEAD_WIDTH; });
+  order.forEach((h, i) => { if (i && Math.abs(h.step - order[i - 1].step) <= 1 && !order[i - 1].shift) h.shift = -dir * HEAD_WIDTH; });
 
   const ink = [];
   const ledgers = new Set();
@@ -169,15 +169,11 @@ function renderChord(event, measure, layout, x, accidentals, beam) {
   }
 
   const parts = heads.map(({ head, step, shift }) => svg('g', { class: `head ${event.hand}`, 'data-note': head.noteId }, noteHead(type, x + shift, yOf(step))));
-  let previous = Infinity, column = 0;
-  for (const { head, step, shift } of [...heads].reverse()) {
-    const kind = accidentals.get(headKey(event, head));
+  const leftmost = Math.min(0, ...heads.map(h => h.shift));
+  for (const { head, step, shift } of heads) {
+    const key = headKey(event, head), kind = accidentals.get(key);
     const y = yOf(step);
-    if (kind) {
-      column = previous - step < 6 ? column + 1 : 0;
-      previous = step;
-      ink.push(...accidental(kind, x - 21 - column * 12 + Math.min(0, shift), y));
-    }
+    if (kind) ink.push(...accidental(kind, column - 21 - columns.get(key) * 12 + leftmost, y));
     for (let d = 0; d < (event.source.dots ?? 0); d++) ink.push(svg('circle', { cx: x + 15 + d * 6 + Math.max(0, shift), cy: step % 2 ? y : y - SPACE / 2, r: 2.1, fill: 'currentColor' }));
   }
   return [svg('g', { class: `ink ${event.hand}`, 'data-notes': event.heads.map(h => h.noteId).join(' ') }, ...ink), ...parts];
@@ -195,18 +191,18 @@ function noteHead(type, x, y) {
 }
 
 /** One straight beam for a group, sloped with the notes and clear of every head. */
-function planBeam(group, measure, layout, xOf) {
+function planBeam(group, measure, layout, xOf, nudges) {
   const staff = group[0].staff;
   const base = layout.top[staff] + STAFF;
   const all = group.map(event => event.heads.map(h => staffStep(h.pitch, measure.clefs[staff])));
   const extremes = all.flat();
   const down = group[0].voicesOnStaff > 1 ? group[0].voice % 2 === 1 : Math.max(...extremes) + Math.min(...extremes) >= 8;
   const dir = down ? 1 : -1;
-  const xs = group.map(event => xOf(event.tick) - dir * STEM_X);
+  const xs = group.map(event => xOf(event.tick) + (nudges.get(event) ?? 0) - dir * STEM_X);
   const ends = all.map(steps => base - (down ? Math.min(...steps) : Math.max(...steps)) * SPACE / 2);
   const run = xs.at(-1) - xs[0];
   const slope = Math.max(-SPACE * 0.8, Math.min(SPACE * 0.8, (ends.at(-1) - ends[0]) * 0.5)) / run;
-  const room = SPACE * (2.7 + 0.7 * (Math.max(...group.map(beamCount)) - 1));
+  const room = beamRoom(group);
   const offsets = ends.map((y, i) => y + dir * room - slope * (xs[i] - xs[0]));
   const start = down ? Math.max(...offsets, base - STAFF / 2) : Math.min(...offsets, base - STAFF / 2);
   return { down, length: room, group, xs, tipAt: x => start + slope * (x - xs[0]) };
@@ -228,13 +224,18 @@ function renderBeams({ group, xs, tipAt, down, index }) {
   return bars;
 }
 
-function renderTupletNumber(group, measure, layout, xOf, beam) {
-  const x = (xOf(group[0].tick) + xOf(group.at(-1).tick)) / 2;
-  const top = layout.top[group[0].staff];
-  const steps = group.flatMap(e => e.heads.map(h => staffStep(h.pitch, measure.clefs[e.staff])));
-  const above = Math.min(top - 6, top + STAFF - Math.max(4, ...steps) * SPACE / 2 - 48);
-  const y = beam ? beam.tipAt(x) + (beam.down ? 16 : -6) : above;
-  return svg('text', { x, y, 'text-anchor': 'middle', 'font-family': TEXT_FONT, 'font-size': 14, 'font-style': 'italic', 'font-weight': 700, fill: 'currentColor' }, String(group[0].source.tuplet[0]));
+function renderTuplet({ first, last, beamed, below, lift, fingers }, layout, xOf, beam) {
+  const left = xOf(first.tick), right = xOf(last.tick), x = (left + right) / 2;
+  const top = layout.top[first.staff];
+  let y = below ? top + STAFF + lift : top - lift;
+  if (beamed) y = below ? beam.tipAt(x) + 16 : Math.min(beam.tipAt(x) - 6, fingers ? top - fingers - 2 : Infinity);
+  const parts = [svg('text', { class: 'tuplet', x, y, 'text-anchor': 'middle', 'font-family': TEXT_FONT, 'font-size': 14, 'font-style': 'italic', 'font-weight': 700, fill: 'currentColor' }, String(first.source.tuplet[0]))];
+  if (!beamed && right > left) {
+    const level = y - 5, hook = level + (below ? -6 : 6);
+    parts.push(svg('path', { class: 'tuplet', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.2,
+      d: `M${left - 9} ${hook}V${level}H${x - 9}M${x + 9} ${level}H${right + 9}V${hook}` }));
+  }
+  return parts;
 }
 
 function renderRest(event, layout, x) {
@@ -298,7 +299,7 @@ function renderNames(measure, layout, xOf) {
 
 function renderDirections(measure, layout, xOf) {
   const between = (layout.top.upper + STAFF + layout.top.lower) / 2 + 7;
-  return measure.directions.flatMap(d => {
+  return measure.directions.filter(d => !d.hidden).flatMap(d => {
     const x = xOf(d.tick);
     const text = (attributes, value) => svg('text', { 'font-family': TEXT_FONT, 'font-style': 'italic', fill: 'currentColor', ...attributes }, String(value));
     if (d.kind === 'dynamic') return [text({ class: 'dynamic', x: x - 17, y: between, 'text-anchor': 'end', 'font-size': 23, 'font-weight': 700 }, d.value)];

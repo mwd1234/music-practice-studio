@@ -2,6 +2,7 @@
 // Web Audio clock: strike, hold, and dampers falling when the key or pedal is released.
 
 import { shapeNote, roomResponse } from './tone.js';
+import { useSound } from './session.js';
 
 /**
  * @typedef {object} Instrument
@@ -164,11 +165,7 @@ export function createSampler(manifestUrl, { onStatus = () => {}, onBlocked = ()
   }
 
   function build() {
-    // Lets an iPhone play with its silent switch on, as music apps do. Safari only.
-    const { audioSession } = /** @type {any} */ (navigator);
-    if (audioSession && navigator.maxTouchPoints) {
-      try { audioSession.type = 'playback'; } catch { /* Use the browser's default output. */ }
-    }
+    useSound();
     context = new AudioContext({ latencyHint: 'interactive' });
     master = context.createGain();
     master.gain.value = loudness();
@@ -252,8 +249,11 @@ export function createSampler(manifestUrl, { onStatus = () => {}, onBlocked = ()
   function play(midi, { when = 0, release = Infinity, offset = 0, velocity = 0.8, kind = 'key' } = {}) {
     if (!context) return SILENT;
     const start = Math.max(context.currentTime, when);
-    // Striking a string that is already sounding stops its previous vibration.
-    for (const voice of voices) if (voice.midi === midi && voice.start < start) voice.releaseAt(start, 0.06);
+    // Striking a string that is still sounding stops its previous vibration. Leave a note
+    // that is let go sooner alone, so a short rest before the repeat is heard.
+    for (const voice of voices) {
+      if (voice.midi === midi && voice.start < start && voice.releasedAt > start) voice.releaseAt(start, 0.06);
+    }
 
     const gain = context.createGain();
     const level = velocity ** 1.25;
@@ -271,6 +271,7 @@ export function createSampler(manifestUrl, { onStatus = () => {}, onBlocked = ()
 
     const voice = {
       midi, kind, start,
+      get releasedAt() { return releasedAt; },
       /** @param {number} time @param {number} [constant] */
       releaseAt(time, constant = damping) {
         if (gain.context !== context) return;

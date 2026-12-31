@@ -229,7 +229,7 @@ dialog button { width: 100%; }
   .box text { text-shadow: none; }
   .shapes { gap: 14px; }
   .shapes > div { gap: 7px; }
-  .sky small { font-size: .56rem; letter-spacing: .08em; }
+  .sky small { font-size: .69rem; letter-spacing: .03em; }
   .shapes b { font-size: 1.92rem; }
   .points { gap: 13px; padding-top: 6px; }
   .points b { font-size: 1.38rem; }
@@ -251,7 +251,7 @@ dialog button { width: 100%; }
   select { font-size: .8rem; padding: 0 3px; height: 37px; }
   #motion, #listen { gap: 3px; height: 53px; }
   #motion svg, #motion span { width: 100%; height: 23px; border-radius: 5px; padding: 1px; }
-  #motion b { font-size: .68rem; }
+  #motion b { font-size: .7rem; }
   #listen button { font-size: .81rem; flex-direction: column; gap: 1px; border-radius: 6px; }
   #listen svg { width: 14px; height: 14px; }
   #setup p, #liveHint, #record { font-size: .77rem; }

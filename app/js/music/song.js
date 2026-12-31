@@ -2,7 +2,7 @@
 // into a Score: absolute times, tied notes joined, pedal and dynamics resolved. The
 // notation, keyboard and sound all read the same Score, so they cannot disagree.
 //
-// See docs/SONG-FORMAT.md for the file format.
+// The types below describe the file format.
 
 import { parsePitch, midiOf } from './pitch.js';
 
@@ -42,6 +42,7 @@ const DYNAMIC_LEVELS = { ppp: 0.32, pp: 0.42, p: 0.54, mp: 0.66, mf: 0.76, f: 0.
  * @property {'dynamic'|'text'|'pedal'|'tempo'} kind
  * @property {number} [at]             Quarter notes from the start of the measure
  * @property {string|number} value     mp · Delicately · down/up/change · BPM
+ * @property {boolean} [hidden]        Played but not printed
  *
  * @typedef {object} SongMeasure
  * @property {string} [number]         Printed number. Defaults to its position
@@ -164,7 +165,8 @@ export function compileSong(song, { allowSilent = false } = {}) {
   const pedal = [];
   /** @type {Omit<ScoreNote, 'start'|'end'|'pedalEnd'|'velocity'>[]} */
   const drafts = [];
-  /** Notes waiting for their tie to finish, by staff and MIDI number. @type {Map<string, any>} */
+  /** Notes waiting for their tie to finish, by staff, key and the moment it lands. Another
+   * voice may play the same key in between. @type {Map<string, any>} */
   const tied = new Map();
 
   song.measures.forEach((measure, index) => {
@@ -196,18 +198,19 @@ export function compileSong(song, { allowSilent = false } = {}) {
         const heads = (source.notes ?? []).map(written => {
           const pitch = parsePitch(written.pitch);
           const midi = midiOf(pitch);
-          const slot = `${voice.staff}:${midi}`;
-          const held = tied.get(slot);
-          const continues = (written.tie === 'stop' || written.tie === 'both') && held?.endTick === at;
-          let draft = held;
+          const slot = (staff, when) => `${staff}:${midi}:${when}`;
+          // A tie can also cross to the other staff.
+          let draft = written.tie === 'stop' || written.tie === 'both'
+            ? tied.get(slot(voice.staff, at)) ?? tied.get(slot(voice.staff === 'upper' ? 'lower' : 'upper', at)) : undefined;
+          const continues = Boolean(draft);
           if (continues) {
-            draft.endTick = at + length;
+            draft.endTick = Math.max(draft.endTick, at + length);
           } else {
             draft = { id: drafts.length, midi, pitch, hand, staff: voice.staff, measure: index, tick: at, endTick: at + length, finger: written.finger };
             drafts.push(draft);
           }
           const tiedOn = written.tie === 'start' || written.tie === 'both';
-          if (tiedOn) tied.set(slot, draft); else tied.delete(slot);
+          if (tiedOn) tied.set(slot(voice.staff, at + length), draft);
           return { pitch, noteId: draft.id, tiedOn, continued: continues, finger: written.finger };
         });
         events.push({ tick: at, ticks: length, measure: index, staff: voice.staff, hand, source, heads, voice: siblings.indexOf(voice), voicesOnStaff: siblings.length });
@@ -239,13 +242,15 @@ export function compileSong(song, { allowSilent = false } = {}) {
   }
 
   const levelAt = lastBefore(dynamics);
+  pedal.sort((a, b) => a.tick - b.tick);
+  const pedalAt = lastBefore([{ tick: 0, down: false }, ...pedal]);
   const notes = drafts.map(draft => {
     const m = measures[draft.measure];
     return {
       ...draft,
       start: secondsAt(draft.tick),
       end: secondsAt(draft.endTick),
-      pedalEnd: secondsAt(Math.max(draft.endTick, pedalRelease(draft.endTick, pedal, measures, total))),
+      pedalEnd: secondsAt(Math.max(draft.endTick, pedalRelease(draft.endTick, pedal, pedalAt, measures, total))),
       velocity: levelAt(draft.tick).level * accent(draft.tick - m.tick, m.time),
     };
   }).sort((a, b) => a.tick - b.tick || a.midi - b.midi);
@@ -277,10 +282,9 @@ function accent(offset, [, unit]) {
  * Without any, assume the pedal changes with each bar, as a pianist would for slow
  * broken chords.
  */
-function pedalRelease(tick, marks, measures, total) {
+function pedalRelease(tick, marks, pedalAt, measures, total) {
   if (marks.length) {
-    const held = lastBefore([{ tick: 0, down: false }, ...marks])(tick - 1).down;
-    if (!held) return tick;
+    if (!pedalAt(tick - 1).down) return tick;
     return marks.find(m => !m.down && m.tick >= tick)?.tick ?? total;
   }
   const measure = measures.find(m => tick <= m.tick + m.ticks);
@@ -291,9 +295,12 @@ function pedalRelease(tick, marks, measures, total) {
 function lastBefore(list) {
   const sorted = [...list].sort((a, b) => a.tick - b.tick);
   return tick => {
-    let found = sorted[0];
-    for (const item of sorted) { if (item.tick > tick) break; found = item; }
-    return found;
+    let low = 0, high = sorted.length - 1;
+    while (low < high) {
+      const middle = (low + high + 1) >> 1;
+      if (sorted[middle].tick <= tick) low = middle; else high = middle - 1;
+    }
+    return sorted[low];
   };
 }
 
@@ -310,9 +317,12 @@ function tempoMap(changes) {
   }
   /** @param {'tick'|'seconds'} field @param {number} value */
   const segmentFor = (field, value) => {
-    let i = segments.length - 1;
-    while (i > 0 && segments[i][field] > value) i--;
-    return segments[i];
+    let low = 0, high = segments.length - 1;
+    while (low < high) {
+      const middle = (low + high + 1) >> 1;
+      if (segments[middle][field] <= value) low = middle; else high = middle - 1;
+    }
+    return segments[low];
   };
   return {
     /** @param {number} tick */

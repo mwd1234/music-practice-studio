@@ -18,29 +18,37 @@ export const DEFAULTS = { volume: 76, metronome: false, countIn: 0, clickVolume:
 
 /** @param {Pick<Storage, 'getItem'|'setItem'>|null} [storage] */
 export function createPrefs(storage = safeStorage()) {
-  let data = read();
+  let data = read() ?? { ...DEFAULTS, songs: {} };
 
   function read() {
     try {
       const saved = JSON.parse(storage?.getItem(KEY) ?? 'null');
-      if (saved?.version !== VERSION) return { ...DEFAULTS, songs: {} };
+      if (saved?.version !== VERSION) return null;
       const clean = { ...DEFAULTS, songs: typeof saved.songs === 'object' && saved.songs ? saved.songs : {} };
       for (const name of Object.keys(DEFAULTS)) if (typeof saved[name] === typeof DEFAULTS[name]) clean[name] = saved[name];
       if (!(clean.volume >= 0 && clean.volume <= 100)) clean.volume = DEFAULTS.volume;
       if (!(clean.clickVolume >= 0 && clean.clickVolume <= 100)) clean.clickVolume = DEFAULTS.clickVolume;
       if (![0, 1, 2].includes(clean.countIn)) clean.countIn = DEFAULTS.countIn;
       return clean;
-    } catch { return { ...DEFAULTS, songs: {} }; }
+    } catch { return null; }
   }
-  function write() {
-    const songs = Object.fromEntries(Object.entries(data.songs).filter(([id]) => !id.startsWith('session:')));
-    try { storage?.setItem(KEY, JSON.stringify({ version: VERSION, ...data, songs })); } catch { /* Private mode or full. Carry on without. */ }
+  let kept = true; // Whether the last change reached the browser
+  /** Save one change on top of whatever other tabs have saved since this one opened.
+   * @param {(saved: typeof data) => typeof data} change */
+  function write(change) {
+    const saved = kept && read();
+    data = change(data);
+    const next = saved ? change(saved) : data;
+    const songs = Object.fromEntries(Object.entries(next.songs).filter(([id]) => !id.startsWith('session:')));
+    data.songs = { ...data.songs, ...songs };
+    try { storage?.setItem(KEY, JSON.stringify({ version: VERSION, ...next, songs })); kept = true; }
+    catch { kept = false; /* Private mode or full. Carry on without. */ }
   }
 
   return {
     get: () => data,
     /** @param {Partial<typeof DEFAULTS>} changes */
-    set(changes) { data = { ...data, ...changes }; write(); },
+    set(changes) { write(d => ({ ...d, ...changes })); },
     /** @param {string} id @param {{measures: number, duration: number}} limits @returns {SongPrefs} */
     song(id, { measures, duration }) {
       const { bpm, position, loop, round, hands } = data.songs[id] ?? {};
@@ -61,9 +69,9 @@ export function createPrefs(storage = safeStorage()) {
       return clean;
     },
     /** @param {string} id @param {SongPrefs} changes */
-    setSong(id, changes) { data = { ...data, songs: { ...data.songs, [id]: { ...data.songs[id], ...changes } } }; write(); },
+    setSong(id, changes) { write(d => ({ ...d, songs: { ...d.songs, [id]: { ...d.songs[id], ...changes } } })); },
     /** @param {string} id */
-    forget(id) { delete data.songs[id]; write(); },
+    forget(id) { write(d => ({ ...d, songs: Object.fromEntries(Object.entries(d.songs).filter(([name]) => name !== id)) })); },
   };
 }
 

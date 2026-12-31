@@ -1,8 +1,23 @@
 """Run with python3 -B -m unittest discover -s tests."""
 import json
+import re
 import unittest
 
-from scripts.pack import ROOT, check_starters
+from scripts.pack import IPAD_FILES, ROOT, SCRIPTS, check_starters
+
+
+class DownloadContents(unittest.TestCase):
+    def test_every_module_a_download_needs_is_included(self):
+        included = {'scripts/' + name + '.mjs' for name in SCRIPTS}
+        for shipped in (included, included | IPAD_FILES):
+            for name in shipped:
+                if not name.endswith(('.mjs', '.js')):
+                    continue
+                path = ROOT / name
+                for found in re.findall(r"""(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]""", path.read_text(encoding='utf-8')):
+                    needed = (path.parent / found).resolve().relative_to(ROOT).as_posix()
+                    self.assertTrue(needed.startswith('app/') or needed in shipped, f'{name} needs {needed}')
+                    self.assertTrue((ROOT / needed).is_file(), needed)
 
 
 class StarterPackaging(unittest.TestCase):

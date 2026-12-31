@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, posix, win32 } from 'node:path';
@@ -10,6 +11,15 @@ const packaged = ['studio-release.json', 'runtime/node', 'runtime/node.exe']
 // Keep browser-local preferences and legacy imports separate from earlier projects.
 export const defaultPort = packaged ? 8765 : 8000;
 
+// Lets a launcher recognize a Studio that is already running from this same folder.
+export const instance = createHash('sha256').update(project).digest('hex');
+/** @param {import('node:http').Server} server */
+export function identify(server) {
+  server.prependListener('request', (request, response) => {
+    if (request.url === '/studio/') response.setHeader('X-Studio-Instance', instance);
+  });
+}
+
 // Public downloads can be moved or replaced without moving the user's library.
 export function studioHome(platform = process.platform, home = homedir(), env = process.env) {
   const name = 'Music Practice Studio';
@@ -18,7 +28,8 @@ export function studioHome(platform = process.platform, home = homedir(), env = 
   return posix.join(env.XDG_DATA_HOME || posix.join(home, '.local', 'share'), name);
 }
 
-// Keep existing installations and development checkouts in their original locations.
+// A download keeps its library in the user's account. A checkout without the release file
+// or a bundled runtime keeps its own library beside the code.
 export function libraryPath() {
   return packaged ? join(studioHome(), 'Library') : join(project, '.piano-library');
 }

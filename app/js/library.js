@@ -36,6 +36,11 @@ if (cloud) {
 // Two different files can share a name. Give each import its own saved settings.
 export const newId = () => `local:${crypto.getRandomValues(new Uint32Array(4)).join('-')}`;
 
+// The version of each score this window last opened or saved. Another window may
+// have corrected its notes since, and an older copy must not replace them.
+/** @type {Map<string, string>} */
+const revisions = new Map();
+
 /** @returns {Promise<IDBDatabase>} */
 function openLibrary() {
   return new Promise((resolve, reject) => {
@@ -131,7 +136,8 @@ async function browserRead(id) {
   const stored = await run(['files'], 'readonly', tx => tx.objectStore('files').get(id));
   if (!stored) throw new Error('This piece is no longer saved here. Open the original file again.');
   if (stored instanceof File) return { file: stored };
-  const { bytes, name, type, lastModified, music } = stored;
+  const { bytes, name, type, lastModified, music, revision } = stored;
+  if (revision) revisions.set(id, revision);
   return { file: new File([bytes], name, { type, lastModified }), music };
 }
 
@@ -222,10 +228,12 @@ async function encode(file) {
 /** @param {LibraryEntry} entry @param {File} file @param {Music} [music] @param {boolean} [update] */
 async function send(entry, file, music, update = false) {
   if (!entry.id.startsWith('local:')) throw new Error('Only saved pieces can be shared.');
-  await request('POST', entry.id, { entry, file: await encode(file), ...(music && { music }), update });
+  const revision = update ? revisions.get(entry.id) : undefined;
+  const saved = await request('POST', entry.id, { entry, file: await encode(file), ...(music && { music }), update, revision });
+  if (typeof saved.revision === 'string') revisions.set(entry.id, saved.revision);
 }
 
-/** @returns {Promise<{entries: LibraryEntry[], removed: string[]}>} */
+/** @returns {Promise<{entries: LibraryEntry[], removed: string[], damaged?: string[]}>} */
 async function catalogue() {
   const data = await request('GET');
   if (!Array.isArray(data.entries) || !Array.isArray(data.removed)) {
@@ -251,6 +259,11 @@ async function listEntries() {
     throw error;
   }
   connected = true;
+  const { damaged = [] } = server;
+  if (damaged.length) {
+    migrationWarning = new Error((damaged.length === 1 ? 'One saved piece can’t be read and isn’t listed. Its file is still in the library: '
+      : damaged.length + ' saved pieces can’t be read and aren’t listed. Their files are still in the library: ') + damaged.join(', '));
+  }
   // A paired device may have been connected to a different laptop in the past.
   // Never import, display or modify browser copies during this session.
   if (paired) return server.entries;
@@ -263,7 +276,7 @@ async function listEntries() {
     migrationWarning = new Error(macBeta ? 'Studio could not check for older copies of your pieces.' : 'Shared pieces are available, but this browser could not check its older saved pieces.');
     return server.entries;
   }
-  const known = new Set([...server.entries.map(e => e.id), ...server.removed]);
+  const known = new Set([...server.entries.map(e => e.id), ...server.removed, ...damaged.map(name => 'local:' + name.slice(0, -'.piece'.length))]);
   let refresh = false;
   for (const entry of previous) {
     if (!entry.id.startsWith('local:') || known.has(entry.id)) continue;
@@ -430,12 +443,23 @@ export async function store(entry, file, music, update = false) {
   }
   // WebKit can reject a File in a private window even when IndexedDB opens.
   // Read it before starting the transaction, keeping both writes synchronous.
-  const original = { bytes: await file.arrayBuffer(), name: file.name, type: file.type, lastModified: file.lastModified, music };
+  const original = { bytes: await file.arrayBuffer(), name: file.name, type: file.type, lastModified: file.lastModified, music, revision: newId() };
+  const opened = revisions.get(entry.id);
+  let stale = false;
   await run(['pieces', 'files'], 'readwrite', tx => {
-    const write = update ? 'put' : 'add';
-    tx.objectStore('pieces')[write](entry);
-    return tx.objectStore('files')[write](original, entry.id);
+    const files = tx.objectStore('files');
+    const get = files.get(entry.id);
+    get.onsuccess = () => {
+      stale = !!(update && opened && get.result?.revision && get.result.revision !== opened);
+      if (stale) return;
+      const write = update ? 'put' : 'add';
+      tx.objectStore('pieces')[write](entry);
+      files[write](original, entry.id);
+    };
+    return get;
   });
+  if (stale) throw new Error('This score changed in another window. Reopen it before saving.');
+  revisions.set(entry.id, original.revision);
   return entry;
 }
 
@@ -461,10 +485,11 @@ export async function songEntries() {
 }
 
 async function readFromServer(id) {
-  const { entry, file, music } = await request('GET', id);
+  const { entry, file, music, revision } = await request('GET', id);
   if (entry?.id !== id || typeof file?.base64 !== 'string' || file.name !== entry.filename) {
     throw new Error('The shared copy of this piece could not be read.');
   }
+  if (typeof revision === 'string') revisions.set(id, revision);
   const { name, type, lastModified } = file;
   const raw = atob(file.base64);
   const bytes = new Uint8Array(raw.length);

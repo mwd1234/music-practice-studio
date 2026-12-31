@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { copyFile, lstat, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -107,6 +109,11 @@ test('desktop launch, reopen, Quit and an unexpected window exit own only their 
     return { child, finished, port: selected, output };
   }
 
+  // Ports the system refuses are skipped, like ones in use.
+  const other = await start('1');
+  other.child.stdin.end();
+  assert.equal(await other.finished, 0);
+
   for (const quit of [true, false]) {
     const { port, child, finished } = await start();
     const url = 'http://127.0.0.1:' + port + '/studio/';
@@ -118,9 +125,13 @@ test('desktop launch, reopen, Quit and an unexpected window exit own only their 
     const response = await fetch(url, { headers: { connection: 'close' } });
     assert.ok(response.ok);
     assert.match(await response.text(), /name="piano-library" content="local"/);
+    // A browser can hold a connection open without asking for anything.
+    const idle = connect(Number(port), '127.0.0.1').on('error', () => {});
+    await once(idle, 'connect');
     if (quit) child.stdin.write('quit\r\n');
     else child.stdin.end();
     assert.equal(await finished, 0);
+    idle.destroy();
     await assert.rejects(fetch(url));
   }
 });

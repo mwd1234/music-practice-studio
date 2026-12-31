@@ -35,7 +35,9 @@ function changeFor(key, value) {
     const updated = { ...old?.updated };
     for (const field of ['pairs', 'speeds']) {
       for (const [pair, n] of Object.entries(value[field])) {
-        if (old?.[field]?.[pair] !== n) updated[field + '/' + pair] = at;
+        const key = field + '/' + pair;
+        // Always later than the saved result, even if another device's clock runs fast.
+        if (old?.[field]?.[pair] !== n) updated[key] = Math.max(at, (updated[key] || 0) + 1);
       }
     }
     // Legacy history had no identifiers. Mint each one once and cache it
@@ -99,20 +101,35 @@ function loadBrowserProgress() {
   } catch { /* The library works even if browser storage is blocked. */ }
   window.addEventListener('storage', event => {
     if (event.key !== cacheKey || !event.newValue) return;
-    try { progress = mergeGuitar(progress, syncRecord(JSON.parse(event.newValue).progress)); }
-    catch { /* Ignore a malformed cache. */ }
+    try {
+      const other = JSON.parse(event.newValue);
+      progress = mergeGuitar(progress, syncRecord(other.progress));
+      // This tab writes the same cache. Keep what the other one is still waiting to send.
+      pending = mergeGuitar(pending, syncRecord(other.pending));
+    } catch { /* Ignore a malformed cache. */ }
   });
 }
 
+// The Back button can bring back a page exactly as it was, with older progress in memory.
+window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 if (sharedGuitar) {
   if (!paired) loadBrowserProgress();
   await sync();
-  window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 } else {
   try {
     localStorage.getItem(keys.course);
     status(macBeta ? 'Progress is saved in this app.' : 'Progress is saved in this browser.');
   } catch { status('Saving unavailable. Changes last until you leave this page.'); }
+}
+
+// Another tab may have finished lessons since this one opened. Keep those too.
+function addToCourse(value) {
+  try {
+    const { course } = browserGuitar(localStorage);
+    if (!course) return value;
+    const { lesson, best, strummed } = mergeGuitar({ course }, { course: { ...value, at: course.at + 1 } }).course;
+    return { lesson, best, strummed };
+  } catch { return value; }
 }
 
 export function getGuitar(key) {
@@ -126,7 +143,7 @@ export function setGuitar(key, value) {
   const reset = value === null || (key === 'corrections' && !value.length);
   if (browserOnly(key)) {
     if (reset) localStorage.removeItem(browserKey(key));
-    else localStorage.setItem(browserKey(key), JSON.stringify(value));
+    else localStorage.setItem(browserKey(key), JSON.stringify(key === 'course' ? addToCourse(value) : value));
     return;
   }
   const change = changeFor(key, value);

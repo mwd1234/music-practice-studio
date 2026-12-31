@@ -1,14 +1,13 @@
 // Only the double-click launcher opens the browser. npm start remains terminal-only.
 import { execFile } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdirSync, mkdtempSync, lstatSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, win32 } from 'node:path';
 import { createInterface } from 'node:readline';
-import { createApp } from './serve.mjs';
-import { defaultPort, libraryPath } from './launcher-paths.mjs';
+import { closeServer, createApp } from './serve.mjs';
+import { defaultPort, identify, instance, libraryPath } from './launcher-paths.mjs';
 
 const smoke = process.env.STUDIO_SMOKE === '1';
 const desktop = process.env.STUDIO_DESKTOP === '1';
@@ -16,7 +15,6 @@ const beta = desktop && process.env.STUDIO_BETA === '1';
 const betaSmoke = beta && process.argv.includes('--beta-smoke');
 const root = '/studio/';
 const host = '127.0.0.1';
-const instance = createHash('sha256').update(import.meta.url).digest('hex');
 
 function openBrowser(port) {
   // Only a numeric local port from the server goes into the Windows start command.
@@ -75,10 +73,8 @@ async function launch() {
   const controller = new AbortController();
   // Release checks run on a temporary port and never touch a real library or browser.
   const server = createApp({ shutdown: controller.signal, libraryDir: storage(), beta });
-  server.prependListener('request', (request, response) => {
-    if (request.url === root) response.setHeader('X-Studio-Instance', instance);
-  });
-  const stop = () => { controller.abort(); server.close(); };
+  identify(server);
+  const stop = () => { controller.abort(); closeServer(server); };
   const first = smoke || betaSmoke || (desktop && process.env.PORT === '0') ? 0
     : beta ? 8766 : Number(process.env.PORT) || defaultPort;
   for (let port = first; ; port++) {
@@ -87,12 +83,14 @@ async function launch() {
       await once(server, 'listening');
       break;
     } catch (error) {
-      if (!(error instanceof Error) || !('code' in error) || error.code !== 'EADDRINUSE' || smoke) throw error;
+      // Windows reserves some ports and refuses them instead of calling them busy.
+      if (!(error instanceof Error) || !('code' in error) || !['EADDRINUSE', 'EACCES'].includes(String(error.code)) || smoke) throw error;
       if (await studioResponds(port)) {
         console.log('Studio is already running. Keep the original window open.');
         return openBrowser(port);
       }
-      if (port >= Math.min(65535, first + 9)) throw new Error('No free local port. Close unused apps and try again.');
+      if (!port) throw error;
+      if (port >= Math.min(65535, first + 9)) port = -1; // Next, take any free port.
     }
   }
   const { port } = /** @type {import('node:net').AddressInfo} */ (server.address());

@@ -459,3 +459,32 @@ test('speed changes on the downbeat and loop boundary do not duplicate strikes o
   assert.equal(r.pulses().length, 7);
   r.heard().forEach((note, i) => near(note.when, r.pulses()[i + 3].when, 1e-6));
 });
+
+test('starting partway through repeated notes strikes each key once, as its latest note', () => {
+  const score = tenNotes();
+  score.notes = score.notes.slice(0, 6).map((note, i) => ({ ...note, midi: i % 3 ? 60 : 48, start: i / 2, end: i / 2 + 0.4, pedalEnd: 10 }));
+  const r = rig({ score });
+  r.transport.seek(2.2);
+  r.transport.play();
+  assert.deepEqual(r.heard().map(v => v.id), [3, 4]);
+  near(r.heard()[1].offset, 0.2);
+});
+
+test('turning a hand back on while playing misses none of its notes', () => {
+  // At each of these moments the next left-hand note has already been passed over.
+  for (const moment of [0.86, 0.95, 1.04]) {
+    const r = rig();
+    r.transport.setHands({ left: false });
+    r.transport.play();
+    const start = r.now() + 0.05;
+    r.run(moment);
+    r.transport.setHands({ left: true });
+    r.run(3.7 - moment);
+    assert.deepEqual(r.heard().map(v => v.id), [0, 1, 2, 3], 'at ' + moment);
+    near(r.heard()[1].when, start + 1);
+    // Notes already sounding are not struck again when a hand is switched.
+    r.transport.setHands({ left: false });
+    r.transport.setHands({ left: true });
+    assert.equal(r.heard().filter(v => v.id === 2).length, 1);
+  }
+});

@@ -119,7 +119,7 @@ test('respect explicit hand assignments and reject overlapping spellings of the 
   assert.deepEqual(unison.notes.map(n => n.hand), ['left', 'left', 'right']);
 });
 
-test('a cross-voice unison cannot silently split an existing tie', () => {
+test('the other hand can add the same key without splitting an existing tie', () => {
   const original = song(
     { voices: [
       { staff: 'upper', events: [{ type: 'whole', notes: [{ pitch: 'Eb5', tie: 'start' }] }] },
@@ -127,7 +127,8 @@ test('a cross-voice unison cannot silently split an existing tie', () => {
     ] },
     { voices: [{ staff: 'upper', events: [{ type: 'whole', notes: [{ pitch: 'Eb5', tie: 'stop' }] }] }] },
   );
-  assert.throws(() => addNote(original, { ...right, hand: 'left' }), /break a tie/);
+  const next = addNote(original, { ...right, hand: 'left' });
+  assert.deepEqual(next.notes.map(n => [n.hand, n.tick / TPQ, n.endTick / TPQ]).sort(), [['left', 0, 1], ['right', 0, 8]]);
   assert.equal(compileSong(original).notes[0].endTick, 8 * TPQ);
 });
 
