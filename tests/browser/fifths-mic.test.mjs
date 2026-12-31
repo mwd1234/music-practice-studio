@@ -17,7 +17,7 @@ function pianoInput(page, timedChord) {
     const NativeContext = window.AudioContext;
     const input = new NativeContext();
     let sink = input.createMediaStreamDestination();
-    let requests = 0, bus;
+    let requests = 0, bus, strikeSamples = 0;
     Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => {
       requests++;
       await input.resume();
@@ -93,6 +93,8 @@ function pianoInput(page, timedChord) {
         const right = pcm[left + 1] ?? pcm[left];
         signal[onset + i] = pcm[left] + (position - left) * (right - pcm[left]);
       }
+      // Exclude the analyser's leading silence. Overlapping reads repeat samples.
+      strikeSamples = signal.length - onset;
       const start = performance.now();
       Object.defineProperty(context, 'currentTime', { get: () => (performance.now() - start) / 1000 });
       meter.getFloatTimeDomainData = samples => {
@@ -106,6 +108,7 @@ function pianoInput(page, timedChord) {
       requests: () => requests,
       ended: () => sink.stream.getTracks().every(track => track.readyState === 'ended'),
       rates: () => [full.sampleRate, bus.context.sampleRate],
+      strikeSamples: () => strikeSamples,
       async nextStrike(renderRate, captureRate) {
         full = await render(false, renderRate);
         sink = input.createMediaStreamDestination();
@@ -350,8 +353,15 @@ test('hands-free practice advances once, returns a borrowed mic and shares the p
   }
   await t.test('the Fifths meter follows a short first chord through a late calibration reply',
     trial => checkFirstChord(trial));
-  for (const rates of [[44100, 48000], [48000, 44100]]) {
-    await t.test(`Fifths recognizes a ${rates[0]} Hz chord captured at ${rates[1]} Hz`,
-      trial => checkFirstChord(trial, rates));
+  // A 235 ms strike spans 10,363.5 samples at 44.1 kHz, rounded to 10,364.
+  for (const [renderRate, captureRate, expectedSamples] of [
+    [44100, 48000, 11_280],
+    [48000, 44100, 10_364],
+  ]) {
+    await t.test(`Fifths recognizes a ${renderRate} Hz chord captured at ${captureRate} Hz`, async trial => {
+      await checkFirstChord(trial, [renderRate, captureRate]);
+      assert.equal(await input.evaluate(m => m.strikeSamples()), expectedSamples,
+        `235 ms at ${captureRate} Hz`);
+    });
   }
 });
