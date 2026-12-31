@@ -1,0 +1,327 @@
+{
+  "format": "piano-practice/song",
+  "version": 1,
+  "id": "fur-elise",
+  "title": "Für Elise",
+  "subtitle": "Intermediate · Opening refrain · WoO 59",
+  "composer": "Ludwig van Beethoven",
+  "about": "The opening refrain in A minor, with both repeats written out. Pass the high E between hands in measures 21–23 and 35–37. From Ludwig Nohl’s 1867 first edition in Neue Briefe Beethovens (J. G. Cotta, pp. 28–29), with the closing A octaves from p. 33. Practice tempo and pedal releases adapted for this version.",
+  "tempo": {"bpm":54},
+  "sections": [
+    {"name":"Opening and pickup","from":1,"to":9},
+    {"name":"Theme repeated","from":10,"to":17},
+    {"name":"C major","from":18,"to":20},
+    {"name":"Octaves between hands","from":21,"to":23},
+    {"name":"Return to A minor","from":24,"to":31},
+    {"name":"C major and octaves","from":32,"to":37},
+    {"name":"Final return","from":38,"to":45}
+  ],
+  "measures": [
+    {
+      "time": [3,8],
+      "pickup": true,
+      "key": 0,
+      "clefs": {"upper":"treble","lower":"bass"},
+      "directions": [{"kind":"text","value":"Poco moto"},{"kind":"dynamic","value":"pp"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"D#5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"eighth"}]}
+      ]
+    },
+    {
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"D#5"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"B4"}]},{"type":"16th","notes":[{"pitch":"D5"}]},{"type":"16th","notes":[{"pitch":"C5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"measure"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"A4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"C4"}]},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"A4"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"A2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"A3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"B4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"G#4"}]},{"type":"16th","notes":[{"pitch":"B4"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"E2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"G#3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"C5"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"D#5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"A2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"A3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"D#5"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"B4"}]},{"type":"16th","notes":[{"pitch":"D5"}]},{"type":"16th","notes":[{"pitch":"C5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"measure"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"A4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"C4"}]},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"A4"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"A2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"A3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"B4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"C5"}]},{"type":"16th","notes":[{"pitch":"B4"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"E2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"G#3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"A4"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"D#5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"A2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"A3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"D#5"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"B4"}]},{"type":"16th","notes":[{"pitch":"D5"}]},{"type":"16th","notes":[{"pitch":"C5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"measure"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"A4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"C4"}]},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"A4"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"A2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"A3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"B4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"G#4"}]},{"type":"16th","notes":[{"pitch":"B4"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"E2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"G#3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"C5"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"D#5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"A2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"A3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"D#5"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"B4"}]},{"type":"16th","notes":[{"pitch":"D5"}]},{"type":"16th","notes":[{"pitch":"C5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"measure"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"A4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"C4"}]},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"A4"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"A2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"A3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"B4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"C5"}]},{"type":"16th","notes":[{"pitch":"B4"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"E2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"G#3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"A4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"B4"}]},{"type":"16th","notes":[{"pitch":"C5"}]},{"type":"16th","notes":[{"pitch":"D5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"A2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"A3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","dots":1,"notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"G4"}]},{"type":"16th","notes":[{"pitch":"F5"}]},{"type":"16th","notes":[{"pitch":"E5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"C3"}]},{"type":"16th","notes":[{"pitch":"G3"}]},{"type":"16th","notes":[{"pitch":"C4"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","dots":1,"notes":[{"pitch":"D5"}]},{"type":"16th","notes":[{"pitch":"F4"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"D5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"G2"}]},{"type":"16th","notes":[{"pitch":"G3"}]},{"type":"16th","notes":[{"pitch":"B3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","dots":1,"notes":[{"pitch":"C5"}]},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"D5"}]},{"type":"16th","notes":[{"pitch":"C5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"A2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"A3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"B4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th"}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"E2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th"},{"type":"16th"},{"type":"16th","notes":[{"pitch":"E4"}]}]}
+      ]
+    },
+    {
+      "clefs": {"lower":"treble"},
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"16th"},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"E6"}]},{"type":"16th"},{"type":"16th"},{"type":"16th","notes":[{"pitch":"D#5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th"},{"type":"16th"},{"type":"16th","notes":[{"pitch":"D#5"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th"}]}
+      ]
+    },
+    {
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"E5"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"D#5"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"D#5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th"},{"type":"16th","notes":[{"pitch":"D#5"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "clefs": {"lower":"bass"},
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"D#5"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"B4"}]},{"type":"16th","notes":[{"pitch":"D5"}]},{"type":"16th","notes":[{"pitch":"C5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"measure"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"A4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"C4"}]},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"A4"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"A2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"A3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"B4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"G#4"}]},{"type":"16th","notes":[{"pitch":"B4"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"E2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"G#3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"C5"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"D#5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"A2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"A3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"D#5"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"B4"}]},{"type":"16th","notes":[{"pitch":"D5"}]},{"type":"16th","notes":[{"pitch":"C5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"measure"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"A4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"C4"}]},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"A4"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"A2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"A3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"B4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"D4"}]},{"type":"16th","notes":[{"pitch":"C5"}]},{"type":"16th","notes":[{"pitch":"B4"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"E2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"G#3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"A4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"B4"}]},{"type":"16th","notes":[{"pitch":"C5"}]},{"type":"16th","notes":[{"pitch":"D5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"A2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"A3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","dots":1,"notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"G4"}]},{"type":"16th","notes":[{"pitch":"F5"}]},{"type":"16th","notes":[{"pitch":"E5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"C3"}]},{"type":"16th","notes":[{"pitch":"G3"}]},{"type":"16th","notes":[{"pitch":"C4"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","dots":1,"notes":[{"pitch":"D5"}]},{"type":"16th","notes":[{"pitch":"F4"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"D5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"G2"}]},{"type":"16th","notes":[{"pitch":"G3"}]},{"type":"16th","notes":[{"pitch":"B3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","dots":1,"notes":[{"pitch":"C5"}]},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"D5"}]},{"type":"16th","notes":[{"pitch":"C5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"A2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"A3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"B4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th"}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"E2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th"},{"type":"16th"},{"type":"16th","notes":[{"pitch":"E4"}]}]}
+      ]
+    },
+    {
+      "clefs": {"lower":"treble"},
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"16th"},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"E6"}]},{"type":"16th"},{"type":"16th"},{"type":"16th","notes":[{"pitch":"D#5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th"},{"type":"16th"},{"type":"16th","notes":[{"pitch":"D#5"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th"}]}
+      ]
+    },
+    {
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"E5"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"D#5"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"D#5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th"},{"type":"16th","notes":[{"pitch":"D#5"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "clefs": {"lower":"bass"},
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"D#5"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"B4"}]},{"type":"16th","notes":[{"pitch":"D5"}]},{"type":"16th","notes":[{"pitch":"C5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"measure"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"A4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"C4"}]},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"A4"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"A2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"A3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"B4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"G#4"}]},{"type":"16th","notes":[{"pitch":"B4"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"E2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"G#3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"C5"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"D#5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"A2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"A3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"D#5"}]},{"type":"16th","notes":[{"pitch":"E5"}]},{"type":"16th","notes":[{"pitch":"B4"}]},{"type":"16th","notes":[{"pitch":"D5"}]},{"type":"16th","notes":[{"pitch":"C5"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"measure"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"A4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"C4"}]},{"type":"16th","notes":[{"pitch":"E4"}]},{"type":"16th","notes":[{"pitch":"A4"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"A2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"A3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "directions": [{"kind":"pedal","value":"down"},{"kind":"pedal","at":1.25,"value":"up"}],
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"B4"}]},{"type":"16th"},{"type":"16th","notes":[{"pitch":"D4"}]},{"type":"16th","notes":[{"pitch":"C5"}]},{"type":"16th","notes":[{"pitch":"B4"}]}]},
+        {"staff":"lower","hand":"left","events":[{"type":"16th","notes":[{"pitch":"E2"}]},{"type":"16th","notes":[{"pitch":"E3"}]},{"type":"16th","notes":[{"pitch":"G#3"}]},{"type":"16th"},{"type":"eighth"}]}
+      ]
+    },
+    {
+      "pickup": true,
+      "voices": [
+        {"staff":"upper","hand":"right","events":[{"type":"eighth","notes":[{"pitch":"A4"}]},{"type":"eighth"}]},
+        {"staff":"lower","hand":"left","events":[{"type":"eighth","notes":[{"pitch":"A1"},{"pitch":"A2"}]},{"type":"eighth"}]}
+      ]
+    }
+  ]
+}

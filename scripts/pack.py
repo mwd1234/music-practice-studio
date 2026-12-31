@@ -1,9 +1,11 @@
 """Package one clean, committed Studio checkout using an official Node.js runtime."""
 import argparse
 from hashlib import sha256
+import json
 from pathlib import Path
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -31,6 +33,25 @@ IPAD_FILES.update('scripts/ipad-qr/' + name for name in (
 
 def git(*args):
     return subprocess.check_output(['git', *args], cwd=ROOT)
+
+
+def check_starters(files, read):
+    """Check the exact public scores in the same snapshot that will be packaged."""
+    ids = json.loads(read('scripts/starter-pieces.json'))
+    if (not isinstance(ids, list) or not ids or ids[0] != 'first-steps'
+            or any(not isinstance(key, str) or not re.fullmatch(r'[a-z0-9-]+', key) or key == 'index' for key in ids)
+            or len(set(ids)) != len(ids)):
+        raise ValueError('Invalid starter pieces allowlist')
+    expected = [(key, f'songs/{key}.json') for key in ids]
+    songs = {path for path in files if path.startswith('app/songs/')}
+    if songs != {'app/songs/index.json'} | {'app/' + path for _, path in expected}:
+        raise ValueError('Missing or unexpected public score files')
+    catalogue = json.loads(read('app/songs/index.json'))
+    if [(row['id'], row['file']) for row in catalogue] != expected:
+        raise ValueError('Unexpected public score catalogue')
+    for key, path in expected:
+        if json.loads(read('app/' + path))['id'] != key:
+            raise ValueError(f'Unexpected score ID in {path}')
 
 
 def runtime(folder, target):
@@ -123,8 +144,7 @@ if __name__ == '__main__':
     parser.add_argument('--check', action='store_true', help='Extract and launch on this platform')
     options = parser.parse_args()
     files = set(git('ls-tree', '-r', '--name-only', 'HEAD').decode().splitlines())
-    if {f for f in files if f.startswith('app/songs/')} != {'app/songs/index.json', 'app/songs/first-steps.json'}:
-        raise ValueError('Only the beginner practice study belongs in this release')
+    check_starters(files, lambda path: git('show', 'HEAD:' + path))
     native = ('Windows-x64' if sys.platform == 'win32' else
               ('Mac-Apple-Silicon' if platform.machine() == 'arm64' else 'Mac-Intel') if sys.platform == 'darwin' else None)
     if options.check and options.target != native:

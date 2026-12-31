@@ -7,6 +7,9 @@ MUSIC PRACTICE STUDIO
    guided first lesson. Leave the terminal open.
    If your browser stays closed, use the address in the terminal.
 
+In Piano, open Pieces to choose from ten built-in scores. Try Ode to Joy
+or choose the opening or full version of Für Elise.
+
 To stop Studio, press Ctrl+C in the terminal. Double-click Start Studio
 again next time. Your saved library stays on this computer.
 

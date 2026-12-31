@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { lstat, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
-import { buildWeb } from '../scripts/build-web.mjs';
+import { buildWeb, checkStarterPieces } from '../scripts/build-web.mjs';
+
+const starters = ['first-steps', 'ode-to-joy', 'twinkle', 'minuet-in-g', 'fur-elise', 'fur-elise-full',
+  'prelude-in-c', 'gymnopedie-no-1', 'the-entertainer', 'the-entertainer-full'];
 
 async function temporary(t) {
   let directory, owner;
@@ -28,9 +31,14 @@ test('Try Online exports only the public browser app and resolves links below an
   const pages = files.filter(name => name.startsWith('play/') && name.endsWith('.html')).sort();
   assert.deepEqual(pages, ['play/guitar/coach/index.html', 'play/guitar/index.html', 'play/guitar/strum/index.html',
     'play/index.html', 'play/studio/index.html']);
+  const catalogue = JSON.parse(await read('play/songs/index.json'));
+  assert.deepEqual(catalogue.map(entry => entry.id), starters);
   assert.deepEqual(files.filter(name => name.startsWith('play/songs/')).sort(),
-    ['play/songs/first-steps.json', 'play/songs/index.json']);
-  assert.equal(JSON.parse(await read('play/songs/index.json'))[0].file, 'songs/first-steps.json');
+    ['index', ...starters].map(id => 'play/songs/' + id + '.json').sort());
+  for (const { id, file } of catalogue) {
+    assert.equal(file, 'songs/' + id + '.json');
+    assert.equal(JSON.parse(await read('play/' + file)).id, id);
+  }
   assert.ok(!files.some(name => /^(?:scripts|native|runtime|\.piano-|tests)|\.(?:mjs|cmd|command|piece|mpsbackup)$/.test(name)));
   const site = await read('index.html');
   assert.doesNotMatch(site, /name="studio-online"/);
@@ -58,6 +66,21 @@ test('Try Online exports only the public browser app and resolves links below an
   assert.ok(files.includes('play/vendor/pdfjs/pdf.worker.min.js'));
   assert.ok(files.includes('play/vendor/pdfjs/wasm/openjpeg.wasm'));
   assert.doesNotMatch(await readFile(new URL('../app/index.html', import.meta.url), 'utf8'), /name="studio-online"/);
+});
+
+test('the public catalogue must match the approved starter scores in order, path and content', () => {
+  const catalogue = starters.map(id => ({ id, file: 'songs/' + id + '.json' }));
+  const entries = new Map(catalogue.map(({ id, file }) => ['play/' + file, Buffer.from(JSON.stringify({ id }))]));
+  const check = songs => checkStarterPieces(starters, songs, entries);
+  check(catalogue);
+  assert.throws(() => check([...catalogue, { id: 'extra', file: 'songs/extra.json' }]), /catalogue/);
+  assert.throws(() => check([...catalogue].reverse()), /first-steps/);
+  assert.throws(() => check([{ ...catalogue[0], id: 'ode-to-joy' }, ...catalogue.slice(1)]), /first-steps/);
+  assert.throws(() => check([{ ...catalogue[0], file: 'songs/extra.json' }, ...catalogue.slice(1)]), /first-steps/);
+  entries.set('play/songs/twinkle.json', Buffer.from('{"id":"other"}'));
+  assert.throws(() => check(catalogue), /twinkle/);
+  entries.delete('play/songs/twinkle.json');
+  assert.throws(() => check(catalogue), /twinkle/);
 });
 
 test('the web builder safely repeats a build and refuses to overwrite unexpected files', async t => {

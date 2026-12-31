@@ -5,6 +5,7 @@
 !app/**
 !scripts/
 !scripts/build-web.mjs
+!scripts/starter-pieces.json
 !package.json
 !package-lock.json
 !vercel.json

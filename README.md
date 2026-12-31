@@ -37,7 +37,8 @@ Both Mac downloads require macOS 13.5 or later. Check the Apple menu → **About
 
 ## Your first five minutes
 
-- **Piano** opens with *First Steps*. Try Play, follow the highlighted keys, then select **Start today’s practice**. Learn one hand at a time, slow down hard transitions, or try Note Run and the interactive circle of fifths.
+- **Piano** opens with *First Steps*. Press **Play** and follow the highlighted keys. Open **Pieces** to choose from ten built-in scores. Try the five-finger melody of *Ode to Joy*, then play both hands in *Twinkle, Twinkle, Little Star* or *Minuet in G*.
+- **Learn** lets you pick a named section, a single hand or the whole piece. *Für Elise* and *The Entertainer* each have a short version and a full version with separate practice histories. You can also work through Bach’s *Prelude in C major* or Satie’s *Gymnopédie No. 1*.
 - **Guitar** starts with Guitar 101. Tune up, try the open strings, then practice a chord change. Use Strum Run for guided rhythm practice or open My songs to use a chord chart.
 - **Play your own instrument** by allowing microphone access when you choose a listening exercise. Headphones help prevent the microphone picking up the app. Calibrate for your instrument and room. Chord feedback is an estimate. You can also play on screen.
 - **Bring sheet music** through Piano → Pieces. MusicXML and MIDI are playable directly. PDF and image files can be saved for reading. For local note recognition, double-click **Set Up Scanner** once with internet access and follow the installer prompts. On Windows, keep the default installation folder. Check recognized notes against your original before practicing.
@@ -81,6 +82,8 @@ With [Node.js](https://nodejs.org/) 24 installed, run `npm run launch` in this f
 
 For development, install Chrome, run `npm ci` and then `npm run check`. Run `npm run test:scanner` with Audiveris installed. To package a committed checkout use `python3 scripts/pack.py all` with Python 3.10+, Git and curl. The script verifies the official runtime checksums and writes ZIPs to `releases/`. The CI workflow builds and runs each target’s launchers in smoke mode on its native OS.
 
+The web and desktop builds check the piano catalogue against `scripts/starter-pieces.json`. Run `python3 -B -m unittest discover -s tests` to test desktop packaging rules.
+
 ## Website and desktop development
 
 Run `npm run preview:web` for the website and guest Studio at [127.0.0.1:8787](http://127.0.0.1:8787/). Follow the [Supabase account setup and testing guide](supabase/README.md) to enable sign-in. The static build (`npm run build:web`) writes only public assets to `web-dist/`. The local library, scanner and pairing server stay out of the build.
@@ -89,6 +92,7 @@ Work on the [native desktop apps](native/README.md) is paused. The Mac and Windo
 
 ## Credits
 
+- The piano library pairs the original *First Steps* study with practice arrangements of seven classics. The [score files](app/songs) include practice notes and source details. The opening of Petzold’s *Minuet in G* was entered by hand and has not been checked against a printed edition.
 - iPad pairing uses [Kazuhiko Arase’s QR code generator](scripts/ipad-qr/LICENSE) from qrcode-terminal.
 
 - The grand piano uses edited [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) recordings by Alexander Holm under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The classical guitar uses [FreePats](https://github.com/freepats/spanish-classical-guitar) recordings by Roberto under CC0. See [sample sources, modifications and credits](app/sound/CREDITS.txt).
