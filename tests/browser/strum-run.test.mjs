@@ -165,7 +165,14 @@ test('free play hears both directions without a target and keeps only the eight 
   await page.waitForSelector('#freeMic:text("Stop listening")');
   assert.equal(await mic.evaluate(m => m.requests()), 1);
   const history = page.locator('#freeHistory > *');
-  const play = notes => mic.evaluate((m, pitches) => m.play(pitches), notes);
+  let attacks = 0;
+  async function play(notes, gap = 0.018) {
+    await mic.evaluate((m, args) => m.play(args.notes, args.gap), { notes, gap });
+    // The same name can be displayed twice. Each input must add exactly
+    // one reading, even once the history has reached its eight-item cap.
+    attacks++;
+    assert.equal(await page.textContent('#freeCount'), attacks + (attacks === 1 ? ' strum' : ' strums'));
+  }
   await play(chordNotes('G'));
   assert.equal(await page.textContent('#freeChord'), 'G');
   assert.match(await page.textContent('#freeStroke'), /Down/i);
@@ -187,12 +194,13 @@ test('free play hears both directions without a target and keeps only the eight 
   assert.match(await page.textContent('#freeStroke'), /Up/i);
   // Simultaneous plucks have no direction. A lone string has no chord.
   // Neither may leave a previous confident guess in the live readout.
-  await mic.evaluate((m, notes) => m.play(notes, 0), chordNotes('C'));
+  await play(chordNotes('C'), 0);
   assert.equal(await page.textContent('#freeChord'), 'C');
   assert.match(await page.textContent('#freeStroke'), /Unclear/i);
   await play([64]);
   assert.equal(await page.textContent('#freeChord'), 'Unknown');
   assert.match(await page.textContent('#freeStroke'), /Unclear/i);
+  assert.equal(await history.first().getAttribute('aria-label'), 'Strum 4, unknown chord, Unclear');
   for (let i = 0; i < 5; i++) await play(chordNotes('Em'));
   assert.equal(await history.count(), 8);
   assert.match(await history.first().textContent(), /Em/);
