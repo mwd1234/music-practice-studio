@@ -11,6 +11,7 @@ import { guitarPreview } from './engine/guitar.js';
 import { createTransport } from './engine/transport.js';
 import { createSampler } from './audio/sampler.js';
 import { createMicrophone } from './input/microphone.js';
+import { maxStrumDelay } from './input/guitar-chords.js';
 import { assignment, setupAssignment, summarizeRun } from './ui/guitar-training.js';
 import { pairFor } from './engine/guitar-progress.js';
 import { setupReplay } from './ui/strum-replay.js';
@@ -45,6 +46,7 @@ const failures = {
 };
 
 let plan, lane, frame, reader;
+let lastMicFrame = -Infinity;
 /** @type {ReturnType<typeof createStrumRound>|null} */
 let round = null;
 
@@ -82,9 +84,10 @@ const mic = createMicrophone({
     if (calibration.active) calibration.frame(samples, now, rate);
     else if (free.visible) free.frame(samples, now, rate);
     else if (isPlaying() && micMode()) {
+      lastMicFrame = elapsed();
       reader ??= free.recognizer(rate);
       const hit = reader(samples, now);
-      if (hit) strike(hit, hit.delay);
+      if (hit) strike(hit, lastMicFrame - hit.delay);
     }
     return true;
   },
@@ -177,6 +180,7 @@ function start() {
 
 function begin() {
   reader = null;
+  lastMicFrame = -Infinity;
   round = createStrumRound(plan.steps, bpm(), plan.bars.length, micMode() ? 'mic' : 'tap');
   transport.load(round.score);
   transport.setHands({ left: false, right: false });
@@ -197,10 +201,10 @@ function stop() {
   settings();
 }
 
-function strike(input, delay = 0) {
+function strike(input, time = elapsed()) {
   if (!round || !scored()) return;
   const before = round.points;
-  const state = round.strike(input, elapsed() - delay);
+  const state = round.strike(input, time);
   if (state) lane.mark(round, state, input, round.points - before);
 }
 
@@ -209,9 +213,11 @@ function tick() {
   const seconds = elapsed();
   lane.tick(seconds * bpm() / 60);
   if (scored()) {
-    // Grade the estimated pick attack. Keep the target available while
-    // the mic checks the ringing chord, even as the visible lane moves on.
-    const missed = round.advance(seconds - (micMode() ? 0.45 : 0));
+    // A paint can run before the first mic poll after a stall. Expire
+    // targets from processed input so that poll can still grade its pick.
+    // If capture freezes, still close beats the reader can no longer recover.
+    const through = micMode() ? Math.max(lastMicFrame - 0.45, seconds - maxStrumDelay) : seconds;
+    const missed = round.advance(through);
     if (missed) lane.mark(round, missed);
   }
   if (seconds >= round.score.duration && (!scored() || round.complete)) {

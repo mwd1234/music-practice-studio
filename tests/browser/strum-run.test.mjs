@@ -2,6 +2,7 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { installGuitarMic, launch, SIZES } from './open.mjs';
 import { guitarPitch, lessons } from '../../app/js/music/guitar.js';
+import { micPollMs } from '../../app/js/input/chords.js';
 
 /** @type {Awaited<ReturnType<typeof launch>>} */
 let app;
@@ -32,10 +33,11 @@ async function startRun(page, bpm = 60) {
   await page.click('#play');
   await page.waitForSelector('#run[data-state="playing"]');
   await page.waitForFunction(state => state.entry !== null, clock);
-  return seconds => clock.evaluate(async (state, offset) => {
+  return (seconds, beforePaint = null) => clock.evaluate(async (state, { offset, beforePaint }) => {
     state.now = state.entry + offset;
+    beforePaint?.(offset);
     await new Promise(resolve => requestAnimationFrame(resolve));
-  }, seconds);
+  }, { offset: seconds, beforePaint });
 }
 
 test('open the strum lane from a phone, tap the offbeat and stop without a result', async t => {
@@ -374,6 +376,61 @@ test('mic mode checks each new chord at the attack time and releases the stream 
   await page.waitForSelector('#run[data-state="ready"]');
   assert.equal(await mic.evaluate(m => m.ended()), true);
   assert.deepEqual(errors, []);
+});
+
+test('a delayed mic attack is graded once regardless of whether the lane updates first', async t => {
+  for (const laneFirst of [false, true]) {
+    const { page, context, errors } = await app.open();
+    t.after(() => context.close());
+    const mic = await selectMic(page);
+    await page.selectOption('#pattern', 'basic');
+    await page.selectOption('#loops', '1');
+    // Drive just the microphone poll and its capture clock. A single string
+    // 120 ms into beat one should be graded as one wrong chord.
+    const poll = await page.evaluateHandle(pollMs => {
+      let now = 0, capture, read;
+      const source = AudioContext.prototype.createMediaStreamSource;
+      AudioContext.prototype.createMediaStreamSource = function (stream) {
+        capture = this;
+        Object.defineProperty(this, 'currentTime', { get: () => now });
+        return source.call(this, stream);
+      };
+      const samples = AnalyserNode.prototype.getFloatTimeDomainData;
+      AnalyserNode.prototype.getFloatTimeDomainData = function (data) {
+        if (this.context !== capture) return samples.call(this, data);
+        const rate = this.context.sampleRate;
+        for (let i = 0; i < data.length; i++) {
+          const time = now - (data.length - i) / rate - 0.12;
+          const gain = Math.max(0, Math.min(1, time / .004, (.5 - time) / .05));
+          data[i] = .04 * gain * Math.sin(2 * Math.PI * 330 * time);
+        }
+      };
+      const timers = /** @type {Window} */ (window);
+      const interval = timers.setInterval.bind(timers);
+      timers.setInterval = (fn, ms, ...args) => {
+        if (ms !== pollMs) return interval(fn, ms, ...args);
+        read = fn;
+        return 0;
+      };
+      return seconds => { now = seconds; read(); };
+    }, micPollMs);
+    const seek = await startRun(page);
+    await seek(.516);
+    await poll.evaluate((run, step) => { for (let ms = 0; ms <= 516; ms += step) run(ms / 1000); }, micPollMs);
+    // A 228 ms pause crosses the old expiry at 0.25 + 0.45 seconds.
+    await seek(.744, laneFirst ? null : poll);
+    if (laneFirst) await poll.evaluate(run => run(.744));
+    assert.equal(await page.textContent('#hit'), 'Try G');
+    // A frozen capture clock must still let the last beat expire.
+    await seek(12.5);
+    await page.waitForSelector('#report[open]');
+    const summary = await page.textContent('#breakdown');
+    assert.match(summary, /1Wrong chord/);
+    assert.match(summary, /11Missed/);
+    assert.match(summary, /0Extra/);
+    assert.equal(await mic.evaluate(m => m.ended()), true);
+    assert.deepEqual(errors, []);
+  }
 });
 
 test('mic hears a reversed sweep at a switch and reports direction separately from chord mistakes', async t => {

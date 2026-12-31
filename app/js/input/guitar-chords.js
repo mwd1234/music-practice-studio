@@ -1,11 +1,16 @@
 // Identify one open chord per strum, independently of the requested lesson.
 // The recognizer sees only transient microphone frames, never the page.
 import { guitarPitch, lessons, STRING_COUNT } from '../music/guitar.js';
-import { missedMicFrames } from './chords.js';
+import { micPollMs, missedMicFrames } from './chords.js';
 import { createSpectrum } from './spectrum.js';
 import { createStrokeReader } from './guitar-stroke.js';
 import { classifyStroke } from './guitar-calibration.js';
 import { chordSignature } from './guitar-feedback.js';
+
+const poll = micPollMs / 1000;
+// Bound recovery and the scoring lane's wait for a stalled microphone.
+// Allow the 400 ms chord recheck plus up to 300 ms of delayed input.
+export const maxStrumDelay = 0.70;
 
 const lowE = guitarPitch(STRING_COUNT);
 const openA = guitarPitch(STRING_COUNT - 1);
@@ -80,9 +85,10 @@ export function createStrumRecognizer(sampleRate, profile = null, feedback = fal
   // The 112 ms FFT window rounds to a whole downsampling stride.
   const windowSize = Math.ceil(sampleRate * 0.113);
   const maxHop = Math.round(sampleRate * 0.036);
+  let tail = null;
   const prior = new Float32Array(130);
   const levels = new Float32Array(130);
-  let pendingTop = 0;
+  let pendingTop = 0, earlierBright = 0;
   let previous = null;
   let last = null, peak = 0, brightPeak = 0, onset = -Infinity, checkAt = Infinity;
   let quietSince = null;
@@ -105,17 +111,43 @@ export function createStrumRecognizer(sampleRate, profile = null, feedback = fal
    * with a chord name or null for an unrecognized shape. Silence returns no event.
    */
   return function read(samples, now) {
-    // A single-string reading needs a second look around 400 ms. Even a
-    // brief UI stall can skip that window. Use the actual earlier samples
-    // in the analyser buffer and report time from the original attack.
+    // A poll can uncover two readings. Track both attacks but defer the
+    // second decision to the next poll so it cannot overwrite the first.
     let result = null;
-    missedMicFrames(samples, sampleRate, last, now, (frame, time) => {
-      result = observe(frame, time, now) ?? result;
-    });
-    return observe(samples, now, now) ?? result;
+    function accept(frame, time) {
+      result = observe(frame, time, now, !!result) ?? result;
+    }
+    const gap = last === null ? 0 : Math.round((now - last) * sampleRate);
+    if (tail && now - onset > maxStrumDelay) {
+      checkAt = Infinity;
+      tail = null;
+    }
+    if (tail && gap <= samples.length && now - last >= 2 * poll) {
+      // The first FFT and a quieter second pick can both fall in the gap.
+      // Replay from the last poll, including enough pre-gap samples for
+      // the three spectrum windows. Never bridge missing microphone data.
+      let history = samples;
+      if (gap + tail.length > samples.length) {
+        history = new Float32Array(tail.length + gap);
+        history.set(tail);
+        history.set(samples.subarray(-gap), tail.length);
+      }
+      for (let time = last + poll; time < now - poll / 2; time += poll) {
+        const end = history.length - Math.round((now - time) * sampleRate);
+        accept(history.subarray(0, end), time);
+      }
+    } else missedMicFrames(samples, sampleRate, last, now, accept);
+    accept(samples, now);
+    // Retain just one spectrum snapshot's worth of input while undecided.
+    if (checkAt === Infinity) tail = null;
+    else {
+      tail ??= new Float32Array(Math.min(samples.length, windowSize + 2 * maxHop));
+      tail.set(samples.subarray(-tail.length));
+    }
+    return result;
   };
 
-  function observe(samples, now, delivered) {
+  function observe(samples, now, delivered, reported) {
     if (samples.length < windowSize) return null;
     // After a tuner or dialog closes, seed the envelope with the preceding
     // 80 ms so an already ringing chord isn't counted as a new strum.
@@ -142,15 +174,19 @@ export function createStrumRecognizer(sampleRate, profile = null, feedback = fal
         checkAt = Infinity;
       }
     } else quietSince = null;
+    // A quiet pick can spread its rise over two polls. While waiting for
+    // a second look, don't let the first half mask the rest of that rise.
+    const baseline = pendingTop && checkAt !== Infinity ? Math.min(earlierBright, brightPeak) : brightPeak;
+    earlierBright = brightPeak;
     const attack = now - onset > 0.32 && rms >= 0.002 &&
-      (rms > 1.65 * peak || (bright > 1.8 * brightPeak && rms > 0.65 * peak));
+      (rms > 1.65 * peak || (bright > 1.8 * baseline && rms > 0.65 * peak));
 
     // A new pick or a sharp mute can land on the lone string's recheck.
     // Finish the old reading before replacing its onset, baseline and sweep.
     let result = null;
     if (checkAt !== Infinity) {
       stroke.capture(samples, now - onset);
-      if (now >= checkAt || attack) result = finish(samples, now, delivered, attack);
+      if (!reported && (now >= checkAt || attack)) result = finish(samples, now, delivered, attack);
     }
     if (attack) {
       onset = now - elapsed / 2;
