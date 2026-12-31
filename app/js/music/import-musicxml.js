@@ -2,6 +2,7 @@
 // times, clefs, tempo, dynamics, pedal and fingering. Anything left out is reported.
 
 import { TPQ, NOTE_TYPES, eventTicks, timeTicks } from './song.js';
+import { parsePitch, formatPitch, midiOf, diatonicOf, spellMidi } from './pitch.js';
 import { spellLength } from './rhythm.js';
 
 const ALTER = { '-2': 'bb', '-1': 'b', 0: '', 1: '#', 2: '##' };
@@ -26,12 +27,49 @@ export function songFromMusicXml(xml, name, parser) {
 /** @param {string} xml @param {{parseFromString(text: string, type: any): any}} parser
  * @returns {Element} */
 export function musicXmlRoot(xml, parser) {
-  // The document type only points at a web address. Leave it out so nothing tries to use it.
-  const document = parser.parseFromString(xml.replace(/^\uFEFF/, '').replace(/<!DOCTYPE[^>[]*(\[[\s\S]*?\])?\s*>/, ''), 'application/xml');
+  const document = parser.parseFromString(withoutDocumentType(xml.replace(/^\uFEFF/, '')), 'application/xml');
   const root = document.documentElement;
   if (root?.nodeName === 'score-timewise') throw new Error('This is a “timewise” MusicXML file. Export it again as “partwise”.');
   if (root?.nodeName !== 'score-partwise') throw new Error('This MusicXML file could not be read.');
   return root;
+}
+
+/** The document type only points at a web address. Leave it out so nothing tries to use it.
+ * @param {string} xml */
+function withoutDocumentType(xml) {
+  const start = xml.indexOf('<!DOCTYPE');
+  if (start < 0) return xml;
+  const opens = /[[>]/g, closes = /\]\s*>/g;
+  opens.lastIndex = start;
+  const first = opens.exec(xml);
+  if (!first) return xml;
+  if (first[0] === '>') return xml.slice(0, start) + xml.slice(opens.lastIndex);
+  closes.lastIndex = opens.lastIndex;
+  return closes.exec(xml) ? xml.slice(0, start) + xml.slice(closes.lastIndex) : xml;
+}
+
+const PIANO = /piano|klavier|keyboard|clavier|right hand|left hand|\b[rl]\. ?h\b|\b[rl]h\b/i;
+
+/** A piano part has two staves. Some programs write the hands as two parts instead.
+ * @param {Element} root @param {Element[]} parts @param {Set<string>} warnings */
+function chooseParts(root, parts, warnings) {
+  if (parts.length === 1) return parts;
+  const list = child(root, 'part-list');
+  const labels = new Map((list ? children(list, 'score-part') : []).map(p => [p.getAttribute('id'), textOf(p, 'part-name')]));
+  const labelOf = part => labels.get(part.getAttribute('id')) ?? '';
+  const staffCount = part => Math.max(1, ...children(part, 'measure').flatMap(m => children(m, 'attributes')).map(a => numberOf(a, 'staves') ?? 1));
+  const pitched = parts.filter(p => children(p, 'measure').some(m => children(m, 'note').some(n => child(n, 'pitch'))));
+  const named = pitched.filter(p => PIANO.test(labelOf(p))), wide = pitched.filter(p => staffCount(p) >= 2);
+  const chosen = wide.length ? [wide.find(p => named.includes(p)) ?? wide[0]]
+    : named.length >= 2 ? named.slice(0, 2)
+      : named.length && pitched.length > 2 ? named
+        : pitched.length ? pitched.slice(0, 2) : parts.slice(0, 1);
+  if (chosen.length < parts.length) {
+    const names = chosen.map(p => labelOf(p).slice(0, 40)).filter(Boolean);
+    const opened = names.length === chosen.length ? names.join(' and ') : chosen.length > 1 ? 'two of them' : 'one of them';
+    warnings.add(`This score has ${parts.length} parts. Only ${opened} ${chosen.length > 1 ? 'were' : 'was'} opened.`);
+  }
+  return chosen;
 }
 
 /** @param {Element} root @param {string} name @returns {import('./import.js').Imported} */
@@ -39,31 +77,29 @@ export function songFromPartwise(root, name) {
   const warnings = new Set();
   const parts = children(root, 'part');
   if (!parts.length) throw new Error('This score has no parts.');
-  const staffCount = part => Math.max(1, ...children(part, 'measure').flatMap(m => children(m, 'attributes')).map(a => numberOf(a, 'staves') ?? 1));
-  const piano = parts.find(p => staffCount(p) >= 2);
-  // A piano part has two staves. Some programs write the hands as two parts instead.
-  const chosen = piano ? [piano] : parts.slice(0, 2);
-  if (parts.length > chosen.length) warnings.add('This score has several instruments. Only the piano part was opened.');
-
+  const chosen = chooseParts(root, parts, warnings);
   const readings = chosen.map((part, i) => readPart(part, i, chosen.length > 1, warnings));
   const count = Math.max(...readings.map(r => r.length));
   /** @type {import('./song.js').SongMeasure[]} */
   const measures = [];
   let time = /** @type {[number, number]} */ ([4, 4]);
   let bpm;
+  const lengths = Array.from({ length: count }, (_, i) => Math.max(0, ...readings.map(r => r[i]?.length ?? 0)));
+  // A bar can be split in two around a repeat, with each half shorter than the time signature.
+  const joined = (i, full) => i >= 0 && i + 1 < count && lengths[i] + lengths[i + 1] === full &&
+    readings.some(r => r[i]?.turnAfter || r[i + 1]?.turnBefore);
   for (let i = 0; i < count; i++) {
     const [first, ...rest] = readings.map(r => r[i]).filter(Boolean);
-    const { length, implicit, ...measure } = first;
-    let longest = length;
+    const { length, implicit, turnBefore, turnAfter, ...measure } = first;
+    const longest = lengths[i];
     for (const other of rest) {
-      longest = Math.max(longest, other.length);
       measure.voices = [...measure.voices, ...other.voices];
       measure.directions = [...(measure.directions ?? []), ...(other.directions ?? [])];
       if (other.clefs) measure.clefs = { ...measure.clefs, ...other.clefs };
     }
     time = measure.time ?? time;
     const full = timeTicks(time);
-    const target = longest < full && longest > 0 && (implicit || i === 0 || i === count - 1) ? longest : full;
+    const target = longest < full && longest > 0 && (implicit || i === 0 || i === count - 1 || joined(i, full) || joined(i - 1, full)) ? longest : full;
     if (target < full) measure.pickup = true;
     if (longest > full) throw new Error(`Measure ${measure.number} has more beats than its time signature allows.`);
     measure.voices = finishVoices(measure.voices, target, full);
@@ -91,21 +127,31 @@ function credit(root, type) {
 
 /** @param {Element} part */
 function readPart(part, partIndex, oneStaffEach, warnings) {
-  let divisions = 1;
+  let divisions = 1, shift = /** @type {{chromatic: number, diatonic: number}|null} */ (null);
+  let waiting = /** @type {any} */ ({}); // Clefs and keys written at the end of a bar, for the next one
   const staffOf = number => /** @type {import('./song.js').Staff} */ ((oneStaffEach ? partIndex + 1 : number) >= 2 ? 'lower' : 'upper');
   return children(part, 'measure').map((element, index) => {
     /** @type {any} */
-    const measure = { number: element.getAttribute('number') || String(index + 1), implicit: element.getAttribute('implicit') === 'yes', directions: [], length: 0 };
+    const measure = { number: element.getAttribute('number') || String(index + 1), implicit: element.getAttribute('implicit') === 'yes', directions: [], length: 0, ...waiting };
+    waiting = {};
+    /** Changes written after the first beat. @type {{at: number, clefs?: any, key?: number}[]} */
+    const later = [];
     /** @type {Map<string, {staff: import('./song.js').Staff, order: number, items: any[]}>} */
     const voices = new Map();
-    const ticks = value => Math.round(value * TPQ / divisions);
+    // Kept unrounded, so lengths a file rounded one by one still land on the beat.
+    const ticks = value => value * TPQ / divisions;
     let at = 0, chordStart = 0, last = /** @type {any} */ (null);
 
     for (const node of /** @type {Element[]} */ ([...element.childNodes])) {
       if (node.nodeName === 'attributes') {
-        divisions = numberOf(node, 'divisions') ?? divisions;
+        divisions = numberOf(node, 'divisions') || divisions;
+        if (child(node, 'transpose')) shift = readTranspose(child(node, 'transpose'));
+        if (shift) warnings.add('Transposing instruments are shown at the pitch you hear.');
         const fifths = numberOf(node, 'key', 'fifths');
-        if (fifths !== undefined) measure.key = fifths;
+        if (fifths !== undefined) {
+          const key = soundingKey(fifths, shift);
+          if (at > 0) later.push({ at, key }); else measure.key = key;
+        }
         if (child(node, 'time', 'beats')) {
           const beats = textOf(node, 'time', 'beats').split('+').reduce((sum, n) => sum + Number(n), 0);
           measure.time = [beats, numberOf(node, 'time', 'beat-type')];
@@ -114,39 +160,59 @@ function readPart(part, partIndex, oneStaffEach, warnings) {
           const sign = textOf(clef, 'sign');
           if (sign !== 'G' && sign !== 'F') { warnings.add('A clef other than treble or bass is shown as the nearest of those.'); }
           if (child(clef, 'clef-octave-change')) warnings.add('Octave clefs are not drawn.');
-          if (at > 0 && at < measure.length) warnings.add('Clef changes in the middle of a measure are drawn at its start.');
-          measure.clefs = { ...measure.clefs, [staffOf(Number(clef.getAttribute('number')) || 1)]: sign === 'F' ? 'bass' : 'treble' };
+          const clefs = { [staffOf(Number(clef.getAttribute('number')) || 1)]: sign === 'F' ? 'bass' : 'treble' };
+          if (at > 0) later.push({ at, clefs }); else measure.clefs = { ...measure.clefs, ...clefs };
         }
       } else if (node.nodeName === 'backup') {
-        at -= ticks(numberOf(node, 'duration'));
+        at = Math.max(0, at - ticks(numberOf(node, 'duration') ?? 0));
       } else if (node.nodeName === 'forward') {
-        at += ticks(numberOf(node, 'duration'));
+        at += ticks(numberOf(node, 'duration') ?? 0);
         measure.length = Math.max(measure.length, at);
       } else if (node.nodeName === 'note') {
         if (child(node, 'grace')) { warnings.add('Grace notes are left out.'); continue; }
-        if (child(node, 'cue')) continue;
         const duration = ticks(numberOf(node, 'duration') ?? 0);
         const chord = Boolean(child(node, 'chord'));
         if (!chord) chordStart = at;
+        if (child(node, 'cue')) {
+          // Unlike grace notes, cue notes take up time in their voice.
+          warnings.add('Small cue notes are left out.');
+          if (!chord) { at += duration; measure.length = Math.max(measure.length, at); last = null; }
+          continue;
+        }
+        if (child(node, 'unpitched')) warnings.add('Percussion is left out.');
         const staff = staffOf(numberOf(node, 'staff') ?? 1);
-        const note = readNote(node);
+        const note = readNote(node, shift);
         const marks = child(node, 'notations');
         if (marks && ['slur', 'articulations', 'ornaments', 'arpeggiate', 'fermata'].some(name => child(marks, name))) warnings.add('Slurs, articulation and ornaments are not shown or played.');
-        if (chord && last && note) {
-          last.notes.push(note);
-        } else {
+        if (chord && last) {
+          if (note) last.notes = [...(last.notes ?? []), note];
+        } else if (!chord) {
           const id = `${staff} ${textOf(node, 'voice') ?? '1'}`;
           if (!voices.has(id)) voices.set(id, { staff, order: voices.size, items: [] });
-          last = { at: chordStart, duration, written: readValue(node, duration), notes: note ? [note] : null, whole: child(node, 'rest')?.getAttribute('measure') === 'yes', hidden: node.getAttribute('print-object') === 'no' };
+          const from = Math.round(at);
+          last = { at: from, duration: Math.round(at + duration) - from, ...readValue(node, duration, TPQ / divisions), notes: note ? [note] : null, whole: child(node, 'rest')?.getAttribute('measure') === 'yes', hidden: node.getAttribute('print-object') === 'no' };
           if (duration > 0) voices.get(id).items.push(last);
           at += duration;
         }
         measure.length = Math.max(measure.length, at);
       } else if (node.nodeName === 'direction' || node.nodeName === 'sound') {
         const offset = at + ticks(numberOf(node, 'offset') ?? 0);
-        measure.directions.push(...readDirection(node).map(d => ({ ...d, ...(offset > 0 && { at: offset / TPQ }) })));
-      } else if (node.nodeName === 'barline' && (child(node, 'repeat') || child(node, 'ending'))) {
-        warnings.add('Repeats are played once, straight through.');
+        measure.directions.push(...readDirection(node).map(d => ({ ...d, ...(offset > 0 && { at: Math.round(offset) / TPQ }) })));
+        const sound = node.nodeName === 'sound' ? node : child(node, 'sound');
+        if (['dacapo', 'dalsegno', 'tocoda'].some(jump => sound?.getAttribute(jump))) warnings.add('Repeats are played once, straight through.');
+      } else if (node.nodeName === 'barline') {
+        if (child(node, 'repeat') || child(node, 'ending')) warnings.add('Repeats are played once, straight through.');
+        if (child(node, 'repeat') || ['light-light', 'light-heavy', 'heavy-light'].includes(textOf(node, 'bar-style'))) {
+          measure[node.getAttribute('location') === 'left' ? 'turnBefore' : 'turnAfter'] = true;
+        }
+      }
+    }
+    measure.length = Math.round(measure.length);
+    for (const { at: when, ...change } of later) {
+      if (Math.round(when) >= measure.length) waiting = { ...waiting, ...change, ...(change.clefs && { clefs: { ...waiting.clefs, ...change.clefs } }) };
+      else {
+        warnings.add(`${change.clefs ? 'Clef' : 'Key'} changes in the middle of a measure are drawn at its start.`);
+        if (change.clefs) measure.clefs = { ...measure.clefs, ...change.clefs }; else measure.key = change.key;
       }
     }
     measure.voices = [...voices.values()];
@@ -154,31 +220,67 @@ function readPart(part, partIndex, oneStaffEach, warnings) {
   });
 }
 
-function readNote(node) {
+/** @param {Element} node */
+function readTranspose(node) {
+  const octaves = numberOf(node, 'octave-change') || 0, semitones = numberOf(node, 'chromatic') || 0;
+  if (!octaves && !semitones) return null;
+  return { chromatic: semitones + octaves * 12, diatonic: (numberOf(node, 'diatonic') ?? Math.round(semitones * 7 / 12)) + octaves * 7 };
+}
+
+/** The key a transposing instrument sounds in. A semitone is seven steps round the circle of fifths. */
+function soundingKey(fifths, shift) {
+  if (!shift) return fifths;
+  const turn = ((shift.chromatic * 7) % 12 + 12) % 12, key = fifths + (turn > 6 ? turn - 12 : turn);
+  return key > 7 ? key - 12 : key < -7 ? key + 12 : key;
+}
+
+/** @param {string} written @param {{chromatic: number, diatonic: number}|null} shift */
+function soundingPitch(written, shift) {
+  if (!shift) return written;
+  const pitch = parsePitch(written), midi = midiOf(pitch) + shift.chromatic, steps = diatonicOf(pitch) + shift.diatonic;
+  const natural = { letter: 'CDEFGAB'[((steps % 7) + 7) % 7], alter: 0, octave: Math.floor(steps / 7) };
+  const alter = midi - midiOf(natural);
+  return formatPitch(Math.abs(alter) <= 2 ? { ...natural, alter } : spellMidi(midi));
+}
+
+/** @param {Element} node @param {{chromatic: number, diatonic: number}|null} shift */
+function readNote(node, shift) {
   const pitch = child(node, 'pitch');
   if (!pitch) return null;
   const alter = Math.round(numberOf(pitch, 'alter') ?? 0);
   const ties = children(node, 'tie').map(t => t.getAttribute('type'));
   const tie = ties.includes('start') ? (ties.includes('stop') ? 'both' : 'start') : ties.includes('stop') ? 'stop' : undefined;
   const finger = numberOf(node, 'notations', 'technical', 'fingering');
-  return { pitch: `${textOf(pitch, 'step')}${ALTER[alter] ?? ''}${textOf(pitch, 'octave')}`, ...(tie && { tie }), ...(finger >= 1 && finger <= 5 && { finger }) };
+  return { pitch: soundingPitch(`${textOf(pitch, 'step')}${ALTER[alter] ?? ''}${textOf(pitch, 'octave')}`, shift), ...(tie && { tie }), ...(finger >= 1 && finger <= 5 && { finger }) };
 }
 
-/** The written value, if it agrees with the length. */
-function readValue(node, duration) {
+/** The written value, if it agrees with the length. Files that cannot divide a beat evenly
+ * round each note of a tuplet, so those may be out by one of the file's own units (`grain`).
+ * @returns {{written: any, slack: number}} */
+function readValue(node, duration, grain) {
   const type = textOf(node, 'type');
-  if (!(type in NOTE_TYPES)) return null;
+  if (!(type in NOTE_TYPES)) return { written: null, slack: 0 };
   const dots = children(node, 'dot').length;
   const actual = numberOf(node, 'time-modification', 'actual-notes'), normal = numberOf(node, 'time-modification', 'normal-notes');
   const value = { type, ...(dots && { dots }), ...(actual && normal && { tuplet: [actual, normal] }) };
-  return Math.abs(eventTicks(/** @type {any} */ (value), 0) - duration) <= 2 ? value : null;
+  const off = Math.abs(eventTicks(/** @type {any} */ (value), 0) - duration);
+  if (off <= 2) return { written: value, slack: off && 2 };
+  return value.tuplet && off <= grain && grain <= TPQ / 8 ? { written: value, slack: Math.ceil(grain) } : { written: null, slack: 0 };
+}
+
+/** Quarter notes per minute from a printed mark such as ♩ = 96. @param {Element} node */
+function readMetronome(node) {
+  const mark = children(node, 'direction-type').map(type => child(type, 'metronome')).find(Boolean);
+  const beat = NOTE_TYPES[textOf(mark, 'beat-unit')], perMinute = Number(/\d+(\.\d+)?/.exec(textOf(mark, 'per-minute') ?? '')?.[0]);
+  const quarters = beat * (2 - 2 ** -(mark ? children(mark, 'beat-unit-dot').length : 0)) * perMinute;
+  return quarters >= 5 && quarters <= 1000 ? quarters : 0;
 }
 
 /** @returns {import('./song.js').SongDirection[]} */
 function readDirection(node) {
   /** @type {import('./song.js').SongDirection[]} */
   const found = [];
-  const tempo = Number((node.nodeName === 'sound' ? node : child(node, 'sound'))?.getAttribute('tempo'));
+  const tempo = Number((node.nodeName === 'sound' ? node : child(node, 'sound'))?.getAttribute('tempo')) || readMetronome(node);
   if (tempo > 0) found.push({ kind: 'tempo', value: Math.round(tempo * 100) / 100 });
   for (const type of children(node, 'direction-type')) {
     const words = textOf(type, 'words');
@@ -203,14 +305,14 @@ function finishVoices(voices, target, full) {
       continue;
     }
     for (const { items } of here) {
-      const events = [];
+      const events = [], slack = Math.max(0, ...items.map(i => i.slack));
       let at = 0;
       for (const item of items) {
-        if (item.at > at) events.push(...fill(item.at - at, true));
+        if (item.at - at > slack) events.push(...fill(item.at - at, true));
         events.push(...write(item));
-        at = item.at + item.duration;
+        at = (Math.abs(item.at - at) <= slack ? at : item.at) + (item.written ? eventTicks(item.written, 0) : item.duration);
       }
-      if (at < target) events.push(...fill(target - at, true));
+      if (target - at > slack) events.push(...fill(target - at, true));
       result.push({ staff, events: settle(events, target, full) });
     }
   }
@@ -232,7 +334,6 @@ function write({ written, duration, notes, hidden }) {
   }));
 }
 
-/** Tuplets in files that round their lengths can leave a voice a few ticks out. */
 function settle(events, target, full) {
   const total = events.reduce((sum, e) => sum + eventTicks(e, full), 0);
   if (total !== target) throw new Error('This score has a rhythm that does not fill its measure.');

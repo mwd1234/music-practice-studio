@@ -9,7 +9,7 @@ import { createInterface } from 'node:readline';
 import { setTimeout as pause } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { createApp, markLocalPage, serveFile } from './serve.mjs';
-import { defaultPort, libraryPath } from './launcher-paths.mjs';
+import { defaultPort, identify, libraryPath } from './launcher-paths.mjs';
 import { createGateway, createPairing, logoFiles, privacyHeaders } from './pairing.mjs';
 import QRCode from './ipad-qr/index.js';
 import levels from './ipad-qr/QRErrorCorrectLevel.js';
@@ -166,9 +166,10 @@ export function dashboard(pairing, origin, qr, stop) {
 }
 
 async function start() {
-  const port = Number(process.env.PORT) || defaultPort;
+  let port = Number(process.env.PORT) || defaultPort;
   const shutdown = new AbortController();
   const studio = createApp({ libraryDir: libraryPath(), shutdown: shutdown.signal });
+  identify(studio);
   const front = createServer();
   let pairing, agent, panel, timer, watch, stopping = false;
   function stop() {
@@ -190,7 +191,10 @@ async function start() {
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, stop);
   try {
     try {
-      await listen(studio, port);
+      await listen(studio, port).catch(async error => {
+        if (error.code !== 'EACCES') throw error;
+        port = await listen(studio); // Windows has reserved this port. Any other will do.
+      });
       console.log('Studio is running locally at http://localhost:' + port + '/studio/');
     } catch (error) {
       if (!(error instanceof Error) || !('code' in error) || error.code !== 'EADDRINUSE' || !await isStudio(port).catch(() => false)) {

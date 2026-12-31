@@ -1,0 +1,55 @@
+{
+  "format": "piano-practice/song",
+  "version": 1,
+  "id": "twinkle",
+  "title": "Twinkle, Twinkle, Little Star",
+  "subtitle": "Easy · Two-hand theme",
+  "composer": "Traditional · after Mozart",
+  "about": "French melody from the theme of Mozart’s variations on Ah, vous dirai-je maman, K. 265. From Mozarts Werke, Series XXI, no. 6, Breitkopf & Härtel, 1878. The melody is unornamented with a new one-note-per-bar bass. Try the right hand first, then let the left hand mark the start of each bar.",
+  "tempo": {
+    "bpm": 84
+  },
+  "sections": [
+    {
+      "name": "Opening melody",
+      "from": 1,
+      "to": 8
+    },
+    {
+      "name": "Descending pairs",
+      "from": 9,
+      "to": 16
+    },
+    {
+      "name": "Return home",
+      "from": 17,
+      "to": 24
+    }
+  ],
+  "measures": [
+    {"time":[2,4],"key":0,"directions":[{"kind":"dynamic","value":"mp"}],"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"C4"}]},{"type":"quarter","notes":[{"pitch":"C4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"C3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"G4"}]},{"type":"quarter","notes":[{"pitch":"G4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"E3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"A4"}]},{"type":"quarter","notes":[{"pitch":"A4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"F3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"half","notes":[{"pitch":"G4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"E3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"F4"}]},{"type":"quarter","notes":[{"pitch":"F4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"D3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"E4"}]},{"type":"quarter","notes":[{"pitch":"E4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"C3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"D4"}]},{"type":"quarter","notes":[{"pitch":"D4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"G2"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"half","notes":[{"pitch":"C4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"C3"}]}]}]},
+    {"directions":[{"kind":"dynamic","value":"p"}],"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"G4"}]},{"type":"quarter","notes":[{"pitch":"G4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"E3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"F4"}]},{"type":"quarter","notes":[{"pitch":"F4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"D3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"E4"}]},{"type":"quarter","notes":[{"pitch":"E4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"C3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"half","notes":[{"pitch":"D4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"G2"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"G4"}]},{"type":"quarter","notes":[{"pitch":"G4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"E3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"F4"}]},{"type":"quarter","notes":[{"pitch":"F4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"D3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"E4"}]},{"type":"quarter","notes":[{"pitch":"E4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"C3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"half","notes":[{"pitch":"D4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"G2"}]}]}]},
+    {"directions":[{"kind":"dynamic","value":"mp"}],"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"C4"}]},{"type":"quarter","notes":[{"pitch":"C4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"C3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"G4"}]},{"type":"quarter","notes":[{"pitch":"G4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"E3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"A4"}]},{"type":"quarter","notes":[{"pitch":"A4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"F3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"half","notes":[{"pitch":"G4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"E3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"F4"}]},{"type":"quarter","notes":[{"pitch":"F4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"D3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"E4"}]},{"type":"quarter","notes":[{"pitch":"E4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"C3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"D4"}]},{"type":"quarter","notes":[{"pitch":"D4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"G2"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"half","notes":[{"pitch":"C4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"C3"}]}]}]}
+  ]
+}

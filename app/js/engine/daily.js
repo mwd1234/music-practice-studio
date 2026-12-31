@@ -2,7 +2,7 @@
 // through the plan without changing the assignment underneath them.
 import { FIRST_KEY, LAST_KEY } from '../music/pitch.js';
 import { focusFor, passage, playable, practiceTempo } from './adaptive.js';
-import { retention } from './retention.js';
+import { calendarDay, retention } from './retention.js';
 import { weaknesses } from './weakness.js';
 
 /** @typedef {import('../music/song.js').Score} Score
@@ -26,35 +26,68 @@ function playableBars(score) {
   return bars;
 }
 
-/** @param {ReturnType<typeof playableBars>} bars @param {Attempt[]} earlier */
-function choose(bars, earlier) {
+/** Look back over the last two days of practice.
+ * @param {Attempt[]} earlier Newest first */
+function lately(earlier) {
+  /** @type {Map<number, number>} */
+  const first = new Map();
+  for (const a of earlier) for (const b of a.bars) first.set(b.measure, a.at);
+  for (const [measure, , , , , , at] of earlier.at(-1)?.checkpoint?.clocks ?? []) first.set(measure, at);
+  /** @type {Map<number, {counts: Map<number, number>, fresh: boolean}>} */
+  const days = new Map();
+  for (const a of earlier) {
+    if (!a.bars.length) continue;
+    const key = calendarDay(a.at);
+    if (!days.has(key)) {
+      if (days.size === 2) break;
+      days.set(key, { counts: new Map(), fresh: false });
+    }
+    const day = days.get(key);
+    for (const { measure } of a.bars) {
+      day.counts.set(measure, (day.counts.get(measure) ?? 0) + 1);
+      if (first.get(measure) === a.at) day.fresh = true;
+    }
+  }
+  const [last, previous] = [...days.values()];
+  if (!previous) return { seen: first, stalled: false, repeated: -1 };
+  // The day's focus is part of every task, so it is the measure played most often.
+  const main = ({ counts }) => [...counts].sort((a, b) => b[1] - a[1])[0][0];
+  return { seen: first, stalled: !last.fresh && !previous.fresh, repeated: main(last) === main(previous) ? main(last) : -1 };
+}
+
+/** @param {ReturnType<typeof playableBars>} bars @param {Attempt[]} earlier
+ * @param {ReturnType<typeof lately>} recent */
+function choose(bars, earlier, { seen, stalled, repeated }) {
   const usable = (i, hand) => hand === 'both'
     ? bars[i]?.right > 0 || bars[i]?.left > 0 : bars[i]?.[hand] > 0;
   const previous = earlier[0]?.plan;
   if (previous && previous.stage < 3 && usable(previous.focus, previous.startHand)) {
     return { focus: previous.focus, preferred: previous.startHand, reason: 'resume' };
   }
+  // Introduce new measures in score order. After two days without one, don't let
+  // a stubborn difficulty hold up the rest of the piece. It comes back tomorrow.
+  const visited = new Map(seen);
+  for (const a of [...earlier].reverse()) {
+    for (const b of a.bars) visited.set(b.measure, a.at);
+    if (a.mode === 'manual' && a.plan && !visited.has(a.plan.focus)) visited.set(a.plan.focus, a.at);
+  }
+  const unseen = [...bars.keys()].find(i => usable(i, 'both') && !visited.has(i));
+  if (stalled && unseen !== undefined) return { focus: unseen, reason: 'new' };
   // Keep difficulties hand-specific. A clean pass retires older misses.
   for (const hand of new Set(earlier.slice(0, 24).map(a => a.hand))) {
     const focus = focusFor(earlier, { from: 0, to: bars.length - 1 }, hand);
-    if (!usable(focus, hand)) continue;
+    if (!usable(focus, hand) || focus === repeated) continue;
     const latest = earlier.filter(a => a.hand === hand)
       .find(a => a.bars.some(b => b.measure === focus))?.bars.find(b => b.measure === focus);
     if (latest && (latest.wrong || latest.correct < latest.total)) {
       return { focus, preferred: hand, reason: 'review' };
     }
   }
-  // Introduce new measures in score order, then revisit the least recent one.
-  const visited = new Map();
-  for (const a of earlier) {
-    for (const b of a.bars) if (!visited.has(b.measure)) visited.set(b.measure, a.at);
-    if (a.mode === 'manual' && a.plan && !visited.has(a.plan.focus)) visited.set(a.plan.focus, a.at);
-  }
+  if (unseen !== undefined) return { focus: unseen, reason: earlier.length ? 'new' : 'start' };
+  // Then revisit the least recent one.
   let focus = -1;
   for (const i of bars.keys()) {
-    if (!usable(i, 'both')) continue;
-    if (!visited.has(i)) return { focus: i, reason: earlier.length ? 'new' : 'start' };
-    if (focus === -1 || visited.get(i) < visited.get(focus)) focus = i;
+    if (usable(i, 'both') && (focus === -1 || visited.get(i) < visited.get(focus))) focus = i;
   }
   return { focus, reason: 'revisit' };
 }
@@ -97,9 +130,11 @@ export function dailyPlan(score, rounds, minutes = 15, now = Date.now()) {
   const today = full.filter(a => a.at >= start && a.at < end);
   const seconds = today.reduce((n, a) => n + a.seconds, 0);
   const bars = playableBars(score);
-  const usual = choose(bars, earlier);
-  const insight = usual.reason === 'resume' ? undefined : weaknesses([{ id: score.song.id, rounds: earlier }], start - 1)
-    .find(w => playable(score, w, w.hand));
+  const recent = lately(earlier);
+  const usual = choose(bars, earlier, recent);
+  const moveOn = usual.reason === 'resume' || (recent.stalled && usual.reason === 'new');
+  const insight = moveOn ? undefined : weaknesses([{ id: score.song.id, rounds: earlier }], start - 1)
+    .find(w => w.focus !== recent.repeated && playable(score, w, w.hand));
   const { focus, preferred, reason } = insight
     ? { focus: insight.focus, preferred: insight.hand, reason: 'coach' } : usual;
   /** @type {Activity[]} */
@@ -123,7 +158,10 @@ export function dailyPlan(score, rounds, minutes = 15, now = Date.now()) {
   const phrase = bars.slice(from, to + 1);
   const together = minutes === 30 && phrase.some(b => b[other] > 0) && phrase.every(b => b[other] >= 0);
   const timed = earlier.find(a => a.mode === 'rhythm' && a.hand === side && a.from <= focus && a.to >= focus);
-  const bpm = practiceTempo(score, insight?.bpm ?? (timed ? timed.bpm + (timed.hardest === null ? 5 : -5) : score.bpm * 0.7));
+  // Slow down after a difficult round, but not day after day below half the written tempo.
+  const slower = tempo => Math.max(tempo - 5, Math.min(tempo, score.bpm / 2));
+  const bpm = practiceTempo(score, insight ? slower(insight.bpm + 5)
+    : !timed ? score.bpm * 0.7 : timed.hardest === null ? timed.bpm + 5 : slower(timed.bpm));
   /** @param {Goal} goal */
   function add(goal, duration, stage = 0, target = 1) {
     const mode = goal === 'time' ? 'rhythm' : 'learn';

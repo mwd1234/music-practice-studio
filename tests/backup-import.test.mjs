@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { readStudioBackup } from '../app/js/backup-import.js';
+import starters from '../scripts/starter-pieces.json' with { type: 'json' };
 
 const header = { format: 'music-practice-studio', version: 1, created: '2026-11-01T09:00:00.000Z' };
 const id = 'local:1-2-3-4';
@@ -68,6 +69,25 @@ test('a local backup yields original bytes, reviewed notes and eligible history 
   assert.equal(saved.file.type, source.type);
   assert.deepEqual(Buffer.from(await saved.file.arrayBuffer()), bytes);
   await assert.rejects(contents.read(removed));
+});
+
+test('backup import keeps folders, practice and fingering for every public edition separately', async () => {
+  const ids = [...starters, 'unknown-edition'];
+  const folder = { id: 'scores', name: 'Scores', pieces: ids };
+  const records = ids.flatMap((key, i) => [
+    meta('history', key, [{ ...attempt, bpm: 60 + i }]),
+    meta('fingering', key, { 'right/0/0/64': i % 5 + 1 }),
+  ]);
+  const contents = await readStudioBackup(file(archive([{ name: 'folders.json', data: [folder] }, ...records])));
+  assert.deepEqual(contents.entries, []);
+  assert.equal(contents.rounds, starters.length);
+  assert.deepEqual(contents.metadata, [
+    ['folders', [{ ...folder, pieces: starters }]],
+    ...starters.flatMap((key, i) => [
+      [['history', key], [{ ...attempt, bpm: 60 + i }]],
+      [['fingering', key], { 'right/0/0/64': i % 5 + 1 }],
+    ]),
+  ]);
 });
 
 test('a calibration-only backup offers no uploads or account progress', async () => {

@@ -14,7 +14,7 @@ import tempfile
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / 'scripts'))
-from pack import NAME, ROOT, SCRIPTS, git, runtime
+from pack import NAME, ROOT, SCRIPTS, check_starters, git, runtime
 
 MAC = HERE / 'mac'
 WINDOWS = HERE / 'windows'
@@ -37,21 +37,20 @@ def product():
 
 def stage(dest, windows):
     # Only tracked public assets, the product identity and required server modules.
+    def source(name):
+        path = ROOT / name
+        if path.resolve() != path or not path.is_file():
+            raise ValueError(f'Unexpected input: {path}')
+        return path
+
     assets = set(git('ls-files', '-z', '--', 'app/').decode().split('\0')) - {''}
-    songs = {f for f in assets if f.startswith('app/songs/')}
-    if songs != {'app/songs/index.json', 'app/songs/first-steps.json'}:
-        raise ValueError('Unexpected song catalogue')
-    if [item['id'] for item in json.loads((ROOT / 'app/songs/index.json').read_bytes())] != ['first-steps']:
-        raise ValueError('Unexpected score in the public index')
+    check_starters(assets, lambda name: source(name).read_bytes())
     scripts = SCRIPTS if windows else SCRIPTS - {'scan', 'setup-scanner'}
     files = assets | {'package.json', 'studio-release.json'} | {'scripts/' + name + '.mjs' for name in scripts}
     for name in sorted(files):
-        source = ROOT / name
-        if source.resolve() != source or not source.is_file():
-            raise ValueError(f'Unexpected input: {source}')
         target = dest / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, target)
+        shutil.copyfile(source(name), target)
     (dest / 'runtime').mkdir()
 
 

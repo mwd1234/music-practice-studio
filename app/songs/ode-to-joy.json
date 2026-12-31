@@ -1,0 +1,34 @@
+{
+  "format": "piano-practice/song",
+  "version": 1,
+  "id": "ode-to-joy",
+  "title": "Ode to Joy",
+  "subtitle": "Beginner · Five-finger melody",
+  "composer": "Ludwig van Beethoven",
+  "about": "Opening eight bars of the joy theme in the finale of Symphony No. 9, Op. 125. From the Breitkopf & Härtel edition, Leipzig, c. 1864, plate B.9. Transposed to C major for the right hand. Set your thumb on middle C and keep one finger over each white key through G.",
+  "tempo": {
+    "bpm": 76
+  },
+  "sections": [
+    {
+      "name": "Question",
+      "from": 1,
+      "to": 4
+    },
+    {
+      "name": "Answer",
+      "from": 5,
+      "to": 8
+    }
+  ],
+  "measures": [
+    {"time":[4,4],"key":0,"directions":[{"kind":"dynamic","value":"mp"}],"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"E4","finger":3}]},{"type":"quarter","notes":[{"pitch":"E4","finger":3}]},{"type":"quarter","notes":[{"pitch":"F4","finger":4}]},{"type":"quarter","notes":[{"pitch":"G4","finger":5}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"G4","finger":5}]},{"type":"quarter","notes":[{"pitch":"F4","finger":4}]},{"type":"quarter","notes":[{"pitch":"E4","finger":3}]},{"type":"quarter","notes":[{"pitch":"D4","finger":2}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"C4","finger":1}]},{"type":"quarter","notes":[{"pitch":"C4","finger":1}]},{"type":"quarter","notes":[{"pitch":"D4","finger":2}]},{"type":"quarter","notes":[{"pitch":"E4","finger":3}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","dots":1,"notes":[{"pitch":"E4","finger":3}]},{"type":"eighth","notes":[{"pitch":"D4","finger":2}]},{"type":"half","notes":[{"pitch":"D4","finger":2}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"E4","finger":3}]},{"type":"quarter","notes":[{"pitch":"E4","finger":3}]},{"type":"quarter","notes":[{"pitch":"F4","finger":4}]},{"type":"quarter","notes":[{"pitch":"G4","finger":5}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"G4","finger":5}]},{"type":"quarter","notes":[{"pitch":"F4","finger":4}]},{"type":"quarter","notes":[{"pitch":"E4","finger":3}]},{"type":"quarter","notes":[{"pitch":"D4","finger":2}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"C4","finger":1}]},{"type":"quarter","notes":[{"pitch":"C4","finger":1}]},{"type":"quarter","notes":[{"pitch":"D4","finger":2}]},{"type":"quarter","notes":[{"pitch":"E4","finger":3}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","dots":1,"notes":[{"pitch":"D4","finger":2}]},{"type":"eighth","notes":[{"pitch":"C4","finger":1}]},{"type":"half","notes":[{"pitch":"C4","finger":1}]}]}]}
+  ]
+}

@@ -180,7 +180,9 @@ test('guest opt-in, cross-device practice, account isolation, edits, deletion an
   const entry = { id: 'local:11-22-33-44', title: 'Backup duet', filename: 'duet.pdf', sheet: 'pdf', playable: false };
   const file = { name: entry.filename, type: 'application/pdf', lastModified: Date.now(),
     base64: await readFile('tests/fixtures/scan/duet.pdf', 'base64') };
+  const fingers = { 'right/0/0/76': 5 };
   const body = [{ format: 'music-practice-studio', version: 1, created: new Date().toISOString() },
+    { name: 'fingering-' + Buffer.from('fur-elise-full').toString('hex') + '.json', data: fingers },
     { name: '11-22-33-44.piece', data: { entry, file } }].map(row => JSON.stringify(row) + '\n').join('');
   const trailer = JSON.stringify({ sha256: createHash('sha256').update(body).digest('hex') }) + '\n';
   const archive = { name: 'test.mpsbackup', mimeType: 'application/octet-stream', buffer: Buffer.from(body + trailer) };
@@ -194,6 +196,11 @@ test('guest opt-in, cross-device practice, account isolation, edits, deletion an
   await a.waitForSelector('#accountStatus:has-text("Copied"),#accountError:not(:empty)');
   assert.equal(await a.textContent('#accountError'), '');
   assert.equal((await list(b))[0].title, 'Backup duet');
+  const editions = await b.evaluate(async path => {
+    const lib = await import(path);
+    return [await lib.fingering('fur-elise'), await lib.fingering('fur-elise-full')];
+  }, library);
+  assert.deepEqual(editions, [{}, fingers]);
   // A network interruption right after a round must survive a page close.
   await a.route(url + '/rest/v1/**', route => route.abort());
   await a.evaluate(async path => {

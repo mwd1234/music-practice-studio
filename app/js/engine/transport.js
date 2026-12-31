@@ -43,7 +43,7 @@ const HORIZON = 0.18;
 const MAX_HORIZON = 2.5;
 const LEAD = 0.05;
 /** How long the last notes ring after the final bar line, in real seconds. */
-const TAIL = 2.2;
+export const TAIL = 2.2;
 const EPSILON = 1e-6;
 const countBars = value => Math.min(2, Math.max(0, Math.round(value)));
 
@@ -224,9 +224,14 @@ export function createTransport({ clock, output, latency = () => 0, onChange = (
     startTime = time;
     const anchor = makeAnchor(position, time);
     anchors = [anchor];
+    // A key has one set of strings, so only its latest strike can still be ringing.
+    const ringing = new Map();
     for (let i = 0; i < anchor.next; i++) {
       const note = notes[i];
-      if (!hands[note.hand] || soundEnd(note) <= position + 0.05 * rate) continue;
+      if (hands[note.hand] && soundEnd(note) > position + 0.05 * rate) ringing.set(note.midi, i);
+    }
+    for (const i of ringing.values()) {
+      const note = notes[i];
       const until = time + (soundEnd(note) - position) / rate;
       queue.add({ note, index: i, from: time, until, anchor, voice: output.play(note, time, until, (position - note.start) / rate) });
     }
@@ -239,7 +244,8 @@ export function createTransport({ clock, output, latency = () => 0, onChange = (
     const position = positionAt(now);
     const before = anchorAt(now);
     cancelClicks(now);
-    let next = before.next;
+    // Look again at everything still to come, including notes passed over while a hand was off.
+    let next = Math.min(before.next, firstFrom(position + 0.0001));
     for (const item of queue) {
       if (item.from <= now + EPSILON) continue;
       item.voice.cancel();

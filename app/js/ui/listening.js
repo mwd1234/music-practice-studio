@@ -10,7 +10,7 @@ import { createCalibrationDialog } from './calibrate.js';
  * onUncertain?:(midis:number[],delay:number)=>void,
  * release:(id:string)=>void, key:()=>number, interrupted:()=>void}} controls */
 export function createListening({ midi, strike, release, key, interrupted, targets, onUncertain }) {
-  let previewTimer, demo = false, preview = false, connected = false;
+  let previewTimer, quietUntil = 0, demo = false, preview = false, connected = false;
   let held = false;
   let lastHeard = -Infinity;
   /** @type {{keys:number[], strike:(result:import('../input/microphone.js').ChordStrike)=>void,
@@ -86,6 +86,17 @@ export function createListening({ midi, strike, release, key, interrupted, targe
     updateCheck();
     meter({ level: 0, midi: null, cents: 0 });
   }
+  /** Several sounds can overlap. Wait for whichever rings the longest. */
+  function wait(seconds) {
+    const until = performance.now() + seconds * 1000;
+    if (preview && until <= quietUntil) return;
+    quietUntil = until;
+    // Remember a preview even when permission arrives during its tail.
+    preview = true;
+    mute();
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(() => { preview = false; mute(); }, seconds * 1000);
+  }
   function toggleMic() {
     if (connected || mic.state.status === 'connecting') mic.disconnect();
     else { midi.disconnect(); mic.connect(); }
@@ -104,18 +115,13 @@ export function createListening({ midi, strike, release, key, interrupted, targe
     disconnect() { mic.disconnect(); live.hidden = true; },
     get connected() { return connected; },
     localKeys(down) { held = down; mute(); },
-    demonstration(playing) {
+    /** @param {boolean} playing @param {number} [ringing] Seconds its last notes ring on */
+    demonstration(playing, ringing = 0) {
       if (playing === demo) return;
       demo = playing;
-      mute();
+      if (playing) mute(); else wait(ringing + 0.35);
     },
     // Do not count the app's own note previews as a player's performance.
-    preview(seconds) {
-      // Remember a preview even when permission arrives during its tail.
-      preview = true;
-      mute();
-      clearTimeout(previewTimer);
-      previewTimer = setTimeout(() => { preview = false; mute(); }, seconds * 1000);
-    },
+    preview: wait,
   };
 }

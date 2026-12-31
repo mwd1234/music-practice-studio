@@ -5,6 +5,7 @@ import { readFifths } from './fifths-progress.js';
 import { readFolders } from './folders.js';
 import { readGuitar } from './guitar-progress.js';
 import { readHistory } from './history.js';
+import starters from '../songs/index.json' with { type: 'json' };
 
 const MB = 1024 * 1024;
 const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -129,9 +130,9 @@ export async function readStudioBackup(file) {
   }
   check(names.size);
 
-  // Use only files present in this snapshot and the public starter. A
-  // desktop installation can have extra, private built-in pieces.
-  const ids = new Set(['first-steps', ...sources.keys()]);
+  // Another installation can have extra built-in pieces. Keep progress only
+  // for this app's catalogue and files present in the selected snapshot.
+  const ids = new Set([...starters.map(piece => piece.id), ...sources.keys()]);
   const metadata = [];
   let rounds = 0;
   if (records.has('folders.json')) {

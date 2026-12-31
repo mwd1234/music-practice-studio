@@ -5,5 +5,68 @@
     "title": "First Steps",
     "subtitle": "Middle C · Beginner",
     "file": "songs/first-steps.json"
+  },
+  {
+    "id": "ode-to-joy",
+    "title": "Ode to Joy",
+    "subtitle": "Beginner · Five-finger melody",
+    "composer": "Ludwig van Beethoven",
+    "file": "songs/ode-to-joy.json"
+  },
+  {
+    "id": "twinkle",
+    "title": "Twinkle, Twinkle, Little Star",
+    "subtitle": "Easy · Two-hand theme",
+    "composer": "Traditional · after Mozart",
+    "file": "songs/twinkle.json"
+  },
+  {
+    "id": "minuet-in-g",
+    "title": "Minuet in G",
+    "subtitle": "Early intermediate · First 16 bars",
+    "composer": "Christian Petzold",
+    "file": "songs/minuet-in-g.json"
+  },
+  {
+    "id": "fur-elise",
+    "title": "Für Elise",
+    "subtitle": "Intermediate · Opening refrain",
+    "composer": "Ludwig van Beethoven",
+    "file": "songs/fur-elise.json"
+  },
+  {
+    "id": "fur-elise-full",
+    "title": "Für Elise · Full piece",
+    "subtitle": "Advanced · Refrain and both episodes",
+    "composer": "Ludwig van Beethoven",
+    "file": "songs/fur-elise-full.json"
+  },
+  {
+    "id": "prelude-in-c",
+    "title": "Prelude in C major",
+    "subtitle": "Intermediate · BWV 846 · Full prelude",
+    "composer": "Johann Sebastian Bach",
+    "file": "songs/prelude-in-c.json"
+  },
+  {
+    "id": "gymnopedie-no-1",
+    "title": "Gymnopédie No. 1",
+    "subtitle": "Late intermediate · Full piece",
+    "composer": "Erik Satie",
+    "file": "songs/gymnopedie-no-1.json"
+  },
+  {
+    "id": "the-entertainer",
+    "title": "The Entertainer",
+    "subtitle": "Advanced · Intro and first strain",
+    "composer": "Scott Joplin",
+    "file": "songs/the-entertainer.json"
+  },
+  {
+    "id": "the-entertainer-full",
+    "title": "The Entertainer · Full piece",
+    "subtitle": "Advanced · All four strains and repeats",
+    "composer": "Scott Joplin",
+    "file": "songs/the-entertainer-full.json"
   }
 ]

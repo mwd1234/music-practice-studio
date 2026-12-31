@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { buildWeb } from '../../scripts/build-web.mjs';
 import { previewWeb } from '../../scripts/preview-web.mjs';
+import starters from '../../app/songs/index.json' with { type: 'json' };
 
 const project = 'http://127.0.0.1:58321';
 const owner = '2b0d7b3d-45d2-4f4a-9a9e-6a5f0c1d2e3f';
@@ -197,8 +198,8 @@ test('an expired session still opens practice when the account service is out of
   await page.click('#library');
   await advance('#fileError:not([hidden])', 10);
   assert.match(await page.textContent('#fileError'), /Couldn’t sync your account/);
-  // The bundled lesson is listed and playable. Saved pieces wait for the service.
-  assert.deepEqual(await page.locator('#songs .song strong').allTextContents(), ['First Steps']);
+  // All bundled scores stay available. Saved pieces wait for the service.
+  assert.deepEqual(await page.locator('#songs .song strong').allTextContents(), starters.map(piece => piece.title));
 
   service.state = 'stalled';
   await page.goto(base, { waitUntil: 'commit' });

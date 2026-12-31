@@ -12,6 +12,14 @@ const changed = 'This piece changed on another device. Reopen it before editing.
 const retry = 'Couldn’t sync your account. Check your connection and try again.';
 const limit = 32 * 1024 * 1024;
 
+// The account couldn't be reached or refused a write. Anything else is about one piece.
+class SyncError extends Error {}
+
+// The database returns a document's keys in its own order.
+const ordered = value => Array.isArray(value) ? value.map(ordered) : value && typeof value === 'object'
+  ? Object.fromEntries(Object.keys(value).sort().map(key => [key, ordered(value[key])])) : value;
+const same = (a, b) => JSON.stringify(ordered(a)) === JSON.stringify(ordered(b));
+
 export function mergeFolders(current, incoming, eligible) {
   const folders = readFolders(current ?? incoming ?? starterFolders()).map(f => ({ ...f, pieces: [...f.pieces] }));
   if (!current || !incoming) {
@@ -53,17 +61,25 @@ export async function unpackScore(blob, name) {
 export function cloudLibrary(client, owner) {
   const bucket = client.storage.from('studio-scores');
   const seen = new Map();
+  // Files sent by saves whose reply never came. If the account points at one of these,
+  // the save did arrive, and it was this device's.
+  /** @type {Map<string, Set<string>>} */
+  const unanswered = new Map();
+  const ours = (id, path) => seen.get(id) === path || !!unanswered.get(id)?.has(path);
   const table = () => client.from('studio_records');
   const owned = (query, kind) => query.eq('owner_id', owner).eq('kind', kind);
 
   async function get(kind, id) {
     const result = await owned(table().select('data,revision'), kind).eq('record_id', id).maybeSingle();
-    if (result.error) throw new Error(retry);
+    if (result.error) throw new SyncError(retry);
     return result.data;
   }
 
   // Only retry known conflicts. For network errors the outcome may be
   // unknown, so a replacement must never discard a possibly committed file.
+  // A browser can also send one write twice when a connection drops before the
+  // reply. The second copy then conflicts with the first, so check before
+  // treating `false` as somebody else's change.
   async function write(kind, id, previous, data) {
     const result = await (previous
       ? owned(table().update({ data, revision: previous.revision + 1 }), kind)
@@ -71,15 +87,17 @@ export function cloudLibrary(client, owner) {
       : table().insert({ owner_id: owner, kind, record_id: id, data }))
       .select('revision').maybeSingle();
     if (result.error?.code === '23505') return false;
-    if (result.error) throw new Error(retry);
+    if (result.error) throw new SyncError(retry);
     return !!result.data;
   }
 
   async function edit(kind, id, transform) {
+    let sent;
     for (let i = 0; i < 6; i++) {
       const row = await get(kind, id);
-      const data = transform(row?.data);
-      if (row && JSON.stringify(row.data) === JSON.stringify(data)) return data;
+      if (row && sent && same(row.data, sent)) return sent;
+      const data = sent = transform(row?.data);
+      if (row && same(row.data, data)) return data;
       if (await write(kind, id, row, data)) return data;
     }
     throw new Error('Another device is updating your library. Please retry.');
@@ -94,7 +112,8 @@ export function cloudLibrary(client, owner) {
       for (const row of data) {
         if (row.data.deleted) {
           removed.push(row.record_id);
-          if (row.data.pending) await finishRemoval(row.record_id, row.data.pending);
+          // The marker stays until this succeeds. Other pieces can still be listed.
+          if (row.data.pending) await finishRemoval(row.record_id, row.data.pending).catch(() => {});
         }
         else {
           const entry = row.data.entry;
@@ -145,30 +164,38 @@ export function cloudLibrary(client, owner) {
   async function store(entry, file, music, update = false) {
     const id = entry.id;
     if (!/^local:\d{1,10}(?:-\d{1,10}){3}$/.test(id)) throw new Error('Save this piece before syncing.');
-    const previous = update ? await requirePiece(id) : null;
-    if (previous && seen.get(id) !== previous.data.path) throw new Error(changed);
+    const sent = unanswered.get(id) ?? new Set();
+    const previous = update ? await requirePiece(id) : sent.size ? await get('piece', id) : null;
+    if (previous && !ours(id, previous.data.path)) throw new Error(changed);
     const path = owner + '/' + crypto.randomUUID();
     const result = await bucket.upload(path, scoreBlob(file, music), {
       contentType: 'application/octet-stream', cacheControl: '0', upsert: false,
     });
-    if (result.error) throw new Error('Your account couldn’t save this file. Check your connection and available space.');
-    const next = { entry, path, retired: previous ? [...(previous.data.retired ?? []), previous.data.path] : [] };
-    if (!await write('piece', id, previous, next)) {
+    if (result.error) throw new SyncError('Your account couldn’t save this file. Check your connection and available space.');
+    const next = { entry, path, retired: [...new Set([...(previous?.data.retired ?? []), ...(previous ? [previous.data.path] : []), ...sent])] };
+    unanswered.set(id, new Set([...sent, path]));
+    if (!await write('piece', id, previous, next) && (await get('piece', id))?.data.path !== path) {
+      unanswered.set(id, sent);
       await bucket.remove([path]);
       throw new Error(changed);
     }
+    unanswered.delete(id);
     seen.set(id, path);
-    if (previous) await removeRetired(id, next).catch(() => {}); // retried by list
+    if (next.retired.length) await removeRetired(id, next).catch(() => {}); // retried by list
     return entry;
   }
 
   async function remove(id) {
     const row = await get('piece', id);
     if (!row) throw new Error(missing);
-    const paths = row.data.deleted ? row.data.pending : [...(row.data.retired ?? []), row.data.path];
-    if (!row.data.deleted && (seen.get(id) !== row.data.path ||
-      !await write('piece', id, row, { deleted: true, pending: paths }))) throw new Error(changed);
-    if (paths) await finishRemoval(id, paths);
+    let data = row.data;
+    if (!data.deleted) {
+      if (!ours(id, data.path)) throw new Error(changed);
+      const removal = { deleted: true, pending: [...new Set([...(data.retired ?? []), data.path, ...(unanswered.get(id) ?? [])])] };
+      data = await write('piece', id, row, removal) ? removal : (await get('piece', id))?.data;
+      if (!data?.deleted) throw new Error(changed);
+    }
+    if (data.pending) await finishRemoval(id, data.pending);
   }
 
   async function finishRemoval(id, paths) {
@@ -182,6 +209,7 @@ export function cloudLibrary(client, owner) {
       await edit('piece', id, () => ({ deleted: true }));
     }
     seen.delete(id);
+    unanswered.delete(id);
   }
 
   const folders = async change => change
@@ -204,7 +232,11 @@ export function cloudLibrary(client, owner) {
       return { ...data, rounds: withAttempt(readHistory(data?.rounds ?? []), attempt) };
     });
   }
-  const clearHistory = async id => { await edit('history', id, () => ({ rounds: [], clearedAt: Date.now() })); };
+  // Everything up to the newest round cleared stays cleared, even if another device sends it
+  // again. Never use this device's clock: if it runs fast, later practice would be discarded.
+  const clearHistory = async id => {
+    await edit('history', id, data => ({ rounds: [], clearedAt: Math.max(data?.clearedAt ?? 0, ...(data?.rounds ?? []).map(r => r.at)) }));
+  };
   const empty = { completed: [], best: [] };
   const fifths = async change => change
     ? edit('fifths', 'all', data => mergeFifths(readFifths(data ?? empty), readFifths(change)))
@@ -219,13 +251,24 @@ export function cloudLibrary(client, owner) {
     const { entries, removed } = await list();
     const known = new Set(entries.map(e => e.id));
     const eligible = id => !removed.includes(id) && (!id.startsWith('local:') || known.has(id));
-    let count = 0;
+    let count = 0, inARow = 0, reason = '';
+    const failed = [];
     for (const entry of guest.entries) {
       if (known.has(entry.id) || removed.includes(entry.id)) continue;
-      const { file, music } = await guest.read(entry.id);
-      await store(entry, file, music);
-      known.add(entry.id);
-      count++;
+      // One piece that can't be copied must not hold back the others. Three connection
+      // failures in a row mean the rest would only time out too.
+      if (inARow === 3) { failed.push(entry.title); continue; }
+      try {
+        const { file, music } = await guest.read(entry.id);
+        await store(entry, file, music);
+        known.add(entry.id);
+        count++;
+        inARow = 0;
+      } catch (error) {
+        failed.push(entry.title);
+        reason = error instanceof Error ? error.message : retry;
+        if (error instanceof SyncError) inARow++;
+      }
     }
     for (const [key, value] of guest.metadata) {
       if (key === 'folders') await edit('folders', 'all', old => mergeFolders(old, value, eligible));
@@ -234,16 +277,25 @@ export function cloudLibrary(client, owner) {
       if (kind === 'history') {
         const attempts = readHistory(value);
         await edit(kind, id, data => {
-          const rounds = data?.rounds ?? [];
+          const saved = readHistory(data?.rounds ?? []);
           const fresh = attempts.filter(attempt => !data?.clearedAt || attempt.at > data.clearedAt);
-          return { ...data, rounds: rounds.length
-            ? fresh.reverse().reduce(withAttempt, readHistory(rounds)) : fresh };
+          // A long log keeps a summary of the rounds it no longer lists. It can't be replayed
+          // into another log, so add the account's rounds to it instead. Rounds from before
+          // the summary can't be added, so never do this if the account would lose any.
+          const summary = fresh.at(-1)?.checkpoint;
+          const start = !saved.length || (summary && !saved.at(-1).checkpoint && saved.at(-1).at >= summary.through);
+          const [base, added] = start ? [fresh, saved] : [saved, fresh];
+          return { ...data, rounds: [...added].reverse().reduce(withAttempt, base) };
         });
       }
       if (kind === 'fingering') await edit(kind, id, data => readChoices({ ...readChoices(value), ...data }));
     }
     if (guest.fifths) await fifths(guest.fifths);
     if (guest.guitar) await guitar(guest.guitar);
+    if (failed.length) {
+      const named = failed.slice(0, 3).map(title => `“${title}”`).join(', ') + (failed.length > 3 ? ` and ${failed.length - 3} more` : '');
+      throw new Error(`Couldn’t copy ${named}. ${reason} Everything else was copied.`);
+    }
     return count;
   }
 

@@ -1,0 +1,42 @@
+{
+  "format": "piano-practice/song",
+  "version": 1,
+  "id": "minuet-in-g",
+  "title": "Minuet in G",
+  "subtitle": "Notebook for Anna Magdalena Bach",
+  "composer": "Christian Petzold",
+  "about": "First sixteen measures. Public domain, about 1725. Both hands play throughout.",
+  "tempo": {
+    "bpm": 100
+  },
+  "sections": [
+    {
+      "name": "First phrase",
+      "from": 1,
+      "to": 8
+    },
+    {
+      "name": "Second phrase",
+      "from": 9,
+      "to": 16
+    }
+  ],
+  "measures": [
+    {"time":[3,4],"key":1,"clefs":{"upper":"treble","lower":"bass"},"directions":[{"kind":"dynamic","value":"mf"}],"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"D5"}]},{"type":"eighth","notes":[{"pitch":"G4"}]},{"type":"eighth","notes":[{"pitch":"A4"}]},{"type":"eighth","notes":[{"pitch":"B4"}]},{"type":"eighth","notes":[{"pitch":"C5"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"G3"},{"pitch":"B3"},{"pitch":"D4"}]},{"type":"quarter","notes":[{"pitch":"A3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"D5"}]},{"type":"quarter","notes":[{"pitch":"G4"}]},{"type":"quarter","notes":[{"pitch":"G4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","dots":1,"notes":[{"pitch":"B3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"E5"}]},{"type":"eighth","notes":[{"pitch":"C5"}]},{"type":"eighth","notes":[{"pitch":"D5"}]},{"type":"eighth","notes":[{"pitch":"E5"}]},{"type":"eighth","notes":[{"pitch":"F#5"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","dots":1,"notes":[{"pitch":"C4"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"G5"}]},{"type":"quarter","notes":[{"pitch":"G4"}]},{"type":"quarter","notes":[{"pitch":"G4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","dots":1,"notes":[{"pitch":"B3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"C5"}]},{"type":"eighth","notes":[{"pitch":"D5"}]},{"type":"eighth","notes":[{"pitch":"C5"}]},{"type":"eighth","notes":[{"pitch":"B4"}]},{"type":"eighth","notes":[{"pitch":"A4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","dots":1,"notes":[{"pitch":"A3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"B4"}]},{"type":"eighth","notes":[{"pitch":"C5"}]},{"type":"eighth","notes":[{"pitch":"B4"}]},{"type":"eighth","notes":[{"pitch":"A4"}]},{"type":"eighth","notes":[{"pitch":"G4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","dots":1,"notes":[{"pitch":"G3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"F#4"}]},{"type":"eighth","notes":[{"pitch":"G4"}]},{"type":"eighth","notes":[{"pitch":"A4"}]},{"type":"eighth","notes":[{"pitch":"B4"}]},{"type":"eighth","notes":[{"pitch":"G4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"quarter","notes":[{"pitch":"D4"}]},{"type":"quarter","notes":[{"pitch":"B3"}]},{"type":"quarter","notes":[{"pitch":"G3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"half","dots":1,"notes":[{"pitch":"A4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"quarter","notes":[{"pitch":"D4"}]},{"type":"eighth","notes":[{"pitch":"D3"}]},{"type":"eighth","notes":[{"pitch":"C4"}]},{"type":"eighth","notes":[{"pitch":"B3"}]},{"type":"eighth","notes":[{"pitch":"A3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"D5"}]},{"type":"eighth","notes":[{"pitch":"G4"}]},{"type":"eighth","notes":[{"pitch":"A4"}]},{"type":"eighth","notes":[{"pitch":"B4"}]},{"type":"eighth","notes":[{"pitch":"C5"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"B3"}]},{"type":"quarter","notes":[{"pitch":"A3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"D5"}]},{"type":"quarter","notes":[{"pitch":"G4"}]},{"type":"quarter","notes":[{"pitch":"G4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"quarter","notes":[{"pitch":"G3"}]},{"type":"quarter","notes":[{"pitch":"B3"}]},{"type":"quarter","notes":[{"pitch":"G3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"E5"}]},{"type":"eighth","notes":[{"pitch":"C5"}]},{"type":"eighth","notes":[{"pitch":"D5"}]},{"type":"eighth","notes":[{"pitch":"E5"}]},{"type":"eighth","notes":[{"pitch":"F#5"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","dots":1,"notes":[{"pitch":"C4"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"G5"}]},{"type":"quarter","notes":[{"pitch":"G4"}]},{"type":"quarter","notes":[{"pitch":"G4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"quarter","notes":[{"pitch":"B3"}]},{"type":"eighth","notes":[{"pitch":"C4"}]},{"type":"eighth","notes":[{"pitch":"B3"}]},{"type":"eighth","notes":[{"pitch":"A3"}]},{"type":"eighth","notes":[{"pitch":"G3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"C5"}]},{"type":"eighth","notes":[{"pitch":"D5"}]},{"type":"eighth","notes":[{"pitch":"C5"}]},{"type":"eighth","notes":[{"pitch":"B4"}]},{"type":"eighth","notes":[{"pitch":"A4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"A3"}]},{"type":"quarter","notes":[{"pitch":"F#3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"B4"}]},{"type":"eighth","notes":[{"pitch":"C5"}]},{"type":"eighth","notes":[{"pitch":"B4"}]},{"type":"eighth","notes":[{"pitch":"A4"}]},{"type":"eighth","notes":[{"pitch":"G4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"G3"}]},{"type":"quarter","notes":[{"pitch":"B3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"quarter","notes":[{"pitch":"A4"}]},{"type":"eighth","notes":[{"pitch":"B4"}]},{"type":"eighth","notes":[{"pitch":"A4"}]},{"type":"eighth","notes":[{"pitch":"G4"}]},{"type":"eighth","notes":[{"pitch":"F#4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"quarter","notes":[{"pitch":"C4"}]},{"type":"quarter","notes":[{"pitch":"D4"}]},{"type":"quarter","notes":[{"pitch":"D3"}]}]}]},
+    {"voices":[{"staff":"upper","hand":"right","events":[{"type":"half","dots":1,"notes":[{"pitch":"G4"}]}]},{"staff":"lower","hand":"left","events":[{"type":"half","notes":[{"pitch":"G3"}]},{"type":"quarter","notes":[{"pitch":"G2"}]}]}]}
+  ]
+}

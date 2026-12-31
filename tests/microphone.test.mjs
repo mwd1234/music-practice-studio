@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMicrophone } from '../app/js/input/microphone.js';
+import { useSound } from '../app/js/audio/session.js';
 import { createRecognizer } from '../app/js/input/recognizer.js';
 import { createChordRecognizer } from '../app/js/input/chords.js';
 import { createCalibrationStore } from '../app/js/input/calibration-store.js';
@@ -216,5 +217,35 @@ test('quiet, DC offset and irregular samples never trigger a key', () => {
     assert.deepEqual(poly.presses, []);
     assert.deepEqual(poly.uncertain, []);
     assert.deepEqual(poly.pitches, []);
+  }
+});
+
+test('an iPhone or iPad is told before the microphone opens, and plays with the silent switch on after', async t => {
+  for (const touch of [5, 0]) {
+    const { mic, source } = rig();
+    t.after(mic.disconnect);
+    const session = { type: 'auto' };
+    const navigator = /** @type {any} */ (Object.assign(source.navigator, { maxTouchPoints: touch, audioSession: session }));
+    const devices = navigator.mediaDevices, open = devices.getUserMedia;
+    // Safari refuses the microphone while a page is set to playback.
+    const asked = [];
+    devices.getUserMedia = async options => {
+      asked.push(session.type);
+      if (session.type === 'playback') throw new DOMException('', 'InvalidStateError');
+      return open(options);
+    };
+    useSound(navigator);
+    assert.equal(session.type, touch ? 'playback' : 'auto');
+    await mic.connect();
+    assert.equal(mic.state.status, 'connected');
+    useSound(navigator); // the first sound can also come later
+    assert.equal(session.type, touch ? 'play-and-record' : 'auto');
+    mic.disconnect();
+    assert.equal(session.type, touch ? 'playback' : 'auto');
+    devices.getUserMedia = async () => { throw new DOMException('', 'NotAllowedError'); };
+    await mic.connect();
+    assert.equal(mic.state.status, 'denied');
+    assert.equal(session.type, touch ? 'playback' : 'auto');
+    assert.deepEqual(asked, [touch ? 'play-and-record' : 'auto']);
   }
 });

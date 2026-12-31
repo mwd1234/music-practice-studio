@@ -14,7 +14,6 @@ const app = [
   /^guitar\/(?:(?:coach|strum)\/)?(?:index\.html|[\w-]+\.(?:svg|css))$/,
   /^js\/(?:(?:audio|engine|input|music|notation|ui)\/)?[\w-]+\.js$/,
   /^fonts\/[\w-]+\.(?:woff|txt)$/,
-  /^songs\/(?:index|first-steps)\.json$/,
   /^sound\/(?:CREDITS\.txt|(?:piano|guitar)\.json|(?:grand|guitar)\/\d+(?:-soft)?\.mp3)$/,
   /^vendor\/pdfjs\/(?:pdf(?:\.worker)?\.min\.js|LICENSE|README\.md|wasm\/(?:LICENSE_\w+|\w+\.wasm))$/,
 ];
@@ -94,6 +93,18 @@ function accountSettings({ url, key, provider = 'email' }) {
     '">\n  <meta name="studio-provider" content="' + provider + '">';
 }
 
+// The app catalogue is an input, never permission to publish another score.
+export function checkStarterPieces(ids, catalogue, entries) {
+  if (!Array.isArray(catalogue) || catalogue.length !== ids.length) throw new Error('Unexpected public song catalogue.');
+  for (const [i, id] of ids.entries()) {
+    const file = 'songs/' + id + '.json';
+    const score = entries.get('play/' + file);
+    if (catalogue[i]?.id !== id || catalogue[i].file !== file || !score || JSON.parse(score.toString())?.id !== id) {
+      throw new Error('Expected public starter piece: ' + id);
+    }
+  }
+}
+
 export async function buildWeb(outputDir = join(root, 'web-dist'), settings = {}) {
   const output = resolve(outputDir);
   const entries = new Map();
@@ -118,19 +129,26 @@ export async function buildWeb(outputDir = join(root, 'web-dist'), settings = {}
     entries.set(name, accountMeta && name === 'index.html'
       ? Buffer.from(asset.toString().replaceAll('data-account-link hidden', 'data-account-link')) : asset);
   }
+  const allowlist = join(root, 'scripts', 'starter-pieces.json');
+  if (!(await lstat(allowlist)).isFile()) throw new Error('Expected a starter pieces allowlist.');
+  const ids = JSON.parse(await readFile(allowlist, 'utf8'));
+  if (!Array.isArray(ids) || ids[0] !== 'first-steps' || new Set(ids).size !== ids.length
+    || ids.some(id => typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id) || id === 'index')) {
+    throw new Error('Invalid starter pieces allowlist.');
+  }
+  const scores = new Set(['songs/index.json', ...ids.map(id => 'songs/' + id + '.json')]);
   for (const name of await files(join(root, 'app'))) {
-    if (!app.some(pattern => pattern.test(name))) continue;
+    if (name.startsWith('songs/') && name.endsWith('.json')) {
+      if (!scores.has(name)) throw new Error('Unexpected web score: ' + name);
+    } else if (!app.some(pattern => pattern.test(name))) continue;
     const data = await readFile(join(root, 'app', name));
     entries.set('play/' + name, onlinePage(name, data, accountMeta));
   }
   for (const required of ['index.html', 'site.css', 'site.js', 'play/index.html', 'play/studio/index.html',
-    'play/guitar/index.html', 'play/songs/index.json', 'play/songs/first-steps.json']) {
+    'play/guitar/index.html', 'play/songs/index.json']) {
     if (!entries.has(required)) throw new Error('Missing web input: ' + required);
   }
-  const songs = JSON.parse(entries.get('play/songs/index.json').toString());
-  if (!Array.isArray(songs) || songs.length !== 1 || songs[0]?.id !== 'first-steps' || songs[0].file !== 'songs/first-steps.json') {
-    throw new Error('Only the public First Steps catalogue belongs on the website.');
-  }
+  checkStarterPieces(ids, JSON.parse(entries.get('play/songs/index.json').toString()), entries);
   await writeSite(output, entries);
   return output;
 }

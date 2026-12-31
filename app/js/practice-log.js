@@ -33,11 +33,12 @@ export function createPracticeLog() {
     await store.pending;
     if (version !== store.version) return;
     try {
-      if (library.synced && store.failed.length) {
-        for (const attempt of store.failed) await library.addAttempt(id, attempt);
-        if (version !== store.version) return;
-        store.failed = [];
+      // Oldest first. If one still can't be saved, stop and show what there is.
+      for (const attempt of [...store.failed].reverse()) {
+        try { await library.addAttempt(id, attempt); } catch { break; }
+        store.failed = store.failed.filter(round => round.id !== attempt.id);
       }
+      if (version !== store.version) return;
       const rounds = await library.listHistory(id);
       if (version !== store.version) return;
       store.rounds = store.failed.reduce(withAttempt, rounds);

@@ -16,14 +16,18 @@ const strummed = new Set();
 const completed = id => best.has(id) || strummed.has(id);
 const completedCount = () => lessons.filter(l => completed(l.id)).length;
 let current = 0;
-try {
+function loadCompleted() {
   const saved = getGuitar('course');
-  current = Math.max(0, lessons.findIndex(l => l.id === saved?.lesson));
   for (const { id, chord } of lessons) {
     if (chord && Array.isArray(saved?.strummed) && saved.strummed.includes(id)) strummed.add(id);
     const value = saved?.best?.[id];
     if (Number.isInteger(value) && value >= 0 && value <= 100) best.set(id, value);
   }
+  return saved;
+}
+try {
+  const saved = loadCompleted();
+  current = Math.max(0, lessons.findIndex(l => l.id === saved?.lesson));
 } catch { $('storage').hidden = false; }
 
 function save() {
@@ -31,6 +35,7 @@ function save() {
     setGuitar('course', {
       lesson: lessons[current].id, best: Object.fromEntries(best), strummed: [...strummed],
     });
+    loadCompleted(); // Another tab may have finished other lessons.
   } catch { $('storage').hidden = false; }
 }
 
@@ -209,8 +214,8 @@ function select(index) {
   current = index;
   const lesson = lessons[index];
   if (location.hash && location.hash !== '#changes') history.replaceState(null, '', '#' + lesson.id);
-  lessonHeading();
   save();
+  lessonHeading();
   changeMode(!!lesson.chord && input.connected && !preferPicking);
 }
 

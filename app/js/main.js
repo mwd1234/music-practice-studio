@@ -9,6 +9,7 @@ import { createSampler } from './audio/sampler.js';
 import { createScoreView } from './ui/score-view.js';
 import { createKeyboard } from './ui/keyboard.js';
 import { createSheets } from './ui/sheets.js';
+import { fitTitle } from './ui/fit-title.js';
 import { createFolders } from './ui/folders.js';
 import { createBeatControls } from './ui/beat.js';
 import { createLearning } from './ui/learn.js';
@@ -84,6 +85,7 @@ function hearNotes(notes) {
 
 // ---- Views -----------------------------------------------------------------
 
+const fitHeading = fitTitle($('title'), document.querySelector('.headActions'));
 const scoreView = createScoreView({
   scroller: $('scroll'), track: $('bars'), signature: $('signature'),
   onPick: tick => { if (!lesson.active) goToStep(nearestStep(tick)); },
@@ -181,7 +183,7 @@ const beats = createBeatControls({
 });
 
 function updateLesson() {
-  mic.demonstration(lesson.listening);
+  mic.demonstration(lesson.listening, lesson.ringing);
   scoreView.setLoop(lesson.range ?? loop);
   // Hide an old hint immediately, even if rotation delays the next paint.
   if (!lesson.showKeys) keyboard.light(new Map(), new Map());
@@ -660,6 +662,7 @@ function openSong(song) {
 
   const { title, subtitle = '', composer = '' } = song;
   $('title').textContent = title;
+  fitHeading();
   $('subtitle').textContent = subtitle;
   $('composer').textContent = composer;
   $('about').textContent = song.about ?? '';

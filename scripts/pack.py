@@ -1,9 +1,11 @@
 """Package one clean, committed Studio checkout using an official Node.js runtime."""
 import argparse
 from hashlib import sha256
+import json
 from pathlib import Path
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -20,7 +22,7 @@ TARGETS = {
     'Windows-x64': ('win-x64', '97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc'),
 }
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = {'backup', 'launch', 'launcher-paths', 'library', 'scan', 'serve', 'setup-scanner'}
+SCRIPTS = {'backup', 'launch', 'launcher-paths', 'library', 'library-lock', 'scan', 'serve', 'setup-scanner'}
 # native/build.py imports SCRIPTS. Keep the optional companion exclusive to ZIPs.
 IPAD_FILES = {'scripts/ipad.mjs', 'scripts/pairing.mjs', 'scripts/ipad-screen.html', 'scripts/ipad-screen.js'}
 IPAD_FILES.update('scripts/ipad-qr/' + name for name in (
@@ -31,6 +33,25 @@ IPAD_FILES.update('scripts/ipad-qr/' + name for name in (
 
 def git(*args):
     return subprocess.check_output(['git', *args], cwd=ROOT)
+
+
+def check_starters(files, read):
+    """Check the exact public scores in the same snapshot that will be packaged."""
+    ids = json.loads(read('scripts/starter-pieces.json'))
+    if (not isinstance(ids, list) or not ids or ids[0] != 'first-steps'
+            or any(not isinstance(key, str) or not re.fullmatch(r'[a-z0-9-]+', key) or key == 'index' for key in ids)
+            or len(set(ids)) != len(ids)):
+        raise ValueError('Invalid starter pieces allowlist')
+    expected = [(key, f'songs/{key}.json') for key in ids]
+    songs = {path for path in files if path.startswith('app/songs/')}
+    if songs != {'app/songs/index.json'} | {'app/' + path for _, path in expected}:
+        raise ValueError('Missing or unexpected public score files')
+    catalogue = json.loads(read('app/songs/index.json'))
+    if [(row['id'], row['file']) for row in catalogue] != expected:
+        raise ValueError('Unexpected public score catalogue')
+    for key, path in expected:
+        if json.loads(read('app/' + path))['id'] != key:
+            raise ValueError(f'Unexpected score ID in {path}')
 
 
 def runtime(folder, target):
@@ -73,7 +94,7 @@ def check_native(folder, archive, ext):
     script = ("import { pairingImage } from './scripts/ipad.mjs';"
               "if (!pairingImage('https://studio.example').startsWith('<svg')) process.exit(1)")
     subprocess.run([node, '--input-type=module', '-e', script], cwd=folder / NAME, check=True, timeout=15)
-    for action in ['Start Studio', 'Set Up Scanner']:
+    for action in ['Start Studio', 'Set Up Scanner', 'Start iPad']:
         command = action + ext
         args = ['cmd.exe', '/d', '/c', 'call', command] if ext == '.cmd' else ['./' + command]
         subprocess.run(args, cwd=folder / NAME, env={**os.environ, 'STUDIO_SMOKE': '1'}, check=True, timeout=35)
@@ -123,8 +144,7 @@ if __name__ == '__main__':
     parser.add_argument('--check', action='store_true', help='Extract and launch on this platform')
     options = parser.parse_args()
     files = set(git('ls-tree', '-r', '--name-only', 'HEAD').decode().splitlines())
-    if {f for f in files if f.startswith('app/songs/')} != {'app/songs/index.json', 'app/songs/first-steps.json'}:
-        raise ValueError('Only the beginner practice study belongs in this release')
+    check_starters(files, lambda path: git('show', 'HEAD:' + path))
     native = ('Windows-x64' if sys.platform == 'win32' else
               ('Mac-Apple-Silicon' if platform.machine() == 'arm64' else 'Mac-Intel') if sys.platform == 'darwin' else None)
     if options.check and options.target != native:

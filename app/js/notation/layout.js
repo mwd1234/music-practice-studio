@@ -3,11 +3,12 @@
 // Notes are spaced by duration, so the score can scroll past a fixed playhead at a nearly
 // constant speed. `xAt` turns any moment into a horizontal position.
 
-import { TPQ } from '../music/song.js';
+import { TPQ, NOTE_TYPES } from '../music/song.js';
 import { diatonicOf, keyAlter } from '../music/pitch.js';
 
 export const SPACE = 12.5;
 export const TOP_LINE = 49;
+export const HEAD_WIDTH = 14.6;
 const STAFF = 4 * SPACE;
 const MIN_GAP = 76;
 const LABEL_ROW = 16;
@@ -67,6 +68,61 @@ export function accidentalsIn(measure) {
   return result;
 }
 
+/** Notes in one column, by staff and moment. @param {ScoreMeasure} measure */
+function noteColumns(measure) {
+  const columns = new Map();
+  for (const event of measure.events) {
+    if (!event.heads.length) continue;
+    const id = `${event.staff}${event.tick}`;
+    if (!columns.has(id)) columns.set(id, []);
+    columns.get(id).push(event);
+  }
+  return [...columns.values()];
+}
+
+const headShape = ({ source }) => `${source.type === 'whole' || source.type === 'half' ? source.type : 'filled'}${source.dots ?? 0}`;
+
+/**
+ * Two voices struck together a step apart, or on one line as different kinds of note, would
+ * be drawn on top of each other. The voice with stems down moves one head to the right.
+ * @param {ScoreMeasure} measure
+ * @returns {Map<ScoreEvent, number>}
+ */
+export function voiceNudges(measure) {
+  const nudges = new Map();
+  for (const events of noteColumns(measure)) {
+    const placed = events.map(event => ({ event, heads: event.heads.map(h => ({ step: staffStep(h.pitch, measure.clefs[event.staff]), alter: h.pitch.alter })) }));
+    const up = placed.filter(p => p.event.voice % 2 === 0), down = placed.filter(p => p.event.voice % 2 === 1);
+    for (const low of down) {
+      const clash = up.some(high => high.heads.some(a => low.heads.some(b => Math.abs(a.step - b.step) === 1 ||
+        (a.step === b.step && (a.alter !== b.alter || headShape(high.event) !== headShape(low.event))))));
+      if (clash) nudges.set(low.event, HEAD_WIDTH);
+    }
+  }
+  return nudges;
+}
+
+/**
+ * How many places to the left each accidental goes, so that those struck together stay apart.
+ * @param {ScoreMeasure} measure
+ * @param {Map<string, Accidental>} accidentals
+ * @returns {Map<string, number>}
+ */
+export function accidentalColumns(measure, accidentals) {
+  const result = new Map();
+  for (const events of noteColumns(measure)) {
+    const marked = events.flatMap(event => event.heads.filter(h => accidentals.has(headKey(event, h)))
+      .map(h => ({ key: headKey(event, h), step: staffStep(h.pitch, measure.clefs[event.staff]) }))).sort((a, b) => b.step - a.step);
+    let previous = Infinity, column = 0;
+    for (const { key, step } of marked) {
+      column = previous - step < 6 ? column + 1 : 0;
+      previous = step;
+      result.set(key, column);
+    }
+  }
+  return result;
+}
+
 /** Stem direction and length for heads at these steps. @param {number[]} steps @param {ScoreEvent} event */
 export function stemFor(steps, event) {
   const high = Math.max(...steps), low = Math.min(...steps);
@@ -75,17 +131,35 @@ export function stemFor(steps, event) {
   return { down, length: SPACE * Math.max(tail === 4 ? 3.08 : 3.35, Math.abs(tail - 4) / 2) };
 }
 
+/** The shortest stem in a beamed group. @param {ScoreEvent[]} group */
+export const beamRoom = group => SPACE * (2.7 + 0.7 * (Math.max(...group.map(beamCount)) - 1));
+
+/**
+ * Notes under one beam all have stems that meet it, however long that makes them. `tip` is
+ * the beam's furthest point, measured up from the bottom line.
+ * @param {ScoreMeasure} measure
+ * @returns {Map<ScoreEvent, {group: ScoreEvent[], down: boolean, tip: number}>}
+ */
+function beamStems(measure) {
+  return new Map(beamGroups(measure).flatMap(group => {
+    const steps = group.flatMap(e => e.heads.map(h => staffStep(h.pitch, measure.clefs[e.staff])));
+    const { down } = stemFor(steps, group[0]), room = beamRoom(group);
+    const stem = { group, down, tip: down ? Math.min(...steps) * SPACE / 2 - room : Math.max(...steps) * SPACE / 2 + room };
+    return group.map(event => /** @type {const} */ ([event, stem]));
+  }));
+}
+
 /** How far an event reaches above the top line and below the bottom line. */
-function reach(event, clef) {
+function reach(event, clef, beam) {
   if (!event.heads.length) return { above: 0, below: 0 };
   const steps = event.heads.map(h => staffStep(h.pitch, clef));
+  const high = Math.max(...steps) * SPACE / 2, low = Math.min(...steps) * SPACE / 2;
   const { down, length } = stemFor(steps, event);
+  const stem = beam ?? { down, tip: down ? low - length : high + length };
   const stemmed = event.source.type !== 'whole';
-  const top = Math.max(...steps) * SPACE / 2 + 6, bottom = Math.min(...steps) * SPACE / 2 - 6;
-  const above = Math.max(0, (stemmed && !down ? Math.max(top, top - 6 + length) : top) - STAFF);
   return {
-    above,
-    below: Math.max(0, -(stemmed && down ? Math.min(bottom, bottom + 6 - length) : bottom)),
+    above: Math.max(0, (stemmed && !stem.down ? Math.max(high + 6, stem.tip) : high + 6) - STAFF),
+    below: Math.max(0, -(stemmed && stem.down ? Math.min(low - 6, stem.tip) : low - 6)),
   };
 }
 
@@ -93,20 +167,46 @@ function reach(event, clef) {
 // Measure the same stack we draw, including personal choices and tied notes.
 /** @param {ScoreMeasure} measure @param {Map<number,number>|null} [fingering] */
 export function fingerColumns(measure, fingering) {
-  const columns = new Map();
+  const columns = new Map(), beams = beamStems(measure);
   for (const event of measure.events) {
     if (event.source.hidden || !event.heads.length) continue;
     const { staff, tick, hand } = event;
     const id = staff + tick;
     if (!columns.has(id)) columns.set(id, { staff, tick, lift: 6, marks: [] });
     const column = columns.get(id);
-    column.lift = Math.max(column.lift, reach(event, measure.clefs[staff]).above + 4);
+    column.lift = Math.max(column.lift, reach(event, measure.clefs[staff], beams.get(event)).above + 4);
     for (const head of event.heads) {
       const finger = fingering?.get(head.noteId) ?? head.finger;
       if (finger && !head.continued) column.marks.push({ head, hand, finger });
     }
   }
   return [...columns.values()].filter(column => column.marks.length);
+}
+
+/**
+ * Where each triplet's number goes. A beam that joins the whole group carries it. Otherwise it
+ * gets a bracket, clear of the stems, rests and finger numbers. `lift` is how far its baseline
+ * is above the top line, or below the bottom line for the lower of two voices.
+ * @param {ScoreMeasure} measure @param {Map<number,number>|null} [fingering]
+ * @returns {{first: ScoreEvent, last: ScoreEvent, beamed: boolean, below: boolean, lift: number, fingers: number}[]}
+ */
+export function tupletMarks(measure, fingering) {
+  const beams = beamStems(measure);
+  const stacks = fingerColumns(measure, fingering);
+  return tupletGroups(measure).flatMap(events => {
+    const shown = events.filter(e => !e.source.hidden);
+    if (!shown.length) return [];
+    const first = shown[0], last = shown[shown.length - 1], { staff, voicesOnStaff, voice } = first;
+    const clef = measure.clefs[staff], beam = beams.get(first);
+    const beamed = !!beam && events.every(e => beams.get(e) === beam);
+    const below = beamed ? beam.down : voicesOnStaff > 1 && voice % 2 === 1;
+    const side = below ? 'below' : 'above';
+    // A rest beside another voice is moved out of the way, past the edge of the staff.
+    const taken = Math.max(...shown.map(e => (e.heads.length ? reach(e, clef, beams.get(e))[side] : voicesOnStaff > 1 ? 18 : 0)));
+    const fingers = below ? 0 : Math.max(0, ...stacks.filter(s => s.staff === staff && s.tick >= first.tick && s.tick <= last.tick)
+      .map(s => s.lift + s.marks.length * 14));
+    return [{ first, last, beamed, below, fingers, lift: below ? taken + 18 : Math.max(taken + 8, fingers + 2) }];
+  });
 }
 
 /** @param {number} quarters */
@@ -159,7 +259,7 @@ function layoutRows(score, fingering) {
   let above = 0;
   const overlaps = [0];
   for (const measure of score.measures) {
-    const counts = new Map();
+    const counts = new Map(), beams = beamStems(measure);
     let ascent = 0;
     for (const column of fingerColumns(measure, fingering)) {
       const height = column.lift + column.marks.length * 14;
@@ -167,13 +267,18 @@ function layoutRows(score, fingering) {
       else ascent = Math.max(ascent, height);
     }
     for (const event of measure.events) {
-      const extent = reach(event, measure.clefs[event.staff]);
+      const extent = reach(event, measure.clefs[event.staff], beams.get(event));
       below[event.staff] = Math.max(below[event.staff], extent.below);
       if (event.staff === 'upper') above = Math.max(above, extent.above); else ascent = Math.max(ascent, extent.above);
       const slot = `${event.staff}${event.tick}`;
       const count = (counts.get(slot) ?? 0) + event.heads.filter(h => !h.continued).length;
       counts.set(slot, count);
       rows[event.staff] = Math.max(rows[event.staff], count);
+    }
+    for (const { first, below: under, lift } of tupletMarks(measure, fingering)) {
+      if (under) below[first.staff] = Math.max(below[first.staff], lift - 4);
+      else if (first.staff === 'upper') above = Math.max(above, lift + 12);
+      else ascent = Math.max(ascent, lift + 12);
     }
     const upperPlays = measure.events.some(e => e.staff === 'upper' && e.heads.length);
     overlaps.push(ascent + 6, upperPlays ? -1 - ascent : 0);
@@ -184,17 +289,22 @@ function layoutRows(score, fingering) {
   const upper = TOP_LINE + Math.max(0, above - 14);
   const lower = upper + STAFF + gap;
   const labels = { upper: upper + STAFF + below.upper + 18, lower: lower + STAFF + below.lower + 18 };
-  const pedals = score.measures.some(m => m.directions.some(d => d.kind === 'pedal'));
+  const pedals = score.measures.some(m => m.directions.some(d => d.kind === 'pedal' && !d.hidden));
   return { top: { upper, lower }, labels, height: Math.ceil(labels.lower + (rows.lower - 1) * LABEL_ROW + (pedals ? 30 : 12)) };
 }
 
 /** @param {ScoreMeasure} measure @param {number} quarter @returns {MeasureBox} */
 function layoutMeasure(measure, quarter) {
-  const accidentals = accidentalsIn(measure);
+  const accidentals = accidentalsIn(measure), places = accidentalColumns(measure, accidentals), nudges = voiceNudges(measure);
   const shown = measure.events.filter(e => e.source.type !== 'measure' && !e.source.hidden);
   const ticks = [...new Set(shown.map(e => e.tick))].sort((a, b) => a - b);
   const end = measure.tick + measure.ticks;
-  const marked = tick => shown.some(e => e.tick === tick && e.heads.some(h => accidentals.has(headKey(e, h))));
+  const at = tick => shown.filter(e => e.tick === tick);
+  /** Room for the accidentals in front of a column. */
+  const signRoom = (tick, one) => {
+    const used = at(tick).flatMap(e => e.heads.map(h => places.get(headKey(e, h)) ?? -1));
+    return Math.max(-1, ...used) < 0 ? 0 : one + Math.max(...used) * 12;
+  };
 
   /** @type {MeasureBox['signs']} */
   const signs = { clefs: null, key: null, time: null };
@@ -207,11 +317,11 @@ function layoutMeasure(measure, quarter) {
     const width = lead + quarter * 2;
     return { x: 0, width, signs, columns: [{ tick: measure.tick, x: lead }] };
   }
-  let x = lead + (marked(ticks[0]) ? 8 : 0);
+  let x = lead + signRoom(ticks[0], 8);
   const columns = ticks.map((tick, i) => {
     const column = { tick, x };
     const next = ticks[i + 1] ?? end;
-    const gap = Math.max(MIN_COLUMN + (marked(next) ? 14 : 0), quarter * stretch((next - tick) / TPQ));
+    const gap = Math.max(MIN_COLUMN + signRoom(next, 14) + Math.max(0, ...at(tick).map(e => nudges.get(e) ?? 0)), quarter * stretch((next - tick) / TPQ));
     x += i === ticks.length - 1 ? Math.max(20, gap - LEAD) : gap;
     return column;
   });
@@ -241,6 +351,9 @@ export function beamGroups(measure) {
   return groups.map(g => g.events).filter(g => g.length > 1);
 }
 
+/** Whether a length is one plain or dotted note. @param {number} ticks @param {number} slack */
+const isPlain = (ticks, slack) => Object.values(NOTE_TYPES).some(quarters => [1, 1.5].some(dot => Math.abs(quarters * TPQ * dot - ticks) <= slack));
+
 /**
  * Triplets and the like, to be numbered: notes in one voice until the group is complete.
  * @param {ScoreMeasure} measure
@@ -254,14 +367,16 @@ export function tupletGroups(measure) {
     const { tuplet } = event.source;
     if (!tuplet) { voices.delete(id); continue; }
     let open = voices.get(id);
-    if (!open) {
-      open = { events: [], length: event.ticks * tuplet[0], filled: 0 };
+    if (String(open?.tuplet) !== String(tuplet)) {
+      open = { events: [], tuplet, shortest: Infinity, filled: 0 };
       voices.set(id, open);
       groups.push(open);
     }
     open.events.push(event);
     open.filled += event.ticks;
-    if (open.filled >= open.length - 1) voices.delete(id);
+    open.shortest = Math.min(open.shortest, event.ticks);
+    // Complete once it holds enough of its shortest note to add up to an ordinary length.
+    if (open.filled >= open.shortest * tuplet[0] - tuplet[0] && isPlain(open.filled, tuplet[0])) voices.delete(id);
   }
   return groups.map(g => g.events);
 }

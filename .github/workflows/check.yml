@@ -40,6 +40,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: python scripts/pack.py ${{ matrix.target }} --check
       - run: npm run check
+      - run: python -B -m unittest discover -s tests
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}

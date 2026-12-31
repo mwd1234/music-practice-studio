@@ -2,16 +2,18 @@
 // trailer. Even a large library only needs one score in memory at a time.
 import { createHash, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
-import { lstat, mkdir, mkdtemp, open, readdir, realpath, rename, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { lstat, mkdir, mkdtemp, open, readdir, readFile, realpath, rename, rm } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { readChoices } from '../app/js/engine/fingering.js';
 import { readFifths } from '../app/js/fifths-progress.js';
 import { readFolders } from '../app/js/folders.js';
 import { readGuitar } from '../app/js/guitar-progress.js';
 import { readHistory } from '../app/js/history.js';
+import { LockError } from './library-lock.mjs';
 
 const FORMAT = 'music-practice-studio';
+const PLAN = 'plan.json';
 const MB = 1024 * 1024, MAX_LINE = 36 * MB, MAX_BYTES = 2 * 1024 * MB, MAX_RECORDS = 20000;
 const RECOVERY = /^before-restore-\d{13}-[a-f\d-]{36}\.mpsbackup$/;
 const sha = () => createHash('sha256');
@@ -112,7 +114,7 @@ function fromDisk(spec, text) {
 
 async function readable(path, limit) {
   const item = await lstat(path);
-  const unsafe = () => new BackupError(409, 'The library contains a link or an unreadable file. Check the data folder first.');
+  const unsafe = () => new BackupError(409, `“${basename(path)}” is a link or can’t be read. Move it out of ${dirname(path)}, then try again.`);
   if (!item.isFile() || item.nlink !== 1 || item.size > limit) throw unsafe();
   const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
@@ -155,7 +157,7 @@ async function snapshot(dir, helpers, output = undefined) {
       if (spec.kind === 'calibration') revision = data.revision;
       if (Buffer.byteLength(toDisk(spec, data)) > spec.limit) invalid();
     } catch {
-      throw new BackupError(409, 'A saved library record is damaged. Check your local data before continuing.');
+      throw new BackupError(409, `“${name}” is damaged. Move it out of ${dir}, then try again.`);
     } finally { await file.close(); }
     const line = await append({ name, data });
     checksum.update(line);
@@ -255,7 +257,9 @@ async function temporary(dir, work) {
   try { return await work(path); }
   finally {
     const current = await lstat(path);
-    if (current.isDirectory() && current.ino === owner.ino && current.dev === owner.dev && await realpath(path) === path) {
+    // A plan is only still here if files could not be put back. They are inside, so keep them.
+    if (current.isDirectory() && current.ino === owner.ino && current.dev === owner.dev && await realpath(path) === path
+      && !await exists(join(path, PLAN))) {
       await rm(path, { recursive: true });
     }
   }
@@ -266,6 +270,8 @@ async function temporary(dir, work) {
 async function replace(dir, stage, before, incoming) {
   const prior = join(stage, 'prior');
   await mkdir(prior, { mode: 0o700 });
+  // Closing Studio partway through leaves enough to undo it. See undoRestore.
+  await writeNew(join(stage, PLAN), file => file.writeFile(JSON.stringify({ before, incoming: [...incoming] })));
   const moved = [], installed = [];
   try {
     for (const name of before) {
@@ -283,7 +289,55 @@ async function replace(dir, stage, before, incoming) {
   } catch (error) {
     for (const name of installed) await rename(join(dir, name), join(stage, name));
     for (const name of moved) await rename(join(prior, name), join(dir, name));
+    await rm(join(stage, PLAN)).catch(() => {}); // Otherwise the next change finds nothing to undo.
     throw error;
+  }
+  await rm(join(stage, PLAN)).catch(() => {});
+}
+
+const exists = path => lstat(path).then(() => true, error => {
+  if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return false;
+  throw error;
+});
+
+/** Restores that were cut off, for example by a power cut. @param {string} dir */
+export async function unfinishedRestores(dir) {
+  const found = [];
+  for (const name of await readdir(dir)) {
+    if (/^\.studio-[A-Za-z0-9]{6}$/.test(name) && await exists(join(dir, name, PLAN))) found.push(join(dir, name));
+  }
+  return found;
+}
+
+/** Put the library back as it was before such a restore. Only call this with the library
+ * locked, and before any other change, so that nothing newer can be in the way.
+ * @param {string} dir */
+export async function undoRestore(dir) {
+  for (const stage of await unfinishedRestores(dir)) {
+    const plan = join(stage, PLAN);
+    let names;
+    try { names = JSON.parse(await readFile(plan, 'utf8')); }
+    catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      await rm(plan); // Files only move once the plan is complete.
+      continue;
+    }
+    const { before, incoming } = names;
+    if (![before, incoming].every(list => Array.isArray(list) && list.every(schema))) continue;
+    const waiting = new Set(), saved = new Set();
+    for (const name of incoming) if (await exists(join(stage, name))) waiting.add(name);
+    for (const name of before) if (await exists(join(stage, 'prior', name))) saved.add(name);
+    // With every new file in place, all that was left was tidying up.
+    if (waiting.size) {
+      for (const name of incoming) {
+        const original = before.includes(name) && !saved.has(name);
+        if (!waiting.has(name) && !original && await exists(join(dir, name))) await rename(join(dir, name), join(stage, name));
+      }
+      for (const name of saved) await rename(join(stage, 'prior', name), join(dir, name));
+    }
+    // Without the plan, a half-deleted folder can't be mistaken for a half-finished restore.
+    await rm(plan);
+    await rm(stage, { recursive: true });
   }
 }
 
@@ -302,7 +356,7 @@ async function restore(request, dir, helpers, confirmation) {
   }
   return temporary(dir, async stage => {
     const incoming = await unpack(request, helpers, stage);
-    return helpers.serialize(async () => {
+    return helpers.change(async () => {
       const archive = join(stage, 'current');
       let current;
       await writeNew(archive, async file => { current = await snapshot(dir, helpers, file); });
@@ -358,14 +412,15 @@ export async function handleBackup(request, response, dir, helpers) {
     }
     await temporary(dir, async stage => {
       const path = join(stage, 'export');
-      await helpers.serialize(() => writeNew(path, async file => {
+      await helpers.change(() => writeNew(path, async file => {
         const current = await snapshot(dir, helpers, file);
         if (!current.names.length) throw new BackupError(409, 'Save a piece or some practice first. The library is empty.');
       }));
       await download(response, path, 'Music-Practice-Studio-' + new Date().toISOString().slice(0, 10) + '.mpsbackup', helpers);
     });
   } catch (error) {
-    if (error instanceof BackupError) return json(error.status, { error: error.message });
+    request.resume(); // Let the browser finish sending, so it can show this answer.
+    if (error instanceof BackupError || error instanceof LockError) return json(error.status, { error: error.message });
     json(500, { error: 'Could not complete the backup operation. Check disk space and folder permissions.' });
   }
 }

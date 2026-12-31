@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { Readable } from 'node:stream';
@@ -70,7 +72,10 @@ test('only servers with an explicit private directory advertise or serve a share
   assert.equal((await call(plain)).status, 404);
   assert.doesNotMatch((await call(plain, 'GET', '/')).data, /name="piano-library"/);
   for (const page of ['/', '/index.html']) {
-    assert.match((await call(server, 'GET', page)).data, /<meta name="piano-library" content="local">/);
+    const { data, headers } = await call(server, 'GET', page);
+    assert.match(data, /<meta name="piano-library" content="local">/);
+    assert.equal(headers['x-frame-options'], 'DENY'); // No website may show Studio inside its own page.
+    assert.equal(headers['x-content-type-options'], 'nosniff');
   }
   assert.throws(() => createApp({ libraryDir: 'app/private' }), /outside the web root/);
 });
@@ -79,19 +84,23 @@ test('PDF, corrected notes, byte metadata and removal survive restarts without s
   const { libraryDir, server } = await fixture(t);
   assert.deepEqual((await call(server)).data, { entries: [], removed: [] });
   assert.equal((await call(server, 'GET', url)).status, 404);
-  assert.deepEqual((await call(server, 'POST', url, { entry, file })).data, { ok: true });
-  assert.deepEqual((await call(server, 'GET', url)).data, { entry, file });
+  const { revision } = (await call(server, 'POST', url, { entry, file })).data;
+  assert.match(revision, /^[a-f\d]{64}$/);
+  assert.deepEqual((await call(server, 'GET', url)).data, { entry, file, revision });
   const reviewed = { ...entry, playable: true, rotation: 2, scanPage: 3, composer: 'Student' };
   const record = { entry: reviewed, file, music };
-  assert.equal((await call(server, 'POST', url, { ...record, update: true })).status, 200);
+  const updated = await call(server, 'POST', url, { ...record, update: true });
+  assert.equal(updated.status, 200);
+  const latest = { ...record, revision: updated.data.revision };
+  assert.notEqual(latest.revision, revision);
   const again = createApp({ libraryDir });
-  assert.deepEqual((await call(again, 'GET', url)).data, record);
+  assert.deepEqual((await call(again, 'GET', url)).data, latest);
   const list = await call(again);
   assert.deepEqual(list.data, { entries: [reviewed], removed: [] });
   assert.equal(list.headers['cache-control'], 'no-store');
   assert.equal(list.headers['access-control-allow-origin'], undefined);
   assert.equal((await call(again, 'POST', url, { entry, file })).status, 409);
-  assert.deepEqual((await call(server, 'GET', url)).data, record);
+  assert.deepEqual((await call(server, 'GET', url)).data, latest);
   assert.equal((await call(server, 'DELETE', url)).status, 200);
   const final = createApp({ libraryDir });
   assert.deepEqual((await call(final)).data, { entries: [], removed: [id] });
@@ -110,10 +119,98 @@ test('two migrations cannot both create the same ID and stale updates cannot und
   const post = (app, update = false) => call(app, 'POST', url, { ...record, update });
   const attempts = await Promise.all([post(server), post(other)]);
   assert.deepEqual(attempts.map(r => r.status).sort(), [200, 409]);
-  assert.deepEqual((await call(other, 'GET', url)).data, record);
+  const { revision, ...saved } = (await call(other, 'GET', url)).data;
+  assert.deepEqual(saved, record);
   await Promise.all([post(server, true), call(other, 'DELETE', url)]);
   assert.equal((await post(server, true)).status, 410);
   assert.deepEqual((await call(other)).data.removed, [id]);
+});
+
+test('an older window cannot replace notes that were corrected after it opened the score', async t => {
+  const { server } = await fixture(t);
+  const save = (title, revision) => call(server, 'POST', url, { entry: { ...entry, title }, file, update: true, revision });
+  const { revision } = (await call(server, 'POST', url, { entry, file })).data;
+  const corrected = await save('Corrected', revision);
+  assert.equal(corrected.status, 200);
+  const stale = await save('Stale', revision);
+  assert.equal(stale.status, 409);
+  assert.match(stale.data.error, /changed in another window/);
+  assert.equal((await call(server, 'GET', url)).data.entry.title, 'Corrected');
+  // The window that made the correction can keep going, and so can one that opens it again.
+  assert.equal((await save('Again', corrected.data.revision)).status, 200);
+  assert.equal((await save('Reopened', (await call(server, 'GET', url)).data.revision)).status, 200);
+  assert.equal((await save('Bad', 'abc')).status, 400);
+});
+
+test('saving again after a lost reply is accepted, because the first try had arrived', async t => {
+  const { server } = await fixture(t);
+  const save = (title, revision) => call(server, 'POST', url, { entry: { ...entry, title }, file, update: true, revision });
+  const { revision } = (await call(server, 'POST', url, { entry, file })).data;
+  const first = await save('Corrected', revision), again = await save('Corrected', revision);
+  assert.equal(again.status, 200, JSON.stringify(again.data));
+  assert.equal(again.data.revision, first.data.revision);
+  assert.equal((await save('Different', revision)).status, 409);
+});
+
+test('an open copy of Studio undoes a restore that another copy left unfinished before it saves', async t => {
+  const { server, libraryDir } = await fixture(t);
+  const path = api + '/history/first-steps';
+  const round = n => ({ id: 'local:9-9-9-' + n, at: 1000 + n, from: 0, to: 0, hand: 'both', mode: 'manual', bpm: 75, hints: false,
+    seconds: 30, total: 1, correct: 1, hardest: null, bars: [], rating: 'clean' });
+  await call(server, 'POST', url, { entry, file });
+  await call(server, 'POST', path, round(1));
+  const before = (await readdir(libraryDir)).sort(), stage = join(libraryDir, '.studio-Ab12Cd');
+  assert.equal(before.length, 2);
+  async function cutOff() {
+    await mkdir(join(stage, 'prior'), { recursive: true });
+    await writeFile(join(stage, 'plan.json'), JSON.stringify({ before, incoming: ['folders.json'] }));
+    await writeFile(join(stage, 'folders.json'), '[]');
+    for (const name of before) await rename(join(libraryDir, name), join(stage, 'prior', name));
+  }
+  await cutOff();
+  assert.equal((await call(server, 'POST', path, round(2))).status, 200);
+  assert.deepEqual((await call(server, 'GET', path)).data.history.map(r => r.id).sort(), [round(1).id, round(2).id]);
+  await cutOff();
+  assert.deepEqual((await call(server)).data.entries, [entry]);
+  assert.deepEqual((await readdir(libraryDir)).sort(), before);
+});
+
+test('one damaged file is reported without hiding the other pieces', async t => {
+  const { server, libraryDir } = await fixture(t);
+  await call(server, 'POST', url, { entry, file });
+  await writeFile(join(libraryDir, '5-5-5-5.piece'), '{"id":"local:5-5');
+  assert.deepEqual((await call(server)).data, { entries: [entry], removed: [], damaged: ['5-5-5-5.piece'] });
+  assert.equal(await readFile(join(libraryDir, '5-5-5-5.piece'), 'utf8'), '{"id":"local:5-5');
+});
+
+test('two copies of Studio open on one library save every round', async t => {
+  const { libraryDir } = await fixture(t);
+  const script = `import { createApp } from './scripts/serve.mjs';
+    const server = createApp({ libraryDir: process.argv[1] });
+    server.listen(0, '127.0.0.1', () => console.log(server.address().port));`;
+  const ports = await Promise.all([1, 2].map(async () => {
+    const child = spawn(process.execPath, ['--input-type=module', '-e', script, libraryDir], {
+      cwd: new URL('../', import.meta.url), stdio: ['ignore', 'pipe', 'inherit'], timeout: 40_000 });
+    t.after(async () => { if (child.exitCode === null) { child.kill(); await once(child, 'exit'); } });
+    return Number(String((await once(child.stdout, 'data'))[0]));
+  }));
+  // A crash can also leave its lock behind.
+  await mkdir(libraryDir, { recursive: true });
+  const { pid } = spawnSync(process.execPath, ['-e', '']);
+  await writeFile(join(libraryDir, '.studio-lock'), pid + ' crashed');
+  const path = api + '/history/first-steps';
+  const statuses = await Promise.all(Array.from({ length: 40 }, async (_, i) => {
+    const base = 'http://127.0.0.1:' + ports[i % 2];
+    const round = { id: 'local:9-9-9-' + i, at: 1000 + i, from: 0, to: 0, hand: 'both', mode: 'manual', bpm: 75, hints: false,
+      seconds: 30, total: 1, correct: 1, hardest: null, bars: [], rating: 'clean' };
+    const response = await fetch(base + path, { method: 'POST', body: JSON.stringify(round),
+      headers: { origin: base, 'x-piano-library': '1', 'content-type': 'application/json' } });
+    return response.status;
+  }));
+  assert.deepEqual([...new Set(statuses)], [200]);
+  const { history } = (await call(createApp({ libraryDir }), 'GET', path)).data;
+  assert.equal(history.length, 40);
+  assert.deepEqual((await readdir(libraryDir)).filter(name => name.startsWith('.')), []);
 });
 
 test('library access requires a local host, an app header and matching origin for writes', async t => {

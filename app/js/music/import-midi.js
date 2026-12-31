@@ -7,6 +7,13 @@ import { spellLength } from './rhythm.js';
 
 /** @param {Uint8Array} bytes */
 export function readMidi(bytes) {
+  try { return readChunks(bytes); } catch (error) {
+    if (error instanceof RangeError) throw new Error('This MIDI file is damaged or incomplete.');
+    throw error;
+  }
+}
+
+function readChunks(bytes) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const tag = at => String.fromCharCode(...bytes.subarray(at, at + 4));
   if (tag(0) !== 'MThd') throw new Error('This is not a MIDI file.');
@@ -25,9 +32,10 @@ export function readMidi(bytes) {
   return { division, tracks, tempos, times, keys, pedal };
 
   function readTrack(at, end) {
-    let tick = 0, status = 0, name = '';
+    let tick = 0, status = 0, running = 0, name = '';
     /** Notes by channel, because one track may hold several instruments. */
     const channels = new Map();
+    /** Notes still held on each key, oldest first. @type {Map<number, any[]>} */
     const open = new Map();
     const variable = () => {
       let value = 0, byte;
@@ -36,33 +44,45 @@ export function readMidi(bytes) {
     };
     while (at < end) {
       tick += variable();
-      if (bytes[at] & 128) status = bytes[at++];
+      status = bytes[at] & 128 ? bytes[at++] : running;
+      if (status < 0xf0) running = status;
       if (status === 0xff) {
         const type = bytes[at++], length = variable();
         if (type === 0x51) tempos.push({ tick, bpm: 60e6 / (view.getUint32(at - 1) & 0xffffff) });
-        else if (type === 0x58) times.push({ tick, time: [bytes[at], 2 ** bytes[at + 1]] });
+        // A damaged signature with no beats would never reach the end of the piece.
+        else if (type === 0x58) { if (bytes[at] > 0 && bytes[at + 1] <= 6) times.push({ tick, time: [bytes[at], 2 ** bytes[at + 1]] }); }
         else if (type === 0x59) keys.push({ tick, key: view.getInt8(at) });
         else if (type === 0x03) name = new TextDecoder().decode(bytes.subarray(at, at + length));
         at += length;
         if (type === 0x2f) break;
         continue;
       }
-      if (status === 0xf0 || status === 0xf7) { at += variable(); continue; }
+      if (status === 0xf0 || status === 0xf7) { const length = variable(); at += length; continue; }
       const kind = status >> 4, channel = status & 15;
       const a = bytes[at++], b = kind === 0xc || kind === 0xd ? 0 : bytes[at++];
       if (channel === 9) continue; // Drums
       const id = channel * 128 + a;
       if (kind === 9 || kind === 8) {
-        const sounding = open.get(id);
-        if (sounding) { sounding.end = tick; open.delete(id); }
+        const held = open.get(id) ?? [];
         if (kind === 9 && b > 0) {
+          // Repeated notes often overlap: the key is struck again just before its release
+          // arrives. The new strike ends the old note, and that release belongs to it.
+          const previous = held.at(-1);
+          if (previous) previous.end = tick;
           const note = { tick, end: tick, midi: a, velocity: b };
-          open.set(id, note);
+          held.push(note);
+          open.set(id, held);
           if (!channels.has(channel)) channels.set(channel, []);
           channels.get(channel).push(note);
+        } else if (held.length) {
+          const oldest = held.shift();
+          if (oldest.end === oldest.tick) oldest.end = tick;
+          for (const note of held) note.released = tick;
         }
       } else if (kind === 0xb && a === 64) pedal.push({ tick, down: b >= 64 });
     }
+    // A strike that never got a release of its own stops at the last one heard for that key.
+    for (const held of open.values()) for (const note of held) if (note.end === note.tick) note.end = note.released ?? note.tick;
     return [...channels.values()].map(notes => ({ name, notes: notes.filter(n => n.end > n.tick) })).filter(t => t.notes.length);
   }
 }
@@ -84,18 +104,21 @@ export function songFromMidi(bytes, name) {
   /** @type {import('./song.js').SongMeasure[]} */
   const measures = [];
   let time, key;
+  const tempos = changesOnly(ordered(midi.tempos).map(c => ({ ...c, bpm: Math.round(c.bpm * 100) / 100 })), 'bpm');
+  // Some keyboards send the pedal's position all the way down. Only up and down matter here.
+  const pedal = changesOnly([{ tick: 0, down: false }, ...ordered(midi.pedal)], 'down').slice(1);
   for (let start = 0; start < last;) {
     const nextTime = at(midi.times, start, 'time', [4, 4]), nextKey = Math.max(-7, Math.min(7, at(midi.keys, start, 'key', 0)));
     const length = timeTicks(nextTime);
-    const within = list => list.filter(c => Math.round(c.tick * scale) >= start && Math.round(c.tick * scale) < start + length && c.tick > 0);
+    const within = list => list.filter(c => Math.round(c.tick * scale) >= start && Math.round(c.tick * scale) < start + length);
     const directions = [
-      ...within(midi.tempos).map(c => ({ kind: /** @type {const} */ ('tempo'), at: (c.tick * scale - start) / TPQ, value: Math.round(c.bpm * 100) / 100 })),
-      ...within(midi.pedal).map(c => ({ kind: /** @type {const} */ ('pedal'), at: (c.tick * scale - start) / TPQ, value: c.down ? 'down' : 'up' })),
+      ...within(tempos).filter(c => c.tick > 0).map(c => ({ kind: /** @type {const} */ ('tempo'), at: (c.tick * scale - start) / TPQ, value: c.bpm })),
+      ...within(pedal).map(c => ({ kind: /** @type {const} */ ('pedal'), at: (c.tick * scale - start) / TPQ, value: c.down ? 'down' : 'up' })),
     ];
     measures.push({
       ...(String(nextTime) !== String(time) && { time: nextTime }), ...(nextKey !== key && { key: nextKey }),
-      // A performance has hundreds of small tempo changes. Printing them helps nobody.
-      ...(directions.length && directions.length <= 8 && { directions }),
+      // A performance has hundreds of small changes. They are all played, but printing them helps nobody.
+      ...(directions.length && { directions: directions.length <= 8 ? directions : directions.map(d => ({ ...d, hidden: true })) }),
       voices: /** @type {const} */ (['right', 'left']).map(hand => ({
         staff: hand === 'right' ? /** @type {const} */ ('upper') : /** @type {const} */ ('lower'), hand,
         events: writeVoice(placed.filter(n => n.hand === hand), start, length, nextKey),
@@ -106,11 +129,14 @@ export function songFromMidi(bytes, name) {
   return {
     song: {
       format: 'piano-practice/song', version: 1, id: `file:${name}`, title: name, about: 'Opened from a MIDI file.',
-      tempo: { bpm: Math.round(at(midi.tempos, 0, 'bpm', 90) * 100) / 100 }, measures,
+      tempo: { bpm: Math.round(at(midi.tempos, 0, 'bpm', 120) * 100) / 100 }, measures,
     },
     warnings,
   };
 }
+
+/** Leave out entries that repeat the one before. */
+const changesOnly = (list, field) => list.filter((c, i) => i === 0 || c[field] !== list[i - 1][field]);
 
 /** Two tracks are taken as two hands. Otherwise the keyboard is divided at middle C. */
 function splitHands(tracks, warnings) {
