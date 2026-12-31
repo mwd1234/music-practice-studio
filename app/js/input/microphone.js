@@ -124,6 +124,10 @@ export function createMicrophone({ onPress, onRelease, onChange, onReading, onUn
   // even when a player opened the mic settings from a lesson in progress.
   /** @param {PianoProfile} [next] */
   function setProfile(next) {
+    // A shared read can return fresh copies mid-attack. Keep listening unless
+    // the measurements changed or we're leaving calibration or comparison.
+    if (!setup && profile?.cents === next?.cents && profile?.noise === next?.noise &&
+        JSON.stringify(profile?.keys) === JSON.stringify(next?.keys)) return;
     profile = next;
     setup = null;
     if (context) {

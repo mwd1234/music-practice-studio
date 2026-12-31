@@ -35,13 +35,14 @@ export function outputMeter(page) {
   });
 }
 
-/** @param {Parameters<typeof createApp>[0]} [options] */
-export async function launch(options) {
+/** @param {Parameters<typeof createApp>[0]} [options]
+ * @param {string[]} [browserArgs] */
+export async function launch(options, browserArgs = []) {
   const server = createApp(options);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const { port } = /** @type {import('node:net').AddressInfo} */ (server.address());
-  const browser = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=no-user-gesture-required'] }).catch(error => {
+  const browser = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=no-user-gesture-required', ...browserArgs] }).catch(error => {
     server.close();
     throw error;
   });

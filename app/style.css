@@ -233,6 +233,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; height
 kbd:last-of-type { margin-right: 3px; }
 .touchHint { display: none; flex: none; text-align: center; font-size: .82rem; color: #4c5f7a; margin: 12px 0 0; }
 #warning { flex: none; text-align: center; font-size: .9rem; color: #8a3f17; margin: 12px 0 0; }
+#opening { flex: none; text-align: center; font-size: .9rem; color: var(--muted); margin: 12px 0 0; }
 
 /* Dialogs */
 dialog { padding: 24px; border: none; border-radius: 22px; width: min(410px, 92%); max-height: 88svh; color: var(--ink); box-shadow: 0 16px 70px #0a21573b; }

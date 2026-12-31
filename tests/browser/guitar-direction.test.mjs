@@ -132,3 +132,124 @@ test('a late poll still clears the last chord after a lone string, at the origin
   assert.deepEqual(trials[0][0].slice(0, 2), [null, null]);
   for (const hits of trials) assert.deepEqual(hits, trials[0]);
 });
+
+test('Free Play keeps the lone string between a C chord and a cutoff or another pick', async t => {
+  const app = await launch();
+  t.after(() => app.close());
+  const { page, errors } = await app.open();
+  const trials = await page.evaluate(async () => {
+    const { createStrumRecognizer } = await import(new URL('/js/input/guitar-chords.js', location.href).href);
+    const { guitarPitch, lessons } = await import(new URL('/js/music/guitar.js', location.href).href);
+    const chord = lessons.find(l => l.chord === 'C').steps.map(s => guitarPitch(s.string, s.fret));
+    const trials = [];
+    for (const rate of [44100, 48000]) {
+      const decoder = new OfflineAudioContext(1, 1, rate);
+      const notes = new Map();
+      for (const pitch of new Set([...chord, 64])) {
+        const bytes = await (await fetch('/sound/guitar/' + pitch + '.mp3')).arrayBuffer();
+        notes.set(pitch, (await decoder.decodeAudioData(bytes)).getChannelData(0));
+      }
+      const frame = 16384;
+      const samples = new Float32Array(frame + rate * 3);
+      function pluck(pitch, ms, duration = 1.5) {
+        const start = frame + Math.round(rate * ms / 1000);
+        const note = notes.get(pitch);
+        const length = Math.round(rate * duration);
+        for (let i = 0; i < length; i++) samples[start + i] += 0.25 * note[i];
+      }
+      // As in the live mic test, let C set the detector's initial peak.
+      // Vary the poll phase so the lone string's second look coincides
+      // with either the abrupt end of the sample or a real downstroke.
+      for (const next of ['cutoff', 'downstroke']) {
+        samples.fill(0);
+        for (const pitch of chord) pluck(pitch, 180, 0.46);
+        const lone = 870;
+        if (next === 'downstroke') {
+          // An eighth note at 70 BPM. Let both attacks ring through the trial.
+          pluck(64, lone);
+          chord.forEach((pitch, i) => pluck(pitch, lone + 30000 / 70 + i * 18));
+        } else pluck(64, lone, 0.46);
+        function listen(step, phase, stall = 0) {
+          const read = createStrumRecognizer(rate, null, true);
+          const hits = [];
+          for (let ms = phase; ms < 2100; ms += step) {
+            if (ms > lone + 432 && ms < lone + 432 + stall) continue;
+            const i = Math.round(rate * ms / 1000);
+            const hit = read(samples.subarray(i, i + frame), ms / 1000);
+            if (hit) hits.push({ chord: hit.chord, stroke: hit.stroke, at: Math.round(ms - hit.delay * 1000) });
+          }
+          return hits;
+        }
+        const regular = listen(12, 6);
+        const collision = listen(14, next === 'cutoff' ? 1 : 0);
+        const delayed = next === 'cutoff' ? listen(12, 6, 216) : null;
+        trials.push({ rate, next, regular, collision, delayed });
+      }
+    }
+    return trials;
+  });
+  for (const { rate, next, regular, collision, delayed } of trials) {
+    const expected = [['C', null], [null, null]];
+    if (next === 'downstroke') expected.push(['C', 'down']);
+    for (const hits of [regular, collision]) {
+      assert.deepEqual(hits.map(h => [h.chord, h.stroke]), expected, rate + ' ' + next);
+      assert.ok(Math.abs(hits[1].at - 870) < 60, 'timestamp belongs to the lone string');
+    }
+    if (delayed) assert.deepEqual(delayed, regular, 'recover the original attack from the analyser');
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('a quieter chord during a missed poll keeps its own timestamp and feedback', async t => {
+  const app = await launch();
+  t.after(() => app.close());
+  const { page, errors } = await app.open();
+  const trials = await page.evaluate(async () => {
+    const { createStrumRecognizer } = await import(new URL('/js/input/guitar-chords.js', location.href).href);
+    const { guitarPitch, lessons } = await import(new URL('/js/music/guitar.js', location.href).href);
+    const chord = lessons.find(l => l.chord === 'Am').steps.map(s => guitarPitch(s.string, s.fret));
+    const trials = [];
+    for (const rate of [44100, 48000]) {
+      const decoder = new OfflineAudioContext(1, 1, rate);
+      const frame = 16384, data = new Float32Array(frame + rate * 2);
+      for (const pitch of new Set([64, ...chord])) {
+        const bytes = await (await fetch('/sound/guitar/' + pitch + '.mp3')).arrayBuffer();
+        const note = (await decoder.decodeAudioData(bytes)).getChannelData(0);
+        function pluck(ms, gain) {
+          const start = frame + Math.round(rate * ms / 1000);
+          for (let i = 0; i < rate * 1.4; i++) data[start + i] += gain * note[i];
+        }
+        if (pitch === 64) pluck(180, 0.25);
+        if (chord.includes(pitch)) pluck(504, 0.05);
+      }
+      function listen(pause, last = 540, phase = 0, block = 1) {
+        const read = createStrumRecognizer(rate, null, true);
+        const samples = new Float32Array(frame);
+        const hits = [];
+        for (let ms = phase; ms < 1560; ms += 12) {
+          if (ms > last && ms < last + pause) continue;
+          const i = Math.floor(ms * rate / 1000 / block) * block;
+          // The microphone reuses its analyser buffer on every poll.
+          samples.set(data.subarray(i, i + frame));
+          const hit = read(samples, i / rate);
+          if (hit) hits.push({ chord: hit.chord, at: Math.round((i / rate - hit.delay) * 1000), feedback: !!hit.tones });
+        }
+        return hits;
+      }
+      // Stall before the first spectrum, during the recheck, or long
+      // enough that both readings are due when polling resumes.
+      const delayed = [listen(276, 420), listen(228), listen(276), listen(288)];
+      // A 128-sample render block can split the quiet pick over two polls.
+      trials.push({ rate, regular: listen(0), delayed, quantized: listen(276, 540, 6, 128) });
+    }
+    return trials;
+  });
+  for (const { rate, regular, delayed, quantized } of trials) {
+    assert.deepEqual(regular.map(h => [h.chord, h.feedback]), [[null, false], ['Am', true]]);
+    assert.ok(regular[0].at < 240 && regular[1].at >= 504);
+    for (const hits of delayed) assert.deepEqual(hits, regular, 'same two picks at ' + rate + ' Hz');
+    assert.deepEqual(quantized.map(h => [h.chord, h.feedback]), [[null, false], ['Am', true]]);
+    assert.ok(quantized.every((h, i) => Math.abs(h.at - regular[i].at) <= 12), 'within one poll');
+  }
+  assert.deepEqual(errors, []);
+});

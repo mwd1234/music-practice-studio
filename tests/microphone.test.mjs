@@ -3,11 +3,18 @@ import assert from 'node:assert/strict';
 import { createMicrophone } from '../app/js/input/microphone.js';
 import { createRecognizer } from '../app/js/input/recognizer.js';
 import { createChordRecognizer } from '../app/js/input/chords.js';
+import { createCalibrationStore } from '../app/js/input/calibration-store.js';
+import { calibrationKeys } from '../app/js/input/profile.js';
 
-function rig() {
-  const statuses = [], requests = [], streams = [], contexts = [];
+const profile = {
+  cents: 12, noise: 0.001,
+  keys: calibrationKeys.map(m => [m, 1000, 400, 200, 100, 50, 0, 0, 0, 0, 0]),
+};
+
+function rig(rate = 48000, signal = new Float32Array(0)) {
+  const statuses = [], requests = [], streams = [], contexts = [], readings = [];
   const handlers = {
-    onPress: assert.fail, onRelease: assert.fail, onReading() {},
+    onPress: assert.fail, onRelease: assert.fail, onReading: reading => readings.push(reading),
     onChange: state => statuses.push(state.status),
   };
   const devices = {
@@ -24,16 +31,115 @@ function rig() {
     AudioContext: class {
       constructor() { contexts.push(this); }
       currentTime = 0;
-      sampleRate = 48000;
+      sampleRate = rate;
       async resume() {}
       createMediaStreamSource() { return { connect() {} }; }
-      createAnalyser() { return { getFloatTimeDomainData() {} }; }
+      createAnalyser() {
+        return { getFloatTimeDomainData: samples => {
+          // Web Audio returns the latest window ending at currentTime.
+          const end = Math.round(this.currentTime * rate);
+          const start = end - samples.length;
+          samples.fill(0);
+          samples.set(signal.subarray(Math.max(0, start), end), Math.max(0, -start));
+        } };
+      }
       async close() { this.closed = true; }
     },
   });
   const mic = createMicrophone(handlers, /** @type {any} */ (source));
-  return { mic, source, handlers, requests, streams, contexts, statuses };
+  return { mic, source, handlers, requests, streams, contexts, statuses, readings };
 }
+
+test('a late shared calibration reply preserves a short first chord', async t => {
+  let poll, interval;
+  t.mock.method(globalThis, 'setInterval', (fn, ms) => { poll = fn; interval = ms; });
+  const keys = [60, 64, 67], onset = 240, duration = 235;
+  for (const rate of [44100, 48000, 96000]) {
+    // One C-major attack with two overtones per key, surrounded by silence.
+    const signal = new Float32Array(rate);
+    const start = Math.round(rate * onset / 1000);
+    const length = Math.round(rate * duration / 1000);
+    for (const key of keys) {
+      const step = 2 * Math.PI * 440 * 2 ** ((key - 69) / 12) / rate;
+      for (let i = 0; i < length; i++) {
+        const phase = i * step;
+        signal[start + i] += 0.14 * (Math.sin(phase) + 0.28 * Math.sin(2 * phase) + 0.14 * Math.sin(3 * phase));
+      }
+    }
+    for (const saved of [null, profile]) {
+      const { mic, contexts, readings } = rig(rate, signal);
+      t.after(mic.disconnect);
+      const store = createCalibrationStore(async () => ({
+        revision: saved ? 1 : 0, calibration: saved && { version: 1, enabled: true, profile: saved },
+      }), null);
+      const strikes = [];
+      mic.setProfile(saved ?? undefined);
+      mic.checkChord({ keys, strike: result => strikes.push(result) });
+      await mic.connect();
+      const refresh = store.refresh();
+      let elapsed = 0;
+      function advanceTo(ms) {
+        while (elapsed + interval <= ms) {
+          elapsed += interval;
+          contexts[0].currentTime = elapsed / 1000;
+          poll();
+        }
+      }
+      // Deliver the unchanged profile mid-attack. A reset here leaves too
+      // little of the original strike for a second recognition window.
+      advanceTo(onset + 60);
+      assert.ok(readings.at(-1).level > 0.1, 'the chord is audible before the reply');
+      assert.deepEqual(strikes, []);
+      await refresh;
+      mic.setProfile(store.current?.profile);
+      advanceTo(onset + duration + 200);
+      assert.deepEqual(strikes, [{ heard: keys, uncertain: [] }], rate + ' Hz, ' + (saved ? 'saved' : 'default'));
+    }
+  }
+});
+
+test('refreshing calibration only resets recognition when the active measurements change', async t => {
+  const { mic, readings } = rig();
+  t.after(mic.disconnect);
+  await mic.connect();
+  mic.setProfile();
+  assert.equal(readings.length, 0, 'no saved calibration');
+  mic.setProfile(profile);
+  assert.equal(readings.length, 1);
+  mic.setProfile(structuredClone(profile));
+  assert.equal(readings.length, 1, 'same profile from another read');
+  const changed = structuredClone(profile);
+  changed.keys[0][2]++;
+  mic.setProfile(changed);
+  assert.equal(readings.length, 2, 'new key measurements');
+  mic.setProfile({ ...changed, cents: 5 });
+  assert.equal(readings.length, 3, 'new tuning');
+  mic.setProfile({ ...changed, cents: 5, noise: 0.002 });
+  assert.equal(readings.length, 4, 'new noise floor');
+  mic.setProfile();
+  assert.equal(readings.length, 5, 'disabled calibration');
+  mic.setProfile();
+  assert.equal(readings.length, 5, 'still disabled');
+});
+
+test('restoring the same profile ends both calibration and comparison and resumes practice', async t => {
+  let poll;
+  t.mock.method(globalThis, 'setInterval', fn => { poll = fn; });
+  const { mic, contexts, readings } = rig();
+  t.after(mic.disconnect);
+  mic.setProfile(profile);
+  await mic.connect();
+  function resume() {
+    mic.setProfile(profile);
+    contexts[0].currentTime += 0.2;
+    poll();
+    assert.deepEqual(readings.at(-1)?.pitches, []);
+  }
+  mic.calibrate(assert.fail);
+  resume();
+  mic.compare(profile, [60, 64, 67], assert.fail, assert.fail);
+  resume();
+});
 
 test('only opt-in listening requests the microphone, never video, and leaving the page closes every track', async t => {
   const { mic, requests, streams, contexts, statuses, source } = rig();

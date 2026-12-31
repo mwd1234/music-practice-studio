@@ -1,8 +1,14 @@
 /* Library tabs share the player's soft blue palette. Gold folder tabs and
    counts distinguish personal folders from the two permanent views. */
-#libraryDialog { width: min(780px, 95vw); padding: 0; scroll-padding-top: 75px; }
+#libraryDialog {
+  --header-offset: 75px; --status-line: 1.5rem;
+  width: min(780px, 95vw); padding: 0; scroll-padding-top: var(--header-offset);
+}
+#libraryDialog:has(#libraryStatus:not([hidden])) {
+  scroll-padding-top: calc(var(--header-offset) + var(--status-line));
+}
 #libraryDialog > .dialogHead {
-  gap: 14px; margin: 0; padding: 14px 24px; border-bottom: 1px solid var(--line);
+  flex-wrap: wrap; gap: 0 14px; margin: 0; padding: 14px 24px; border-bottom: 1px solid var(--line);
   position: sticky; top: 0; z-index: 2; background: #fff;
 }
 #newFolder { gap: 6px; margin-left: auto; padding: 0 10px; border-radius: 9px; }
@@ -10,6 +16,12 @@
 #newFolder:hover { background: #edf4ff; text-decoration: none; }
 #fileError { padding: 0 22px; }
 #libraryLoading { padding: 16px 24px; color: #354764; }
+#libraryStatus {
+  flex: 0 0 100%; min-width: 0; margin: 0; line-height: var(--status-line); color: #354764;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+#songs[aria-busy] { cursor: wait; opacity: .62; }
+#songs[aria-busy] button { pointer-events: none; }
 .libraryBody { display: grid; grid-template-columns: clamp(180px, 26%, 212px) minmax(0, 1fr); }
 #folders {
   display: flex; flex-direction: column; gap: 4px; padding: 16px 12px;
@@ -53,7 +65,7 @@
 #folderSubmit.danger { background: #9a3b32; }
 #libraryDialog .open { overflow: hidden; }
 @media (max-width: 725px) {
-  #libraryDialog { scroll-padding-top: 60px; }
+  #libraryDialog { --header-offset: 60px; }
   #libraryDialog > .dialogHead { padding: 7px 16px; }
   .folderContents { padding: 8px 14px 2px; }
   .moveSong span { display: none; }
@@ -77,6 +89,7 @@
   #folderDialog .actions button { padding-inline: 12px; }
 }
 @media (max-height: 480px) {
+  #libraryDialog { --header-offset: 53px; }
   #libraryDialog > .dialogHead { padding-block: 3px; }
   #folderDialog { padding-block: 14px; }
   #folderDialog .dialogHead { margin-bottom: 10px; }

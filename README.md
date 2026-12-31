@@ -8,7 +8,11 @@ Learn piano and guitar at home. Follow a score, play along with a lesson, or get
 
 Open [Studio](https://musicpracticestudio.vercel.app/play/studio/) on a computer or iPad. **Guest practice** keeps music and progress in that browser profile. Clearing site data or closing a private session can remove them. Keep your original files.
 
-On sites with **Sign in** enabled, use the same account on each device. Saved scores, folders, finger choices, practice history, guitar lessons and circle of fifths progress sync through Supabase. Reopen Pieces or History to fetch recent changes. If two people edit the same score, reopen the latest copy before saving. Allow a save to finish before closing the page. Sign out on shared computers. Calibration and microphone audio stay on the device.
+On sites with **Sign in** enabled, use the same account on each device. Saved scores, folders, finger choices, practice history, guitar lessons and circle of fifths progress sync through Supabase. Reopen Pieces or History to fetch recent changes. If two people edit the same score, reopen the latest copy before saving. Allow a save to finish before closing the page. Calibration and microphone audio stay on the device.
+
+If the account service is unavailable, you can still practice bundled lessons. Piano keeps completed rounds on this device for your account. Reopen **History** or reload after reconnecting to retry the sync. If your last saved score couldn’t be downloaded, Studio tries it again on your next visit unless you choose another piece.
+
+Sign out on shared computers. You can sign out without a connection. If Studio can’t confirm sign-out, reload and try again before leaving the device.
 
 - **From a guest browser**, sign in and choose **Account → Review what to copy**. Check the destination before you confirm. The guest originals remain on that device.
 - **From a downloaded Studio**, export your library with **Backup & restore**. In your online account, select **Import Studio backup**. Review the counts before importing. The browser checks backups up to 64 MB locally. Only the selected library’s supported scores and progress are copied. This is a one-time copy. Further practice in the downloaded app stays local.

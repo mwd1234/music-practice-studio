@@ -182,6 +182,7 @@
   </div>
   <p class="touchHint">Swipe the music to scroll. Tap a note or key to hear it.</p>
   <div class="lessonHint"><span id="rhythm"></span><button id="editFingers" aria-haspopup="dialog">Fingering</button><button id="inputSettings" aria-haspopup="dialog">Inputs</button></div>
+  <p role="status" id="opening" hidden></p>
   <div role="alert" id="warning" hidden></div>
   <div class="visuallyHidden" id="announcer" aria-live="polite"></div>
 </main>
@@ -624,6 +625,7 @@
     <h2 id="libraryTitle">Pieces</h2>
     <button id="newFolder" class="textButton" aria-haspopup="dialog" hidden><svg class="icon"><use href="#i-plus"/></svg>New folder</button>
     <button class="iconBtn close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+    <p id="libraryStatus" role="status" hidden></p>
   </div>
   <p id="libraryLoading" role="status">Loading pieces…</p>
   <p class="error" id="fileError" role="alert" hidden></p>
